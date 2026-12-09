@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_NES_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_NES_VERSION_STRING "1.0.0"
+#define STORM_NES_VERSION_STRING "1.0.2"
 #define STORM_CORE_BRAND_NAME     "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME "STORM COMPILER"
 

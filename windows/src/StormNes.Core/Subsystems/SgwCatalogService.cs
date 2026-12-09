@@ -189,14 +189,14 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-NES/1.0.0 (Windows)";
-    public const int FallbackNesPlatformId = 170;
-    public const int FallbackFamicomPlatformId = 171;
-    public const int FallbackFdsPlatformId = 172;
-    public const int FallbackDendyPlatformId = 173;
-    public const int FallbackVsPlatformId = 174;
-    public const int FallbackPc10PlatformId = 175;
-    public const int FallbackNesmakerPlatformId = 176;
+    public const string UserAgentHeader = "STORM-NES/1.0.2 (Windows)";
+    public const int FallbackNesPlatformId = 186;
+    public const int FallbackFamicomPlatformId = 187;
+    public const int FallbackFdsPlatformId = 188;
+    public const int FallbackDendyPlatformId = 613;
+    public const int FallbackVsPlatformId = 520;
+    public const int FallbackPc10PlatformId = 521;
+    public const int FallbackNesmakerPlatformId = 848;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan s_dnsTimeout = TimeSpan.FromSeconds(4);

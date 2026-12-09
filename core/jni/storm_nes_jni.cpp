@@ -181,6 +181,7 @@ Java_ru_stormgames_nes_NativeCore_nativeDestroy(JNIEnv*, jclass, jlong handle) {
 JNIEXPORT void JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeReset(JNIEnv*, jclass, jlong handle) {
     storm_nes_reset(reinterpret_cast<StormNesContext*>(handle));
+    storm::pp_bump_frame_seq();
 }
 
 JNIEXPORT jint JNICALL
@@ -188,7 +189,9 @@ Java_ru_stormgames_nes_NativeCore_nativeLoadRomFile(JNIEnv* env, jclass, jlong h
     auto* ctx = reinterpret_cast<StormNesContext*>(handle);
     if (!ctx || !path) return -1;
     std::string cpath = jstring_to_std(env, path);
-    return storm_nes_load_rom_file(ctx, cpath.c_str());
+    int rc = storm_nes_load_rom_file(ctx, cpath.c_str());
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
 }
 
 JNIEXPORT jint JNICALL
@@ -202,6 +205,7 @@ Java_ru_stormgames_nes_NativeCore_nativeLoadRomBuffer(JNIEnv* env, jclass, jlong
     std::string vname = jstring_to_std(env, virtualName);
     int rc = storm_nes_load_rom_buffer(ctx, bytes, static_cast<size_t>(len), vname.c_str());
     env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
+    if (rc == 0) storm::pp_bump_frame_seq();
     return rc;
 }
 
@@ -353,7 +357,11 @@ Java_ru_stormgames_nes_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) 
         storm::pin_current_thread_to_big_cores(g_pin_big_cores.load(std::memory_order_relaxed));
         applied_gen = cur_gen;
     }
-    return storm_nes_run_frame(reinterpret_cast<StormNesContext*>(handle));
+    int rc = storm_nes_run_frame(reinterpret_cast<StormNesContext*>(handle));
+    if (rc == 0) {
+        storm::pp_bump_frame_seq();
+    }
+    return rc;
 }
 
 JNIEXPORT void JNICALL
@@ -388,7 +396,9 @@ Java_ru_stormgames_nes_NativeCore_nativeCopyFrame(JNIEnv* env, jclass, jlong han
 
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeRewindStep(JNIEnv*, jclass, jlong handle) {
-    return storm_nes_rewind_step(reinterpret_cast<StormNesContext*>(handle));
+    int rc = storm_nes_rewind_step(reinterpret_cast<StormNesContext*>(handle));
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
 }
 
 JNIEXPORT jint JNICALL
@@ -407,7 +417,9 @@ JNIEXPORT jint JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeLoadStateFile(JNIEnv* env, jclass, jlong handle, jstring path) {
     auto* ctx = reinterpret_cast<StormNesContext*>(handle);
     if (!ctx || !path) return -1;
-    return storm_nes_load_state_file(ctx, jstring_to_std(env, path).c_str());
+    int rc = storm_nes_load_state_file(ctx, jstring_to_std(env, path).c_str());
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
 }
 
 JNIEXPORT jint JNICALL

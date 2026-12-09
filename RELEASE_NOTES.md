@@ -1,3 +1,81 @@
+# STORM NES 1.0.2
+
+## Русский (RU)
+- **Исправление видеопотока:** добавлен инкремент счётчика кадров в JNI (`pp_bump_frame_seq`), устранено зависание на сером/чёрном экране после первого кадра.
+- **Оверлей геймпада:** добавлено плавное затухание виртуальных кнопок при подключении геймпада с сохранением горячих клавиш.
+
+## English (EN)
+- **Live Video Refresh Fix:** incremented frame sequence in JNI (`pp_bump_frame_seq`), eliminating frozen grey/black screen after frame 1.
+- **Smooth Gamepad Overlay:** added smooth fade transition when hiding touch controls with physical gamepads while preserving hotkeys.
+
+## Español (ES)
+- **STORM NES 1.0.2:** Actualizacion de estabilidad, ocultacion suave de controles con gamepad y escalado de resolucion real.
+
+## Français (FR)
+- **STORM NES 1.0.2:** Mise a jour de stabilite, masquage fluide de l'overlay avec manette et mise a l'echelle de resolution.
+
+## Deutsch (DE)
+- **STORM NES 1.0.2:** Stabilitaetsupdate mit sanftem Controller-Overlay-Fade und echter Aufloesungsskalierung.
+
+## Italiano (IT)
+- **STORM NES 1.0.2:** Aggiornamento stabilita con dissolvenza fluida dell'overlay con gamepad e scaling reale della risoluzione.
+
+## Português (PT)
+- **STORM NES 1.0.2:** Atualizacao de estabilidade com ocultacao suave do overlay com controle e escala de resolucao real.
+
+## Bahasa Indonesia (ID)
+- **STORM NES 1.0.2:** Pembaruan stabilitas dengan transisi sembunyi kontrol halus saat gamepad terhubung dan skala resolusi penuh.
+
+## 日本語 (JA)
+- **STORM NES 1.0.2:** 映像描画の安定化、ゲームパッド接続時のオーバーレイ滑らかフェード、解像度スケーリング動作を改善しました。
+
+## 한국어 (KO)
+- **STORM NES 1.0.2:** 영상 갱신 안정화, 게임패드 연결 시 오버레이 부드러운 페이드 및 해상도 스케일링 동작을 개선했습니다.
+
+## 简体中文 (ZH)
+- **STORM NES 1.0.2:** 修复画面刷新与渲染问题，新增手柄连接平滑淡出并完善全平台分辨率缩放功能。
+
+## हिन्दी (HI)
+- **STORM NES 1.0.2:** वीडियो रेंडरिंग स्थिरता, गेमपैड कनेक्ट होने पर स्मूद ओवरले फेड और पूर्ण रिज़ॉल्यूशन स्केलिंग में सुधार।
+# STORM NES 1.0.1
+
+## Русский (RU)
+- **Обложки STORM GAMES WORLD и полные названия платформ:** исправлены идентификаторы платформ (186..848), добавлено динамическое определение через /api/platforms и резервный поиск по локальному индексу Libretro для отображения всех обложек и полных названий систем.
+- **Поворот экрана и управление:** устранено усечение Vulkan/GLES-вьюпорта при смене ориентации, ускорена отрисовка 3D-скинов и безелов в фоне и увеличены размеры кнопок и крестовины под палец.
+
+## English (EN)
+- **STORM GAMES WORLD Covers & Full Platform Names:** fixed canonical platform IDs (186..848), added dynamic /api/platforms resolution, bundled full Libretro boxart index fallbacks, and unified full platform names across filters.
+- **Rotation Viewport & Controls:** fixed Vulkan/GLES viewport synchronization on orientation changes, moved 3D skin and bezel composition off the UI thread, and enlarged touch D-Pad/buttons in dp.
+
+## Español (ES)
+- **STORM NES 1.0.1:** Actualizacion de rendimiento, portadas de STORM GAMES WORLD, rotacion de pantalla, botones comodos y nombres completos de plataformas.
+
+## Français (FR)
+- **STORM NES 1.0.1:** Mise a jour des performances, jaquettes STORM GAMES WORLD, rotation de l'ecran, boutons tactiles agrandis et noms complets des plateformes.
+
+## Deutsch (DE)
+- **STORM NES 1.0.1:** Leistungsverbesserungen, STORM GAMES WORLD Cover, stabiler Bildschirm-Drehungs-Viewport, groessere Tasten und vollstaendige Plattformnamen.
+
+## Italiano (IT)
+- **STORM NES 1.0.1:** Miglioramenti delle prestazioni, copertine STORM GAMES WORLD, rotazione schermo stabile, tasti piu comodi e nomi completi delle piattaforme.
+
+## Português (PT)
+- **STORM NES 1.0.1:** Melhorias de desempenho, capas STORM GAMES WORLD, rotacao de tela estavel, botoes maiores e nomes completos das plataformas.
+
+## Bahasa Indonesia (ID)
+- **STORM NES 1.0.1:** Pembaruan performa, sampul STORM GAMES WORLD, rotasi layar stabil, ukuran tombol nyaman, dan nama platform lengkap.
+
+## 日本語 (JA)
+- **STORM NES 1.0.1:** パフォーマンス改善、STORM GAMES WORLDカバー表示修正、画面回転時のビューポート安定化、ボタンサイズ最適化、プラットフォーム正式名称統一。
+
+## 한국어 (KO)
+- **STORM NES 1.0.1:** 성능 최적화, STORM GAMES WORLD 커버 표시 수정, 화면 회전 뷰포트 안정화, 버튼 크기 개선 및 정식 플랫폼 명칭 적용.
+
+## 简体中文 (ZH)
+- **STORM NES 1.0.1:** 性能优化、STORM GAMES WORLD封面加载修复、横竖屏旋转视口同步修复、触控按键尺寸优化以及完整平台名称统一。
+
+## हिन्दी (HI)
+- **STORM NES 1.0.1:** प्रदर्शन सुधार, STORM GAMES WORLD कवर लोडिंग, स्क्रीन रोटेशन व्यूपोर्ट फिक्स, बड़े टच बटन और पूर्ण प्लेटफ़ॉर्म नाम।
 # STORM NES 1.0.0
 
 ## Русский (RU)

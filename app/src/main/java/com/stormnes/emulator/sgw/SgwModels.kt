@@ -7,13 +7,13 @@ import kotlinx.serialization.Serializable
 import ru.stormgames.nes.NativeCore
 
 enum class SgwPlatform(val platformId: Int, val label: String) {
-    NES(170, "Nintendo Entertainment System"),
-    FAMICOM(171, "Nintendo Family Computer"),
-    FDS(172, "Nintendo Famicom Disk System"),
-    DENDY(173, "Steepler Dendy"),
-    VS_SYSTEM(174, "Nintendo Vs. System"),
-    PLAYCHOICE10(175, "Nintendo PlayChoice-10"),
-    NESMAKER(176, "NESmaker");
+    NES(186, "Nintendo Entertainment System"),
+    FAMICOM(187, "Nintendo Family Computer"),
+    FDS(188, "Nintendo Famicom Disk System"),
+    DENDY(613, "Steepler Dendy"),
+    VS_SYSTEM(520, "Nintendo Vs. System"),
+    PLAYCHOICE10(521, "Nintendo PlayChoice-10"),
+    NESMAKER(848, "NESmaker");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         NES -> ConsoleSystem.NES

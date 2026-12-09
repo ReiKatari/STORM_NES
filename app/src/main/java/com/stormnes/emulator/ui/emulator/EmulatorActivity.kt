@@ -51,6 +51,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -125,6 +126,7 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.concurrent.withLock
 import kotlin.math.roundToInt
+import androidx.compose.animation.core.tween
 
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
@@ -487,7 +489,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                     val isGamepadConn = isGamepadConnectedState.value
                     val hideGameplayForGamepad = coreCfg.hideTouchOnGamepad && isGamepadConn
-                    if (coreCfg.showTouchControls && (!hideGameplayForGamepad || coreCfg.keepHotkeysOnGamepad)) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = coreCfg.showTouchControls && (!hideGameplayForGamepad || coreCfg.keepHotkeysOnGamepad),
+                        enter = androidx.compose.animation.fadeIn(tween(200)),
+                        exit = androidx.compose.animation.fadeOut(tween(200)),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                     VirtualGamepadOverlay(
                         system = activeSystem,
                         profile = overlayProfile,
@@ -544,23 +551,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             else -> Alignment.TopStart
                         }
                         val isTop = coreCfg.fpsCounterPosition == 0 || coreCfg.fpsCounterPosition == 1
-                        Box(
+                        EmulatorFpsBadge(
+                            fpsState = fpsValueState,
                             modifier = Modifier
                                 .align(fpsAlign)
                                 .then(if (isTop) Modifier.stormTopSystemBarPadding() else Modifier.stormBottomSystemBarPadding())
                                 .stormHorizontalSafePadding()
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xAA05070E))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = "${fpsValueState.intValue} FPS",
-                                color = Color(0xFF00E5FF),
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                            )
-                        }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        )
                     }
 
                     // RetroAchievements Section E Startup Mode Banner
@@ -903,6 +901,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
                 glSurfaceW = width.coerceAtLeast(1)
                 glSurfaceH = height.coerceAtLeast(1)
+                syncViewportForSurface(glSurfaceW, glSurfaceH)
                 NativeCore.nativeGlesResize(glSurfaceW, glSurfaceH)
                 updateSurfaceFrameRateHint(GbcaPrefs.coreConfigState.value.frameGenerationEnabled)
             }
@@ -966,6 +965,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
                 glSurfaceW = width.coerceAtLeast(1)
                 glSurfaceH = height.coerceAtLeast(1)
+                syncViewportForSurface(glSurfaceW, glSurfaceH)
                 refreshDisplayHz()
                 if (vulkanReady.get()) {
                     vkLock.withLock { NativeCore.nativeVkResize(glSurfaceW, glSurfaceH) }
@@ -979,6 +979,32 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 vkLock.withLock { NativeCore.nativeVkDestroy() }
             }
         })
+    }
+
+
+    private fun syncViewportForSurface(width: Int, height: Int) {
+        val cw = width.coerceAtLeast(1)
+        val ch = height.coerceAtLeast(1)
+        val isLand = cw > ch
+        val cfg = GbcaPrefs.coreConfigState.value
+        val ov = GbcaPrefs.getOverlayProfile(activeSystem)
+        val activeScreen = if (isLand) ov.landscapeScreen else ov.portraitScreen
+        val skinKey = GbcaPrefs.getSkinKey(activeSystem)
+        val skinId = if (cfg.consoleSkinEnabled) com.stormnes.emulator.ui.emulator.skin.GbcaSkinId.fromKey(skinKey, activeSystem) else com.stormnes.emulator.ui.emulator.skin.GbcaSkinId.NONE
+        val rect = com.stormnes.emulator.ui.emulator.skin.computeGameViewportRect(
+            containerW = cw,
+            containerH = ch,
+            skinId = skinId,
+            aspectMode = cfg.aspectMode,
+            nativeW = videoWidthState.intValue,
+            nativeH = videoHeightState.intValue,
+            customScreen = activeScreen,
+        )
+        glVpX = kotlin.math.round(rect.left).toInt()
+        glVpY = kotlin.math.round(ch - rect.bottom).toInt().coerceAtLeast(0)
+        vkVpY = kotlin.math.round(rect.top).toInt().coerceAtLeast(0)
+        glVpW = kotlin.math.round(rect.width).toInt().coerceAtLeast(1)
+        glVpH = kotlin.math.round(rect.height).toInt().coerceAtLeast(1)
     }
 
     private fun refreshDisplayHz(): Float {
@@ -2506,5 +2532,25 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         } else if (RetroAchievementsClient.isLoggedIn()) {
             refreshRaSessionAsync()
         }
+    }
+}
+
+@Composable
+private fun EmulatorFpsBadge(
+    fpsState: androidx.compose.runtime.IntState,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xAA05070E))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = "${fpsState.intValue} FPS",
+            color = Color(0xFF00E5FF),
+            fontFamily = WatermelonMono,
+            fontSize = 11.sp,
+        )
     }
 }
