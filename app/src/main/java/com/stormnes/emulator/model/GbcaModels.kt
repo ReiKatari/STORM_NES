@@ -357,7 +357,7 @@ data class GbcaCoreConfig(
     val showTranslateButton: Boolean = false, // Hidden by default
 
     // Cover & Badge toggles
-    val showLibretroCovers: Boolean = false,
+    val showLibretroCovers: Boolean = true,
     val showRaCovers: Boolean = false,
     val showPlatformBadge: Boolean = true,
     val showRegionBadge: Boolean = true,

@@ -91,7 +91,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-NES/1.0.2 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-NES/1.1.1 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -936,12 +936,14 @@ public sealed partial class GbcaRomLibrary
     private static string[] BuildLibretroImageUrls(string sysKey, string fileName, string folder = "Named_Boxarts")
     {
         string repo = RepoNameForKey(sysKey);
+        string libretroDir = Uri.EscapeDataString(repo.Replace('_', ' '));
         string encoded = Uri.EscapeDataString(fileName);
         return
         [
-            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
             $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{encoded}",
+            $"https://thumbnails.libretro.com/{libretroDir}/{folder}/{encoded}",
+            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
+            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}"
         ];
     }
 

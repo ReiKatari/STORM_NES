@@ -237,7 +237,7 @@
     <string name="update_downloading_fmt">Mengunduh: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">Kesalahan unduhan: %s</string>
     <string name="shader_off_name">Disabled (Built-in)</string>
-    <string name="shader_off_desc">Use built-in STORM / SkyEmu LCD shader</string>
+    <string name="shader_off_desc">Use built-in STORM LCD shader</string>
     <string name="shader_custom_desc">Custom RetroArch preset (.slangp)</string>
     <string name="shader_imported_shader">Imported RetroArch shader</string>
     <string name="shader_imported_preset">Imported RetroArch preset</string>

@@ -155,7 +155,18 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         cfg.four_score_mode = Math.Clamp(settings.FourScoreMode, 0, 2);
         cfg.zapper_mode = Math.Clamp(settings.ZapperMode, 0, 2);
         cfg.fds_auto_insert = settings.FdsAutoInsert ? 1 : 0;
-        if (File.Exists(settings.BiosFdsPath)) cfg.SetBiosFdsPath(settings.BiosFdsPath);
+        StormNesPaths.EnsureBundledBiosExtracted();
+        string effectiveFdsBios = !string.IsNullOrWhiteSpace(settings.BiosFdsPath) && File.Exists(settings.BiosFdsPath)
+            ? settings.BiosFdsPath
+            : StormNesPaths.ResolveDefaultFdsBiosPath();
+        if (!string.IsNullOrWhiteSpace(effectiveFdsBios) && File.Exists(effectiveFdsBios))
+        {
+            if (string.IsNullOrWhiteSpace(settings.BiosFdsPath))
+            {
+                settings.BiosFdsPath = effectiveFdsBios;
+            }
+            cfg.SetBiosFdsPath(effectiveFdsBios);
+        }
         cfg.overscan_crop = settings.OverscanCrop ? 1 : 0;
         cfg.color_correction_mode = (int)settings.ColorCorrectionMode;
         cfg.video_filter = (int)settings.VideoFilter;

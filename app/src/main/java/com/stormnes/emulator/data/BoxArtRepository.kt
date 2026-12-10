@@ -6,6 +6,9 @@ import android.util.Log
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.sgw.SgwApiClient
+import com.stormnes.emulator.sgw.SgwCatalogRepository
+import com.stormnes.emulator.sgw.SgwGameEntry
+import com.stormnes.emulator.sgw.SgwPlatform
 import com.stormnes.emulator.sgw.SgwSmartDns
 import com.stormnes.emulator.sgw.SgwVersionMatcher
 import kotlinx.coroutines.CancellationException
@@ -41,7 +44,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-NES/1.0.2 (Android)"
+    private const val USER_AGENT = "STORM-NES/1.1.1 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_NES = "Nintendo_-_Nintendo_Entertainment_System"
@@ -70,10 +73,13 @@ object BoxArtRepository {
     private val sgwDownloadSemaphore = Semaphore(6)
 
     private val indexMutexes = ConsoleSystem.entries.associateWith { Mutex() }
+    private val onlineTreeMutexes = ConsoleSystem.entries.associateWith { Mutex() }
     private val indexCache = ConcurrentHashMap<ConsoleSystem, List<IndexEntry>>()
     private val exactIndexMultiMap = ConcurrentHashMap<ConsoleSystem, Map<String, MutableList<IndexEntry>>>()
+    private val onlineTreeAttemptedAtMs = ConcurrentHashMap<ConsoleSystem, Long>()
     private val failedLibretro = ConcurrentHashMap<String, Long>()
     private val failedRa = ConcurrentHashMap<String, Long>()
+    private val failedSgw = ConcurrentHashMap<String, Long>()
 
     private fun libretroCacheDir(context: Context): File =
         File(context.filesDir, "boxart").apply { mkdirs() }
@@ -110,10 +116,10 @@ object BoxArtRepository {
         val libretroDir = encodePathSegment(repo.replace('_', ' '))
         val encoded = encodePathSegment(fileName)
         return listOf(
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
+            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
-            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
 
@@ -247,6 +253,20 @@ object BoxArtRepository {
                     }
                 }
             }
+            for (sys in systemsWithFallback(platform)) {
+                val onlineEntries = ensureOnlineGithubIndex(context, sys)
+                if (onlineEntries.isEmpty()) continue
+                val match = findBestMatch(candidates, sys, onlineEntries, normalizedRegions)
+                if (match != null) {
+                    for (folder in folders) {
+                        for (url in buildImageUrls(sys, match.fileName, folder)) {
+                            if (downloadImageToFile(url, outFile) != null) {
+                                return@withPermit outFile
+                            }
+                        }
+                    }
+                }
+            }
             null
         }
     }
@@ -315,6 +335,8 @@ object BoxArtRepository {
     fun clearAllCachedCovers(context: Context): Int {
         failedLibretro.clear()
         failedRa.clear()
+        failedSgw.clear()
+        onlineTreeAttemptedAtMs.clear()
         var removed = 0
         libretroCacheDir(context).listFiles()?.forEach { f ->
             if (f.name.endsWith(".png") && f.delete()) removed++
@@ -350,6 +372,7 @@ object BoxArtRepository {
         } else {
             failedLibretro.remove(key)
             failedRa.remove(key)
+            failedSgw.remove(key)
         }
 
         if (useLibretro) {
@@ -359,6 +382,7 @@ object BoxArtRepository {
             fetchRaBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
             fetchLibretroBoxArt(context, rom, key, forceRefresh)?.let { return@withContext it }
         }
+        fetchSgwCoverFallback(context, rom, key, forceRefresh)?.let { return@withContext it }
         null
     }
 
@@ -406,7 +430,7 @@ object BoxArtRepository {
         }
 
         for (sys in systemsToTry) {
-            for (folder in listOf("Named_Boxarts", "Named_Titles")) {
+            for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
                 for (name in directProbeNames(rom, preferredRegions)) {
                     val sanitized = sanitizeLibretroFileName(name)
                     for (url in buildImageUrls(sys, "$sanitized.png", folder)) {
@@ -417,8 +441,143 @@ object BoxArtRepository {
             }
         }
 
+        if (!forceRefresh) {
+            for (sys in systemsToTry) {
+                val onlineEntries = ensureOnlineGithubIndex(context, sys)
+                if (onlineEntries.isNotEmpty()) {
+                    val match = findBestMatch(candidates, sys, onlineEntries, preferredRegions)
+                    if (match != null) {
+                        for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
+                            for (url in buildImageUrls(sys, match.fileName, folder)) {
+                                val saved = downloadImageToFile(url, outFile)
+                                if (saved != null) return saved
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         failedLibretro[key] = System.currentTimeMillis()
         return null
+    }
+
+    private suspend fun fetchSgwCoverFallback(
+        context: Context,
+        rom: RomEntry,
+        key: String,
+        forceRefresh: Boolean,
+    ): String? {
+        if (!forceRefresh) {
+            val lastFail = failedSgw[key]
+            if (lastFail != null && (System.currentTimeMillis() - lastFail) < 2L * 60 * 1000) {
+                return null
+            }
+        }
+
+        var snap = SgwCatalogRepository.snapshot.value
+        if (snap.allMainGames.isEmpty() && snap.translations.isEmpty()) {
+            runCatching {
+                SgwCatalogRepository.refreshCatalog(listOf(rom), forceRefresh = false)
+            }.getOrNull()?.let { snap = it }
+        }
+
+        val candidatesWithCover = (snap.allMainGames + snap.translations)
+            .filter { !it.coverUrl.isNullOrBlank() }
+        if (candidatesWithCover.isEmpty()) {
+            return null
+        }
+
+        val outFile = File(libretroCacheDir(context), "$key.png")
+        val matchedEntries = findBestSgwMatchesForRom(rom, candidatesWithCover)
+        for (entry in matchedEntries.take(2)) {
+            val url = entry.coverUrl?.trim()?.takeIf { it.isNotBlank() } ?: continue
+            val saved = downloadImageToFile(url, outFile, httpClientOverride = SgwApiClient.imageHttpClient)
+            if (saved != null) {
+                return saved
+            }
+        }
+
+        failedSgw[key] = System.currentTimeMillis()
+        return null
+    }
+
+    private fun findBestSgwMatchesForRom(
+        rom: RomEntry,
+        entries: List<SgwGameEntry>,
+    ): List<SgwGameEntry> {
+        val ranked = ArrayList<Pair<Double, SgwGameEntry>>()
+        val installedMeta = GbcaPrefs.getSgwInstalledMeta()[rom.uriString]
+        val romMd5 = rom.md5.trim().lowercase(Locale.ROOT)
+        val romCrc = if (rom.crc32 != 0L) "%08x".format(rom.crc32 and 0xFFFFFFFFL) else ""
+        val romPlatform = SgwPlatform.fromNativePlatform(rom.platform)
+        val romRegions = SgwVersionMatcher.extractRegionsFromRom(rom.gameCode, rom.fileName, rom.displayTitle)
+            .map { it.uppercase(Locale.ROOT) }
+            .toSet()
+
+        val romNorms = listOf(
+            rom.displayTitle,
+            rom.fileName.substringBeforeLast('.'),
+            rom.internalTitle,
+        ).map { SgwVersionMatcher.normalizeTitle(it) }
+            .filter { it.length >= 2 }
+            .distinct()
+
+        val romTokens = romNorms.firstOrNull()?.split(' ')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+
+        for (entry in entries) {
+            if (installedMeta != null && installedMeta.gameId > 0 && entry.id == installedMeta.gameId) {
+                ranked.add(1000.0 to entry)
+                continue
+            }
+            if (romMd5.length == 32 && !entry.md5.isNullOrBlank() &&
+                entry.md5.trim().equals(romMd5, ignoreCase = true)
+            ) {
+                ranked.add(950.0 to entry)
+                continue
+            }
+            if (romCrc.isNotEmpty() && !entry.crc.isNullOrBlank()) {
+                val remoteCrc = entry.crc.trim().trimStart('0', 'x', 'X').padStart(8, '0').lowercase(Locale.ROOT)
+                if (remoteCrc == romCrc) {
+                    ranked.add(900.0 to entry)
+                    continue
+                }
+            }
+
+            val entryNorm = entry.normalizedTitle.ifBlank { SgwVersionMatcher.normalizeTitle(entry.title) }
+            if (entryNorm.length < 2) continue
+
+            var titleScore = 0.0
+            if (entryNorm in romNorms) {
+                titleScore = 100.0
+            } else if (romTokens.isNotEmpty()) {
+                val eTokens = entryNorm.split(' ').filter { it.isNotEmpty() }.toSet()
+                if (eTokens.isNotEmpty()) {
+                    val inter = romTokens.intersect(eTokens).size.toDouble()
+                    if (inter > 0.0) {
+                        val union = romTokens.union(eTokens).size.toDouble()
+                        val jaccard = inter / union
+                        val contain = inter / minOf(romTokens.size, eTokens.size).toDouble()
+                        val sim = jaccard * 0.72 + contain * 0.28
+                        if (sim >= 0.65) {
+                            titleScore = sim * 80.0
+                        }
+                    }
+                }
+            }
+            if (titleScore <= 0.0) continue
+
+            val platBonus = when {
+                entry.platform == romPlatform -> 25.0
+                entry.platform.linkedGroup == romPlatform.linkedGroup -> 15.0
+                else -> 0.0
+            }
+            val entryRegions = SgwVersionMatcher.normalizeRegions(entry.regions).toSet()
+            val regBonus = if (romRegions.isNotEmpty() && entryRegions.any { it in romRegions }) 15.0 else 0.0
+            ranked.add((titleScore + platBonus + regBonus) to entry)
+        }
+
+        return ranked.sortedByDescending { it.first }.map { it.second }
     }
 
     private suspend fun fetchRaBoxArt(
@@ -484,6 +643,36 @@ object BoxArtRepository {
             if (!liveText.isNullOrBlank()) {
                 return@withLock parseIndex(system, liveText)
             }
+
+            fetchGithubTreeIndex(system)?.let { txt ->
+                runCatching { liveFile.writeText(txt) }
+                return@withLock parseIndex(system, txt)
+            }
+
+            emptyList()
+        }
+    }
+
+    private suspend fun ensureOnlineGithubIndex(
+        context: Context,
+        system: ConsoleSystem,
+    ): List<IndexEntry> {
+        val mutex = onlineTreeMutexes[system] ?: return emptyList()
+        return mutex.withLock {
+            val liveFile = downloadedIndexFile(context, system)
+            val now = System.currentTimeMillis()
+            if (liveFile.isFile && liveFile.length() > 1024L && (now - liveFile.lastModified()) < 24L * 3600_000L) {
+                val liveText = runCatching { liveFile.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
+                if (!liveText.isNullOrBlank()) {
+                    return@withLock parseIndex(system, liveText)
+                }
+            }
+
+            val lastAttempt = onlineTreeAttemptedAtMs[system] ?: 0L
+            if (now - lastAttempt < 15L * 60_000L) {
+                return@withLock emptyList()
+            }
+            onlineTreeAttemptedAtMs[system] = now
 
             fetchGithubTreeIndex(system)?.let { txt ->
                 runCatching { liveFile.writeText(txt) }
@@ -853,23 +1042,35 @@ object BoxArtRepository {
             .replace(":", " -")
         val out = LinkedHashSet<String>()
         out.add(raw)
-        for (reg in preferredRegions) {
-            when (reg) {
-                "USA" -> {
-                    out.add("$clean (USA)")
-                    out.add("$clean (USA, Europe)")
-                }
-                "EUROPE" -> out.add("$clean (Europe)")
-                "JAPAN" -> out.add("$clean (Japan)")
-                "AUSTRALIA" -> out.add("$clean (Australia)")
-                "WORLD" -> out.add("$clean (World)")
-            }
+        val baseNames = LinkedHashSet<String>()
+        if (clean.isNotBlank()) baseNames.add(clean)
+        for (variant in buildSgwTitleVariants(raw, preferredRegions)) {
+            val vClean = variant.replace(Regex("""\[[^\]]*\]"""), " ")
+                .replace(Regex("""\([^)]*\)"""), " ")
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+                .replace(":", " -")
+            if (vClean.isNotBlank()) baseNames.add(vClean)
         }
-        out.add("$clean (USA, Europe)")
-        out.add("$clean (USA)")
-        out.add("$clean (Europe)")
-        out.add("$clean (World)")
-        out.add("$clean (Japan)")
+        for (base in baseNames) {
+            for (reg in preferredRegions) {
+                when (reg) {
+                    "USA" -> {
+                        out.add("$base (USA)")
+                        out.add("$base (USA, Europe)")
+                    }
+                    "EUROPE" -> out.add("$base (Europe)")
+                    "JAPAN" -> out.add("$base (Japan)")
+                    "AUSTRALIA" -> out.add("$base (Australia)")
+                    "WORLD" -> out.add("$base (World)")
+                }
+            }
+            out.add("$base (USA, Europe)")
+            out.add("$base (USA)")
+            out.add("$base (Europe)")
+            out.add("$base (World)")
+            out.add("$base (Japan)")
+        }
         return out.filter { it.isNotBlank() }
     }
 

@@ -204,7 +204,21 @@ fun StormGamesWorldScreen(
     val totalCatalogCount = snapshot.allMainGames.size
     val q = searchQuery.trim().lowercase(Locale.ROOT)
 
-    val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByUri) {
+    val allTabEntries = remember(snapshot) {
+        val out = ArrayList<SgwGameEntry>(snapshot.allMainGames.size + snapshot.translations.size)
+        val seen = HashSet<String>(snapshot.allMainGames.size + snapshot.translations.size)
+        for (g in snapshot.allMainGames) {
+            val k = "${g.platform.name}|${g.id}|${SgwVersionMatcher.isTranslatedCatalogEntry(g)}|${g.translationReleaseId ?: 0}"
+            if (seen.add(k)) out.add(g)
+        }
+        for (g in snapshot.translations) {
+            val k = "${g.platform.name}|${g.id}|${SgwVersionMatcher.isTranslatedCatalogEntry(g)}|${g.translationReleaseId ?: 0}"
+            if (seen.add(k)) out.add(g)
+        }
+        out
+    }
+
+    val rawItemsForTab = remember(snapshot, allTabEntries, selectedTab, installedRoms, installedMetaByUri) {
         when (selectedTab) {
             SgwStoreTab.UPDATES -> snapshot.updates
                 .distinctBy { upd ->
@@ -222,6 +236,7 @@ fun StormGamesWorldScreen(
                 }
             else -> {
                 val list = when (selectedTab) {
+                    SgwStoreTab.ALL -> allTabEntries
                     SgwStoreTab.NES -> snapshot.nesGames
                     SgwStoreTab.FAMICOM -> snapshot.famicomGames
                     SgwStoreTab.FDS -> snapshot.fdsGames
@@ -488,8 +503,9 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform & Section Segmented Tabs with Live Counts (7 supported systems)
+            // Platform & Section Segmented Tabs with Live Counts (All + 7 supported systems)
             val tabs = listOf(
+                SgwStoreTab.ALL to "${stringResource(R.string.sgw_filter_all)} (${allTabEntries.size})",
                 SgwStoreTab.NES to "${stringResource(R.string.sgw_tab_nes)} (${snapshot.nesGames.size})",
                 SgwStoreTab.FAMICOM to "${stringResource(R.string.sgw_tab_famicom)} (${snapshot.famicomGames.size})",
                 SgwStoreTab.FDS to "${stringResource(R.string.sgw_tab_fds)} (${snapshot.fdsGames.size})",

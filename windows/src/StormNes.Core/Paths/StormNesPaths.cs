@@ -47,11 +47,63 @@ public static class StormNesPaths
             Directory.CreateDirectory(CoversDirectory);
             Directory.CreateDirectory(ScreenshotsDirectory);
             Directory.CreateDirectory(LogsDirectory);
+            EnsureBundledBiosExtracted();
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[StormNesPaths] Warning: Failed to create directories: {ex.Message}");
         }
+    }
+
+    public static void EnsureBundledBiosExtracted()
+    {
+        try
+        {
+            Directory.CreateDirectory(BiosDirectory);
+            string[] sourceDirs =
+            [
+                Path.Combine(AppContext.BaseDirectory, "assets", "bios"),
+                Path.Combine(AppContext.BaseDirectory, "bios"),
+            ];
+
+            foreach (string srcRoot in sourceDirs)
+            {
+                if (!Directory.Exists(srcRoot)) continue;
+                foreach (string srcFile in Directory.EnumerateFiles(srcRoot, "*.*", SearchOption.AllDirectories))
+                {
+                    string rel = Path.GetRelativePath(srcRoot, srcFile);
+                    if (string.IsNullOrWhiteSpace(rel) || rel.StartsWith("..", StringComparison.Ordinal)) continue;
+                    string dstFile = Path.Combine(BiosDirectory, rel);
+                    if (File.Exists(dstFile) && new FileInfo(dstFile).Length > 0) continue;
+
+                    string? dstParent = Path.GetDirectoryName(dstFile);
+                    if (!string.IsNullOrEmpty(dstParent)) Directory.CreateDirectory(dstParent);
+                    File.Copy(srcFile, dstFile, overwrite: true);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[StormNesPaths] Warning: Failed copying bundled BIOS files: {ex.Message}");
+        }
+    }
+
+    public static string ResolveDefaultFdsBiosPath()
+    {
+        string[] candidates =
+        [
+            Path.Combine(BiosDirectory, "disksys.rom"),
+            Path.Combine(AppContext.BaseDirectory, "assets", "bios", "disksys.rom"),
+            Path.Combine(AppContext.BaseDirectory, "bios", "disksys.rom"),
+        ];
+        foreach (string candidate in candidates)
+        {
+            if (File.Exists(candidate) && new FileInfo(candidate).Length > 0)
+            {
+                return candidate;
+            }
+        }
+        return string.Empty;
     }
 
     public static string GetSaveFilePath(string romPathOrKey)

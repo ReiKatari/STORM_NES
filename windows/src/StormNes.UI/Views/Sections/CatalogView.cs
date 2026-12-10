@@ -27,15 +27,16 @@ public sealed class CatalogView : Grid
 {
     private enum CatalogFilterKind
     {
-        Nes = 0,
-        Famicom = 1,
-        Fds = 2,
-        Dendy = 3,
-        VsSystem = 4,
-        PlayChoice10 = 5,
-        Nesmaker = 6,
-        Translations = 7,
-        Updates = 8,
+        All = 0,
+        Nes = 1,
+        Famicom = 2,
+        Fds = 3,
+        Dendy = 4,
+        VsSystem = 5,
+        PlayChoice10 = 6,
+        Nesmaker = 7,
+        Translations = 8,
+        Updates = 9,
     }
 
     private readonly Border _headerIconBox;
@@ -64,7 +65,7 @@ public sealed class CatalogView : Grid
     private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
-    private CatalogFilterKind _activeFilter = CatalogFilterKind.Nes;
+    private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -182,6 +183,7 @@ public sealed class CatalogView : Grid
 
         // 2. Platform & Section Tabs Row
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.WifiGlobe, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
         AddFilterChip(CatalogFilterKind.Nes, AuroraIconKind.RomCartridge, "Nintendo Entertainment System", Color.Parse("#DC2626"));
         AddFilterChip(CatalogFilterKind.Famicom, AuroraIconKind.RomCartridge, "Nintendo Family Computer", Color.Parse("#B91C1C"));
         AddFilterChip(CatalogFilterKind.Fds, AuroraIconKind.SaveSlotRibbon, "Nintendo Famicom Disk System", Color.Parse("#D97706"));
@@ -437,6 +439,7 @@ public sealed class CatalogView : Grid
             chip.IsVisible = true;
             label.Text = kind switch
             {
+                CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allGames.Count})",
                 CatalogFilterKind.Nes => $"Nintendo Entertainment System ({nesCount})",
                 CatalogFilterKind.Famicom => $"Nintendo Family Computer ({fcCount})",
                 CatalogFilterKind.Fds => $"Nintendo Famicom Disk System ({fdsCount})",
@@ -480,6 +483,7 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
+            CatalogFilterKind.All => allGames,
             CatalogFilterKind.Nes => allGames.Where(g => StormPlatform.Nes.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Famicom => allGames.Where(g => StormPlatform.Famicom.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Fds => allGames.Where(g => g.Platform == StormPlatform.Fds),
@@ -611,7 +615,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

@@ -231,7 +231,7 @@ public sealed class GbcaAppSettings
     public bool ShowTranslateButton { get; set; } = false; // Hidden by default
 
     // Badges & Covers
-    public bool ShowLibretroCovers { get; set; } = false;
+    public bool ShowLibretroCovers { get; set; } = true;
     public bool ShowRaCovers { get; set; } = false;
     public bool ShowPlatformBadge { get; set; } = true;
     public bool ShowRegionBadge { get; set; } = true;
@@ -561,7 +561,9 @@ public static class GbcaSettingsStore
                 if (loaded != null)
                 {
                     Normalize(loaded);
+                    bool changed = AutoWireDefaultBiosPaths(loaded);
                     MigrateBadgeDefaultsIfNeeded(loaded);
+                    if (changed) Save(loaded);
                     return loaded;
                 }
             }
@@ -573,8 +575,24 @@ public static class GbcaSettingsStore
 
         var fresh = new GbcaAppSettings();
         Normalize(fresh);
+        AutoWireDefaultBiosPaths(fresh);
         MigrateBadgeDefaultsIfNeeded(fresh);
         return fresh;
+    }
+
+    private static bool AutoWireDefaultBiosPaths(GbcaAppSettings settings)
+    {
+        if (string.IsNullOrWhiteSpace(settings.BiosFdsPath) || !File.Exists(settings.BiosFdsPath))
+        {
+            string resolved = StormNesPaths.ResolveDefaultFdsBiosPath();
+            if (!string.IsNullOrWhiteSpace(resolved) &&
+                !string.Equals(settings.BiosFdsPath, resolved, StringComparison.OrdinalIgnoreCase))
+            {
+                settings.BiosFdsPath = resolved;
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void MigrateBadgeDefaultsIfNeeded(GbcaAppSettings settings)
