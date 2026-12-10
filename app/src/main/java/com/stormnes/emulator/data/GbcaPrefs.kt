@@ -168,7 +168,7 @@ object GbcaPrefs {
             }
             prefs.edit().putString("core_config_json", json.encodeToString(loaded)).apply()
         }
-        if (!prefs.getBoolean("bios_nes_seeded_v1", false)) {
+        if (!prefs.getBoolean("bios_nes_seeded_v2", false) || loaded.biosFdsPath.isBlank() || !java.io.File(loaded.biosFdsPath).isFile) {
             val biosDir = bundledBiosDir(appCtx)
             val fdsRom = java.io.File(biosDir, "disksys.rom")
             val nextFdsPath = if (loaded.biosFdsPath.isNotBlank() && java.io.File(loaded.biosFdsPath).isFile) {
@@ -182,6 +182,7 @@ object GbcaPrefs {
             prefs.edit()
                 .putString("core_config_json", json.encodeToString(loaded))
                 .putBoolean("bios_nes_seeded_v1", true)
+                .putBoolean("bios_nes_seeded_v2", true)
                 .apply()
         }
         if (prefs.getInt("ui_badge_defaults_version", 0) < 1) {

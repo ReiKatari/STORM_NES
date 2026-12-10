@@ -30,6 +30,8 @@ object RomRepository {
         "CONSOLES/Steepler Dendy",
         "CONSOLES/Nintendo Vs. System",
         "CONSOLES/Nintendo PlayChoice-10",
+        "ARCADES/Nintendo Vs. System",
+        "ARCADES/Nintendo PlayChoice-10",
         "CONSOLES/NESmaker",
         "NES",
         "Famicom",

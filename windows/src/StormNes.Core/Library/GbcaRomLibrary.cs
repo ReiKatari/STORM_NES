@@ -91,7 +91,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-NES/1.1.1 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-NES/1.2.0 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();

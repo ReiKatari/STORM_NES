@@ -385,8 +385,8 @@ fun computeGameViewportRect(
         return Rect(left, top, left + targetW, top + targetH)
     }
 
-    val availW = cw * (if (isLandscape) 0.58f else 0.78f)
-    val availH = ch * (if (isLandscape) 0.74f else 0.41f)
+    val availW = cw * (if (isLandscape) 0.74f else 0.86f)
+    val availH = ch * (if (isLandscape) 0.88f else 0.40f)
     var targetW: Float
     var targetH: Float
     if (availW / availH > srcAspect) {

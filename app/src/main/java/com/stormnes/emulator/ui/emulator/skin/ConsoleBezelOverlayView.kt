@@ -416,19 +416,17 @@ private fun DrawScope.drawStudioImageBezelFrame(
             )
         }
     } else if (!isLandscape && bh >= bw) {
-        // Dedicated 1080x2400 portrait studio bezel: marquee top + deck bottom aligned tightly to screenRect
-        drawImage(
-            image = bmp,
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(cw, ch),
-            alpha = dim,
-        )
+        // Portrait studio bezel: draw ONLY the 4 outer border bands around screenRect so game viewport is 100% unobstructed
         val srcCutTop = (bh * 0.17f).roundToInt().coerceIn(8, bh / 2)
         val srcCutBot = (bh * 0.54f).roundToInt().coerceIn(bh / 2, bh - 8)
-        val dstTopH = screenRect.top.roundToInt().coerceAtLeast(0)
+        val dstTopH = screenRect.top.roundToInt().coerceIn(0, ch)
         val dstBotY = screenRect.bottom.roundToInt().coerceIn(dstTopH, ch)
         val dstBotH = (ch - dstBotY).coerceAtLeast(0)
-        if (dstTopH > 4) {
+        val dstLeftW = screenRect.left.roundToInt().coerceIn(0, cw)
+        val dstRightX = screenRect.right.roundToInt().coerceIn(dstLeftW, cw)
+        val dstRightW = (cw - dstRightX).coerceAtLeast(0)
+        val midH = (dstBotY - dstTopH).coerceAtLeast(0)
+        if (dstTopH > 0) {
             drawImage(
                 image = bmp,
                 srcOffset = IntOffset.Zero,
@@ -438,7 +436,7 @@ private fun DrawScope.drawStudioImageBezelFrame(
                 alpha = dim,
             )
         }
-        if (dstBotH > 4) {
+        if (dstBotH > 0) {
             drawImage(
                 image = bmp,
                 srcOffset = IntOffset(0, srcCutBot),
@@ -447,6 +445,12 @@ private fun DrawScope.drawStudioImageBezelFrame(
                 dstSize = IntSize(cw, dstBotH),
                 alpha = dim,
             )
+        }
+        if (midH > 0 && dstLeftW > 0) {
+            drawRect(Color(0xFF0A0D16).copy(alpha = dim), topLeft = Offset(0f, dstTopH.toFloat()), size = Size(dstLeftW.toFloat(), midH.toFloat()))
+        }
+        if (midH > 0 && dstRightW > 0) {
+            drawRect(Color(0xFF0A0D16).copy(alpha = dim), topLeft = Offset(dstRightX.toFloat(), dstTopH.toFloat()), size = Size(dstRightW.toFloat(), midH.toFloat()))
         }
     } else {
         drawAdaptiveCustomPngBezel(bmp, cw, ch, screenRect, dim)
