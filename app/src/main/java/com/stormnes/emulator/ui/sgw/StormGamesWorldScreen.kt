@@ -206,14 +206,20 @@ fun StormGamesWorldScreen(
 
     val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByUri) {
         when (selectedTab) {
-            SgwStoreTab.UPDATES -> snapshot.updates.map { upd ->
-                SgwDisplayItem(
-                    key = "upd_${upd.localRom.uriString}_${upd.remoteEntry.entryKey}",
-                    entry = upd.remoteEntry,
-                    installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
-                    updateCandidate = upd,
-                )
-            }
+            SgwStoreTab.UPDATES -> snapshot.updates
+                .distinctBy { upd ->
+                    val r = upd.remoteEntry
+                    val tr = SgwVersionMatcher.isTranslatedCatalogEntry(r)
+                    "${r.platform.name}|${if (r.id > 0) r.id else r.normalizedTitle}|$tr|${if (tr) r.translationReleaseId ?: 0 else 0}"
+                }
+                .map { upd ->
+                    SgwDisplayItem(
+                        key = "upd_${upd.remoteEntry.entryKey}",
+                        entry = upd.remoteEntry,
+                        installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
+                        updateCandidate = upd,
+                    )
+                }
             else -> {
                 val list = when (selectedTab) {
                     SgwStoreTab.NES -> snapshot.nesGames
@@ -1939,13 +1945,13 @@ private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETE
 }
 
 private fun consoleSystemShortBadge(system: ConsoleSystem): Pair<String, Color> = when (system) {
-    ConsoleSystem.NES -> "NES" to Color(0xD9DC2626)
-    ConsoleSystem.FAMICOM -> "FC" to Color(0xD9B91C1C)
-    ConsoleSystem.FDS -> "FDS" to Color(0xD9D97706)
-    ConsoleSystem.DENDY -> "Dendy" to Color(0xD92563EB)
-    ConsoleSystem.VS_SYSTEM -> "VS" to Color(0xD97C3AED)
-    ConsoleSystem.PLAYCHOICE10 -> "PC10" to Color(0xD90284C7)
-    ConsoleSystem.NESMAKER -> "NM" to Color(0xD9059669)
+    ConsoleSystem.NES -> system.label to Color(0xD9DC2626)
+    ConsoleSystem.FAMICOM -> system.label to Color(0xD9B91C1C)
+    ConsoleSystem.FDS -> system.label to Color(0xD9D97706)
+    ConsoleSystem.DENDY -> system.label to Color(0xD92563EB)
+    ConsoleSystem.VS_SYSTEM -> system.label to Color(0xD97C3AED)
+    ConsoleSystem.PLAYCHOICE10 -> system.label to Color(0xD90284C7)
+    ConsoleSystem.NESMAKER -> system.label to Color(0xD9059669)
 }
 
 @Composable

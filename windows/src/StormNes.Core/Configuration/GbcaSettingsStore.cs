@@ -275,7 +275,7 @@ public sealed class GbcaAppSettings
     public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.Disabled;
     public StormVideoFilter VideoFilter { get; set; } = StormVideoFilter.CrtScanlines;
     public int FsrSharpness { get; set; } = 65;
-    public int FsrQualityMode { get; set; } = 0;
+    public int FsrQualityMode { get; set; } = 1;
     public bool FrameGeneration { get; set; } = false;
     public int Depth3dMode { get; set; } = 0;
     public int Depth3dStrength { get; set; } = 50;
@@ -312,42 +312,42 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.ClassicBezel,
         ButtonStyle = OverlayButtonStyle.NesClassic,
-        LcdFilter = StormVideoFilter.CrtScanlines,
+        LcdFilter = StormVideoFilter.Nearest,
     };
 
     public SystemOverlayProfile FamicomOverlayProfile { get; set; } = new()
     {
         OverlayLayout = OverlayBezelStyle.GlassDeck,
         ButtonStyle = OverlayButtonStyle.FamicomCrimson,
-        LcdFilter = StormVideoFilter.CrtScanlines,
+        LcdFilter = StormVideoFilter.Nearest,
     };
 
     public SystemOverlayProfile FdsOverlayProfile { get; set; } = new()
     {
         OverlayLayout = OverlayBezelStyle.RetroPlastic,
         ButtonStyle = OverlayButtonStyle.FdsRuby,
-        LcdFilter = StormVideoFilter.CrtScanlines,
+        LcdFilter = StormVideoFilter.Nearest,
     };
 
     public SystemOverlayProfile DendyOverlayProfile { get; set; } = new()
     {
         OverlayLayout = OverlayBezelStyle.ClassicBezel,
         ButtonStyle = OverlayButtonStyle.DendyRetro,
-        LcdFilter = StormVideoFilter.CrtScanlines,
+        LcdFilter = StormVideoFilter.Nearest,
     };
 
     public SystemOverlayProfile VsSystemOverlayProfile { get; set; } = new()
     {
         OverlayLayout = OverlayBezelStyle.ArcadeMarquee,
         ButtonStyle = OverlayButtonStyle.ArcadeRedTent,
-        LcdFilter = StormVideoFilter.RgbSubpixel,
+        LcdFilter = StormVideoFilter.Nearest,
     };
 
     public SystemOverlayProfile PlayChoice10OverlayProfile { get; set; } = new()
     {
         OverlayLayout = OverlayBezelStyle.CyberGrid,
         ButtonStyle = OverlayButtonStyle.ArcadeNeonBlue,
-        LcdFilter = StormVideoFilter.RgbSubpixel,
+        LcdFilter = StormVideoFilter.Nearest,
     };
 
     public SystemOverlayProfile NesmakerOverlayProfile { get; set; } = new()
@@ -466,16 +466,7 @@ public sealed class GbcaRomRecord
     public string Crc32Hex => $"{Crc32:X8}";
 
     [JsonIgnore]
-    public string PlatformShortName => Platform switch
-    {
-        StormPlatform.Famicom => "FC",
-        StormPlatform.Fds => "FDS",
-        StormPlatform.Dendy => "Dendy",
-        StormPlatform.VsSystem => "VS",
-        StormPlatform.PlayChoice10 => "PC10",
-        StormPlatform.Nesmaker => "NM",
-        _ => "NES",
-    };
+    public string PlatformShortName => Platform.GetDisplayName();
 
     [JsonIgnore]
     public string RegionBadgeCode => (Region ?? string.Empty).Trim().ToUpperInvariant() switch

@@ -93,10 +93,12 @@ class StormDsParityAndUpdaterTest {
         val ruXml = File(resRoot, "values-b+ru/strings.xml").readText(Charsets.UTF_8)
         listOf(
             "Пресет качества FSR",
-            "Ультра качество (3.0x)",
-            "Качество (2.5x)",
-            "Баланс (2.0x)",
-            "Производительность (1.5x)",
+            "Нативное сглаживание (100%)",
+            "Супер качество (80%)",
+            "Качество (67%)",
+            "Баланс (59%)",
+            "Производительность (50%)",
+            "Ультра производительность (33%)",
             "Режим 3D-глубины",
             "Гироскопический 3D-параллакс (окно в глубину)",
             "Стереоскопический 3D-анаглиф (красный / голубой)",
@@ -284,7 +286,7 @@ class StormDsParityAndUpdaterTest {
             "%dx Нативное",
             "Графический рендерер",
             "Фильтрация текстур",
-            "Резкость FSR RCAS",
+            "Резкость FSR 3.1 RCAS",
             "Включить звук",
             "Громкость",
             "Задержка звука",
@@ -828,7 +830,7 @@ class StormDsParityAndUpdaterTest {
             nativeH = 240,
             customScreen = com.stormnes.emulator.model.ScreenRectConfig(screenPreset = 0),
         )
-        assertTrue("Landscape viewport without 3D skin should be slightly shrunk for buttons/bezels", landscapeVp.height < 1080f * 0.92f)
+        assertEquals("Landscape viewport without 3D skin preserves 100% height", 1080f, landscapeVp.height, 1f)
         assertTrue("Landscape viewport must leave side margins for D-Pad and bezels", landscapeVp.left > 2400f * 0.14f)
 
         val portraitVp = com.stormnes.emulator.ui.emulator.skin.computeGameViewportRect(

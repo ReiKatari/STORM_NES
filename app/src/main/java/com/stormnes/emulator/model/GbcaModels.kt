@@ -3,14 +3,21 @@ package com.stormnes.emulator.model
 import kotlinx.serialization.Serializable
 import ru.stormgames.nes.NativeCore
 
-enum class ConsoleSystem(val label: String, val fullName: String) {
-    NES("NES", "Nintendo Entertainment System"),
-    FAMICOM("FC", "Nintendo Family Computer"),
-    FDS("FDS", "Nintendo Famicom Disk System"),
-    DENDY("Dendy", "Steepler Dendy"),
-    VS_SYSTEM("VS", "Nintendo Vs. System"),
-    PLAYCHOICE10("PC10", "Nintendo PlayChoice-10"),
-    NESMAKER("NM", "NESmaker");
+enum class ConsoleSystem(
+    val label: String,
+    val fullName: String,
+    val linkedGroup: String,
+) {
+    NES("Nintendo Entertainment System", "Nintendo Entertainment System", "nes_family"),
+    FAMICOM("Nintendo Family Computer", "Nintendo Family Computer", "nes_family"),
+    FDS("Nintendo Famicom Disk System", "Nintendo Famicom Disk System", "fds"),
+    DENDY("Steepler Dendy", "Steepler Dendy", "nes_family"),
+    VS_SYSTEM("Nintendo Vs. System", "Nintendo Vs. System", "vs_system"),
+    PLAYCHOICE10("Nintendo PlayChoice-10", "Nintendo PlayChoice-10", "playchoice10"),
+    NESMAKER("NESmaker", "NESmaker", "nesmaker");
+
+    fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
+        this == other || linkedGroup == other.linkedGroup
 
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem = when (platform) {
@@ -39,7 +46,27 @@ enum class RomFilter {
     PLAYCHOICE10,
     NESMAKER,
     RUS_TRANSLATIONS,
-    RETRO_ACHIEVEMENTS,
+    RETRO_ACHIEVEMENTS;
+
+    val targetSystem: ConsoleSystem?
+        get() = when (this) {
+            NES -> ConsoleSystem.NES
+            FAMICOM -> ConsoleSystem.FAMICOM
+            FDS -> ConsoleSystem.FDS
+            DENDY -> ConsoleSystem.DENDY
+            VS_SYSTEM -> ConsoleSystem.VS_SYSTEM
+            PLAYCHOICE10 -> ConsoleSystem.PLAYCHOICE10
+            NESMAKER -> ConsoleSystem.NESMAKER
+            else -> null
+        }
+
+    val linkedGroup: String?
+        get() = targetSystem?.linkedGroup
+
+    fun matchesPlatform(platform: Int): Boolean {
+        val group = linkedGroup ?: return true
+        return ConsoleSystem.fromPlatform(platform).linkedGroup == group
+    }
 }
 
 enum class RomSortMode {
@@ -134,23 +161,23 @@ data class OrientationControlsLayout(
         fun defaultLandscape(system: ConsoleSystem = ConsoleSystem.NES): OrientationControlsLayout {
             val isDendy = system == ConsoleSystem.DENDY
             return OrientationControlsLayout(
-                dpadPos = CustomControlPos(0.102f, 0.665f, 1.0f),
-                abPos = CustomControlPos(0.895f, if (isDendy) 0.715f else 0.725f, 1.0f),
-                btnAPos = CustomControlPos(0.938f, 0.682f, 1.0f),
-                btnBPos = CustomControlPos(0.852f, 0.768f, 1.0f),
-                selectPos = CustomControlPos(0.088f, 0.915f, 1.0f),
-                startPos = CustomControlPos(0.912f, 0.915f, 1.0f),
-                lPos = CustomControlPos(0.095f, 0.275f, 1.0f),
-                rPos = CustomControlPos(0.905f, 0.275f, 1.0f),
-                menuBtnPos = CustomControlPos(0.046f, 0.105f, 1.0f),
-                rewindBtnPos = CustomControlPos(0.105f, 0.105f, 1.0f),
-                fastForwardBtnPos = CustomControlPos(0.164f, 0.105f, 1.0f),
-                quickSaveBtnPos = CustomControlPos(0.836f, 0.105f, 1.0f),
-                quickLoadBtnPos = CustomControlPos(0.895f, 0.105f, 1.0f),
-                screenshotBtnPos = CustomControlPos(0.954f, 0.105f, 1.0f),
-                turboAPos = CustomControlPos(0.938f, 0.515f, 1.0f),
-                turboBPos = CustomControlPos(0.852f, 0.595f, 1.0f),
-                rightStickPos = CustomControlPos(0.760f, 0.820f, 1.0f),
+                dpadPos = CustomControlPos(0.082f, 0.665f, 0.88f),
+                abPos = CustomControlPos(0.902f, if (isDendy) 0.725f else 0.735f, 0.94f),
+                btnAPos = CustomControlPos(0.942f, 0.692f, 0.94f),
+                btnBPos = CustomControlPos(0.862f, 0.778f, 0.94f),
+                selectPos = CustomControlPos(0.082f, 0.915f, 1.0f),
+                startPos = CustomControlPos(0.918f, 0.915f, 1.0f),
+                lPos = CustomControlPos(0.082f, 0.275f, 1.0f),
+                rPos = CustomControlPos(0.918f, 0.275f, 1.0f),
+                menuBtnPos = CustomControlPos(0.028f, 0.105f, 1.0f),
+                rewindBtnPos = CustomControlPos(0.080f, 0.105f, 1.0f),
+                fastForwardBtnPos = CustomControlPos(0.132f, 0.105f, 1.0f),
+                quickSaveBtnPos = CustomControlPos(0.868f, 0.105f, 1.0f),
+                quickLoadBtnPos = CustomControlPos(0.920f, 0.105f, 1.0f),
+                screenshotBtnPos = CustomControlPos(0.972f, 0.105f, 1.0f),
+                turboAPos = CustomControlPos(0.942f, 0.525f, 0.94f),
+                turboBPos = CustomControlPos(0.862f, 0.605f, 0.94f),
+                rightStickPos = CustomControlPos(0.880f, 0.420f, 0.90f),
             )
         }
     }
@@ -175,7 +202,7 @@ data class SystemOverlayProfile(
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "",
-    val shaderOverlay: Int = NativeCore.FILTER_CRT_SCANLINES,
+    val shaderOverlay: Int = NativeCore.FILTER_NEAREST,
     val retroArchShaderPath: String = "",
     val bezelStyle: String = "none",
     val customBezelPath: String = "",
@@ -205,7 +232,7 @@ data class SystemOverlayProfile(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f, aspectMode = 0, rotationDeg = 0,
     ),
     val landscapeScreen: ScreenRectConfig = ScreenRectConfig(
-        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.62f, heightFraction = 0.86f, aspectMode = 0, rotationDeg = 0,
+        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 1.0f, heightFraction = 1.0f, aspectMode = 0, rotationDeg = 0,
     ),
     val portraitControls: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(),
     val landscapeControls: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),
@@ -254,15 +281,7 @@ data class RomEntry(
 ) {
     val consoleSystem: ConsoleSystem get() = ConsoleSystem.fromPlatform(platform)
 
-    val platformLabel: String get() = when (platform) {
-        NativeCore.PLATFORM_FAMICOM -> "FC"
-        NativeCore.PLATFORM_FDS -> "FDS"
-        NativeCore.PLATFORM_DENDY -> "Dendy"
-        NativeCore.PLATFORM_VS_SYSTEM -> "VS"
-        NativeCore.PLATFORM_PLAYCHOICE10 -> "PC10"
-        NativeCore.PLATFORM_NESMAKER -> "NM"
-        else -> "NES"
-    }
+    val platformLabel: String get() = ConsoleSystem.fromPlatform(platform).fullName
 
     val fileExtension: String get() {
         val ext = fileName.substringAfterLast('.', "").trim()
@@ -352,7 +371,7 @@ data class GbcaCoreConfig(
     val resolutionScale: Int = 1,
     val upscaleMode: Int = NativeCore.UPSCALE_NONE,
     val fsrSharpness: Int = 65,
-    val fsrQualityMode: Int = 0,
+    val fsrQualityMode: Int = 1,
     val frameGenerationEnabled: Boolean = false,
     val depth3dMode: Int = 0,
     val depth3dStrength: Int = 50,

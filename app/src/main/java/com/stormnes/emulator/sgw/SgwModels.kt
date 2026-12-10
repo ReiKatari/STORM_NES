@@ -6,14 +6,20 @@ import com.stormnes.emulator.model.RomEntry
 import kotlinx.serialization.Serializable
 import ru.stormgames.nes.NativeCore
 
-enum class SgwPlatform(val platformId: Int, val label: String) {
-    NES(186, "Nintendo Entertainment System"),
-    FAMICOM(187, "Nintendo Family Computer"),
-    FDS(188, "Nintendo Famicom Disk System"),
-    DENDY(613, "Steepler Dendy"),
-    VS_SYSTEM(520, "Nintendo Vs. System"),
-    PLAYCHOICE10(521, "Nintendo PlayChoice-10"),
-    NESMAKER(848, "NESmaker");
+enum class SgwPlatform(val platformId: Int, val label: String, val linkedGroup: String) {
+    NES(186, "Nintendo Entertainment System", "nes_family"),
+    FAMICOM(187, "Nintendo Family Computer", "nes_family"),
+    FDS(188, "Nintendo Famicom Disk System", "fds"),
+    DENDY(613, "Steepler Dendy", "nes_family"),
+    VS_SYSTEM(520, "Nintendo Vs. System", "vs_system"),
+    PLAYCHOICE10(521, "Nintendo PlayChoice-10", "playchoice10"),
+    NESMAKER(848, "NESmaker", "nesmaker");
+
+    fun matchesFilter(entry: SgwGameEntry): Boolean =
+        entry.platform == this || entry.platform.linkedGroup == linkedGroup
+
+    fun matchesPlatform(other: SgwPlatform): Boolean =
+        other == this || other.linkedGroup == linkedGroup
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         NES -> ConsoleSystem.NES
@@ -26,6 +32,9 @@ enum class SgwPlatform(val platformId: Int, val label: String) {
     }
 
     companion object {
+        fun matchesFilter(filterPlatform: SgwPlatform?, entry: SgwGameEntry): Boolean =
+            filterPlatform == null || filterPlatform.matchesFilter(entry)
+
         fun fromPlatformId(id: Int): SgwPlatform? = entries.firstOrNull { it.platformId == id }
 
         fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform = when (system) {

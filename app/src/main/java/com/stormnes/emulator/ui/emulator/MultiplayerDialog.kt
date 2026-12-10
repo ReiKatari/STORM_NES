@@ -1,5 +1,6 @@
 package com.stormnes.emulator.ui.emulator
 
+import com.stormnes.emulator.netplay.UnifiedNetplay4ModeSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -165,6 +166,8 @@ fun MultiplayerPanelContent(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        UnifiedNetplay4ModeSection(nativeHandle = nativeHandle, romTitle = romTitle)
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier

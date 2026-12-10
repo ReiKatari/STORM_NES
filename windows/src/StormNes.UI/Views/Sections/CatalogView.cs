@@ -420,10 +420,10 @@ public sealed class CatalogView : Grid
     private void UpdateChipLabelsAndStyles()
     {
         var allGames = StormNesUiState.Instance.CatalogGames;
-        int nesCount = allGames.Count(g => g.Platform == StormPlatform.Nes);
-        int fcCount = allGames.Count(g => g.Platform == StormPlatform.Famicom);
+        int nesCount = allGames.Count(g => StormPlatform.Nes.MatchesLinkedGroup(g.Platform));
+        int fcCount = allGames.Count(g => StormPlatform.Famicom.MatchesLinkedGroup(g.Platform));
         int fdsCount = allGames.Count(g => g.Platform == StormPlatform.Fds);
-        int dendyCount = allGames.Count(g => g.Platform == StormPlatform.Dendy);
+        int dendyCount = allGames.Count(g => StormPlatform.Dendy.MatchesLinkedGroup(g.Platform));
         int vsCount = allGames.Count(g => g.Platform == StormPlatform.VsSystem);
         int pc10Count = allGames.Count(g => g.Platform == StormPlatform.PlayChoice10);
         int nmCount = allGames.Count(g => g.Platform == StormPlatform.Nesmaker);
@@ -480,15 +480,15 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
-            CatalogFilterKind.Nes => allGames.Where(g => g.Platform == StormPlatform.Nes),
-            CatalogFilterKind.Famicom => allGames.Where(g => g.Platform == StormPlatform.Famicom),
+            CatalogFilterKind.Nes => allGames.Where(g => StormPlatform.Nes.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.Famicom => allGames.Where(g => StormPlatform.Famicom.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Fds => allGames.Where(g => g.Platform == StormPlatform.Fds),
-            CatalogFilterKind.Dendy => allGames.Where(g => g.Platform == StormPlatform.Dendy),
+            CatalogFilterKind.Dendy => allGames.Where(g => StormPlatform.Dendy.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.VsSystem => allGames.Where(g => g.Platform == StormPlatform.VsSystem),
             CatalogFilterKind.PlayChoice10 => allGames.Where(g => g.Platform == StormPlatform.PlayChoice10),
             CatalogFilterKind.Nesmaker => allGames.Where(g => g.Platform == StormPlatform.Nesmaker),
             CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
-            CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
+            CatalogFilterKind.Updates => updatesList.GroupBy(u => $"{u.RemoteGame.Platform}|{u.RemoteGame.GameId}|{u.RemoteGame.IsTranslationRelease}|{u.RemoteGame.TranslationReleaseId}").Select(g => g.First().RemoteGame),
             _ => allGames
         };
 
@@ -611,7 +611,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 
