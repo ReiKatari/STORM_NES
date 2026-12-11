@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-NES/1.2.0 (Windows)";
+    public const string UserAgentHeader = "STORM-NES/1.3.0 (Windows)";
     public const int FallbackNesPlatformId = 186;
     public const int FallbackFamicomPlatformId = 187;
     public const int FallbackFdsPlatformId = 188;
