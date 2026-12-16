@@ -1,25 +1,37 @@
 package com.stormnes.emulator.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.data.RomRepository
 import com.stormnes.emulator.model.ConsoleSystem
-import com.stormnes.emulator.model.GbcaCoreConfig
+import com.stormnes.emulator.model.NesCoreConfig
 import com.stormnes.emulator.model.OverlayLayoutPreset
 import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.model.ScreenRectConfig
 import com.stormnes.emulator.model.SystemOverlayProfile
+import com.stormnes.emulator.ui.emulator.overlay.FAST_FORWARD_RADIAL_SPEEDS
+import com.stormnes.emulator.ui.emulator.overlay.FAST_FORWARD_UNLIMITED_MULT
+import com.stormnes.emulator.ui.emulator.overlay.PlayfieldLayoutSolver
 import com.stormnes.emulator.ui.emulator.overlay.ResolvedControlRects
 import com.stormnes.emulator.ui.emulator.overlay.computeOverlayControlRects
-import com.stormnes.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormnes.emulator.ui.emulator.overlay.formatFastForwardLabel
+import com.stormnes.emulator.ui.emulator.overlay.isUnlimitedFastForward
+import com.stormnes.emulator.ui.emulator.overlay.resolveClampedRadialCenter
+import com.stormnes.emulator.ui.emulator.overlay.resolveRadialSectorIndex
+import com.stormnes.emulator.ui.emulator.overlay.resolveRadialSectorOffset
+import com.stormnes.emulator.ui.emulator.resolveFastForwardPace
+import com.stormnes.emulator.ui.emulator.skin.NesSkinId
 import com.stormnes.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormnes.emulator.ui.library.resolveRomRegionBadge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.stormgames.nes.NativeCore
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Audits:
@@ -122,7 +134,7 @@ class SkinsAndOverlayLayoutAuditTest {
     @Test
     fun everyPlatformHasAtLeastTenUniqueConsoleSkinsOnAndroidAndWindows() {
         val androidCounts = ConsoleSystem.entries.associateWith { sys ->
-            GbcaSkinId.forSystem(sys).filter { it != GbcaSkinId.NONE }
+            NesSkinId.forSystem(sys).filter { it != NesSkinId.NONE }
         }
         androidCounts.forEach { (sys, skins) ->
             assertTrue("Android $sys skins must be >= 10 (found ${skins.size})", skins.size >= 10)
@@ -132,7 +144,7 @@ class SkinsAndOverlayLayoutAuditTest {
         assertEquals(allAndroidNonNone.size, allAndroidNonNone.map { it.key }.distinct().size)
 
         val repoRoot = resolveRepoRoot()
-        val storeCs = File(repoRoot, "windows/src/StormNes.Core/Configuration/GbcaSettingsStore.cs")
+        val storeCs = File(repoRoot, "windows/src/StormNes.Core/Configuration/NesSettingsStore.cs")
             .readText(Charsets.UTF_8)
 
         fun countEnumMembers(enumName: String): Int {
@@ -181,7 +193,7 @@ class SkinsAndOverlayLayoutAuditTest {
         )
 
         for (plat in allPlatforms) {
-            val baseProfile = GbcaPrefs.defaultOverlayFor(plat.system)
+            val baseProfile = NesPrefs.defaultOverlayFor(plat.system)
             for (preset in presets) {
                 for (turboEnabled in listOf(false, true)) {
                     val profile = baseProfile.copy(
@@ -239,7 +251,7 @@ class SkinsAndOverlayLayoutAuditTest {
                                 val vp = computeGameViewportRect(
                                     containerW = w.toInt(),
                                     containerH = h.toInt(),
-                                    skinId = GbcaSkinId.NONE,
+                                    skinId = NesSkinId.NONE,
                                     aspectMode = 0,
                                     nativeW = plat.nativeW,
                                     nativeH = plat.nativeH,
@@ -268,21 +280,32 @@ class SkinsAndOverlayLayoutAuditTest {
         val repoRoot = resolveRepoRoot()
 
         // 1. Translate button hidden by default (false) on Android & Windows
-        val cfg = GbcaCoreConfig()
+        val cfg = NesCoreConfig()
         assertFalse("Android showTranslateButton must default to false", cfg.showTranslateButton)
-        val winStore = File(repoRoot, "windows/src/StormNes.Core/Configuration/GbcaSettingsStore.cs").readText(Charsets.UTF_8)
+        val winStore = File(repoRoot, "windows/src/StormNes.Core/Configuration/NesSettingsStore.cs").readText(Charsets.UTF_8)
         assertTrue(
             "Windows ShowTranslateButton must default to false",
             winStore.contains("public bool ShowTranslateButton { get; set; } = false;"),
         )
 
-        // 2. No upstream core names in SettingsActivity credits
-        val settingsKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt")
-            .readText(Charsets.UTF_8)
-        listOf("\"FCEUmm\"", "\"Nestopia\"", "\"mGBA\"", "\"SameBoy\"", "\"PokeMini\"").forEach { forbidden ->
-            assertFalse("SettingsActivity must not mention $forbidden", settingsKt.contains(forbidden))
+        // 2. Settings credits list ONLY third-party open-source libraries (never STORM CORE / STORM COMPILER or foreign GBA cores)
+        val settingsKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings")
+            .listFiles { f -> f.isFile && f.extension == "kt" }
+            ?.sortedBy { it.name }
+            ?.joinToString("\n") { it.readText(Charsets.UTF_8) }
+            .orEmpty()
+        listOf("\"mGBA\"", "\"SameBoy\"", "\"PokeMini\"").forEach { forbidden ->
+            assertFalse("ui/settings must not mention foreign core $forbidden", settingsKt.contains(forbidden))
         }
-        assertTrue("SettingsActivity credits must list STORM CORE", settingsKt.contains("\"STORM CORE\""))
+        val sysSectionKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsSystemSection.kt")
+            .readText(Charsets.UTF_8)
+        val creditsBlock = sysSectionKt.substringAfter("val creditsList = listOf(", "")
+            .substringBefore(")", "")
+        assertFalse("Settings credits must never list STORM CORE", creditsBlock.contains("STORM CORE"))
+        assertFalse("Settings credits must never list STORM COMPILER", creditsBlock.contains("STORM COMPILER"))
+        assertTrue("Settings credits must list third-party Duimon-Mega-Bezel", creditsBlock.contains("Duimon-Mega-Bezel"))
+        assertTrue("Settings credits must list third-party rcheevos", creditsBlock.contains("rcheevos"))
+        assertFalse("Settings must not offer Beta update channel", settingsKt.contains("update_channel_beta"))
 
         // 3. Windows SettingsView wires STORM COMPILER profiles
         val winSettings = File(repoRoot, "windows/src/StormNes.UI/Views/Settings/SettingsView.cs")
@@ -299,16 +322,17 @@ class SkinsAndOverlayLayoutAuditTest {
 
         // 4. Portal URLs use STORM_NEW across Android, Windows, and Docs
         val portalBadRegex = Regex("""stormgamesworld\.ru[^"'\s]*STORM_NES""")
-        listOf(
+        val portalFiles = listOf(
             "app/src/main/java/com/stormnes/emulator/update/StormUpdateMirrorClient.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserScreen.kt",
             "windows/src/Storm.AuroraFluid.Kit/Services/AuroraDualMirrorUpdater.cs",
             "README.md",
             "PRIVACY_POLICY.md",
-        ).forEach { rel ->
-            val txt = File(repoRoot, rel).readText(Charsets.UTF_8)
-            assertFalse("Portal URL in $rel must use STORM_NEW, not STORM_NES", portalBadRegex.containsMatchIn(txt))
+        ).map { File(repoRoot, it) } +
+            (File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings").listFiles { f -> f.isFile && f.extension == "kt" }?.toList().orEmpty()) +
+            (File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library").listFiles { f -> f.isFile && f.extension == "kt" }?.toList().orEmpty())
+        portalFiles.forEach { file ->
+            val txt = file.readText(Charsets.UTF_8)
+            assertFalse("Portal URL in ${file.name} must use STORM_NEW, not STORM_NES", portalBadRegex.containsMatchIn(txt))
         }
 
         // 5. Region badge resolution across NES / Famicom / FDS / Dendy / Vs. System / PlayChoice-10 / NESmaker
@@ -322,6 +346,268 @@ class SkinsAndOverlayLayoutAuditTest {
         for ((rom, expectedCode) in testRoms) {
             val (_, code) = resolveRomRegionBadge(rom)
             assertEquals("Region badge mismatch for ${rom.fileName}", expectedCode, code)
+        }
+    }
+
+    @Test
+    fun leftHandedModeMirrorsAllControlsWithoutOverlapOrOutOfBounds() {
+        val configurations = listOf(
+            Triple("Portrait_1080x2400", 1080f to 2400f, floatArrayOf(0f, 0f, 0f, 0f)),
+            Triple("Landscape_2400x1080", 2400f to 1080f, floatArrayOf(0f, 0f, 0f, 0f)),
+            Triple("Portrait_1080x2400_Cutout", 1080f to 2400f, floatArrayOf(0f, 96f, 0f, 48f)),
+            Triple("Landscape_2400x1080_Cutout", 2400f to 1080f, floatArrayOf(110f, 0f, 0f, 48f)),
+        )
+        val presets = listOf(
+            OverlayLayoutPreset.CLASSIC_HANDHELD,
+            OverlayLayoutPreset.WIDE_GRIP,
+            OverlayLayoutPreset.COMPACT_MINIMAL,
+            OverlayLayoutPreset.FLOATING_GLASS,
+        )
+        for (plat in allPlatforms) {
+            val baseProfile = NesPrefs.defaultOverlayFor(plat.system)
+            for (preset in presets) {
+                for (turboEnabled in listOf(false, true)) {
+                    val normalProfile = baseProfile.copy(
+                        layoutPreset = preset.key,
+                        showTurboButtons = turboEnabled,
+                        swapDpadAndStick = false,
+                    )
+                    val leftHandProfile = normalProfile.copy(swapDpadAndStick = true)
+                    for ((cfgName, dims, insets) in configurations) {
+                        val (w, h) = dims
+                        val (sL, sT, sR, sB) = insets
+                        val layout = PlayfieldLayoutSolver.solve(
+                            containerW = w.toInt(),
+                            containerH = h.toInt(),
+                            nativeW = plat.nativeW,
+                            nativeH = plat.nativeH,
+                            skinId = NesSkinId.NONE,
+                            aspectMode = 0,
+                            safeLeftPx = sL,
+                            safeTopPx = sT,
+                            safeRightPx = sR,
+                            safeBottomPx = sB,
+                        )
+                        val axisSum = if (layout.isLandscape && layout.hasSideWings) {
+                            layout.leftWingRect.left + layout.rightWingRect.right
+                        } else {
+                            sL + (w - sR)
+                        }
+                        val base = computeOverlayControlRects(
+                            width = w, height = h, system = plat.system, profile = normalProfile,
+                            safeLeftPx = sL, safeTopPx = sT, safeRightPx = sR, safeBottomPx = sB,
+                            playfieldLayout = layout,
+                        )
+                        val mirrored = computeOverlayControlRects(
+                            width = w, height = h, system = plat.system, profile = leftHandProfile,
+                            safeLeftPx = sL, safeTopPx = sT, safeRightPx = sR, safeBottomPx = sB,
+                            playfieldLayout = layout,
+                        )
+
+                        assertEquals("D-pad X mirror mismatch ($plat $cfgName $preset)", axisSum - base.dpadCenter.x, mirrored.dpadCenter.x, 0.5f)
+                        assertEquals("RightStick X mirror mismatch ($plat $cfgName $preset)", axisSum - base.rightStickCenter.x, mirrored.rightStickCenter.x, 0.5f)
+                        assertEquals("A X mirror mismatch ($plat $cfgName $preset)", axisSum - base.btnACenter.x, mirrored.btnACenter.x, 0.5f)
+                        assertEquals("B X mirror mismatch ($plat $cfgName $preset)", axisSum - base.btnBCenter.x, mirrored.btnBCenter.x, 0.5f)
+                        assertEquals("TA X mirror mismatch ($plat $cfgName $preset)", axisSum - base.turboACenter.x, mirrored.turboACenter.x, 0.5f)
+                        assertEquals("TB X mirror mismatch ($plat $cfgName $preset)", axisSum - base.turboBCenter.x, mirrored.turboBCenter.x, 0.5f)
+                        assertEquals("Select X mirror mismatch ($plat $cfgName $preset)", axisSum - base.selectCenter.x, mirrored.selectCenter.x, 0.5f)
+                        assertEquals("Start X mirror mismatch ($plat $cfgName $preset)", axisSum - base.startCenter.x, mirrored.startCenter.x, 0.5f)
+                        assertEquals("ShoulderL X mirror mismatch ($plat $cfgName $preset)", axisSum - base.shoulderLCenter.x, mirrored.shoulderLCenter.x, 0.5f)
+                        assertEquals("ShoulderR X mirror mismatch ($plat $cfgName $preset)", axisSum - base.shoulderRCenter.x, mirrored.shoulderRCenter.x, 0.5f)
+                        assertEquals("Menu X mirror mismatch ($plat $cfgName $preset)", axisSum - base.menuCenter.x, mirrored.menuCenter.x, 0.5f)
+                        assertEquals("Rewind X mirror mismatch ($plat $cfgName $preset)", axisSum - base.rewindCenter.x, mirrored.rewindCenter.x, 0.5f)
+                        assertEquals("FF X mirror mismatch ($plat $cfgName $preset)", axisSum - base.fastForwardCenter.x, mirrored.fastForwardCenter.x, 0.5f)
+                        assertEquals("QSave X mirror mismatch ($plat $cfgName $preset)", axisSum - base.quickSaveCenter.x, mirrored.quickSaveCenter.x, 0.5f)
+                        assertEquals("QLoad X mirror mismatch ($plat $cfgName $preset)", axisSum - base.quickLoadCenter.x, mirrored.quickLoadCenter.x, 0.5f)
+                        assertEquals("Shot X mirror mismatch ($plat $cfgName $preset)", axisSum - base.screenshotCenter.x, mirrored.screenshotCenter.x, 0.5f)
+
+                        assertTrue("Mirrored D-pad must sit on right half ($plat $cfgName)", mirrored.dpadCenter.x > w * 0.5f)
+                        assertTrue("Mirrored A must sit on left half ($plat $cfgName)", mirrored.btnACenter.x < w * 0.5f)
+                        assertTrue("Mirrored B must sit on left half ($plat $cfgName)", mirrored.btnBCenter.x < w * 0.5f)
+                        assertTrue("Previously select < start ($plat $cfgName)", base.selectCenter.x < base.startCenter.x)
+                        assertTrue("Mirrored select must be right of start ($plat $cfgName)", mirrored.selectCenter.x > mirrored.startCenter.x)
+
+                        val boxes = collectActiveControlBoxes(plat.system, leftHandProfile, mirrored)
+                        for ((name, box) in boxes) {
+                            assertTrue("OOB left [$plat $cfgName $preset $name]: $box", box.left >= sL && box.left >= 0f)
+                            assertTrue("OOB top [$plat $cfgName $preset $name]: $box", box.top >= sT && box.top >= 0f)
+                            assertTrue("OOB right [$plat $cfgName $preset $name]: $box", box.right <= w - sR && box.right <= w)
+                            assertTrue("OOB bottom [$plat $cfgName $preset $name]: $box", box.bottom <= h - sB && box.bottom <= h)
+                        }
+                        for (i in boxes.indices) {
+                            for (j in i + 1 until boxes.size) {
+                                val (n1, r1) = boxes[i]
+                                val (n2, r2) = boxes[j]
+                                assertFalse("Overlap [$plat $cfgName $preset]: $n1 vs $n2", rectsOverlap(r1, r2))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun asymmetricCutoutLandscapeHasUniformWingsAndZeroOverlapInLeftHandedModeAtMaxScaleAndSpacing() {
+        val w = 2340f
+        val h = 1080f
+        val safeL = 115f
+        val safeT = 0f
+        val safeR = 0f
+        val safeB = 0f
+        val density = 3f
+
+        for (plat in allPlatforms) {
+            val layout = PlayfieldLayoutSolver.solve(
+                containerW = w.toInt(),
+                containerH = h.toInt(),
+                nativeW = plat.nativeW,
+                nativeH = plat.nativeH,
+                skinId = NesSkinId.NONE,
+                aspectMode = 0,
+                safeLeftPx = safeL,
+                safeTopPx = safeT,
+                safeRightPx = safeR,
+                safeBottomPx = safeB,
+                densityPx = density,
+            )
+            assertTrue("Expected side wings for ${plat.name}", layout.hasSideWings)
+            assertEquals(
+                "Left and right wings must have identical width (${plat.name})",
+                layout.leftWingRect.width,
+                layout.rightWingRect.width,
+                0.5f,
+            )
+            assertEquals(
+                "Game viewport must be dead-centered in container width (${plat.name})",
+                w * 0.5f,
+                layout.gameRect.center.x,
+                0.5f,
+            )
+
+            val baseProfile = NesPrefs.defaultOverlayFor(plat.system)
+            for (swapped in listOf(false, true)) {
+                for (scalePct in listOf(100, 140)) {
+                    for (spacingPct in listOf(100, 180)) {
+                        val profile = baseProfile.copy(
+                            swapDpadAndStick = swapped,
+                            scalePercent = scalePct,
+                            abSpacingPercent = spacingPct,
+                            showTurboButtons = true,
+                        )
+                        val rects = computeOverlayControlRects(
+                            width = w,
+                            height = h,
+                            system = plat.system,
+                            profile = profile,
+                            safeLeftPx = safeL,
+                            safeTopPx = safeT,
+                            safeRightPx = safeR,
+                            safeBottomPx = safeB,
+                            densityPx = density,
+                            playfieldLayout = layout,
+                        )
+                        val boxes = collectActiveControlBoxes(plat.system, profile, rects)
+                        for ((name, box) in boxes) {
+                            assertTrue(
+                                "Safe left violation [${plat.name} swap=$swapped scale=$scalePct sp=$spacingPct $name]: $box",
+                                box.left >= safeL,
+                            )
+                            assertTrue(
+                                "Safe right violation [${plat.name} swap=$swapped scale=$scalePct sp=$spacingPct $name]: $box",
+                                box.right <= w - safeR,
+                            )
+                            assertTrue(
+                                "Safe top violation [${plat.name} swap=$swapped scale=$scalePct sp=$spacingPct $name]: $box",
+                                box.top >= safeT,
+                            )
+                            assertTrue(
+                                "Safe bottom violation [${plat.name} swap=$swapped scale=$scalePct sp=$spacingPct $name]: $box",
+                                box.bottom <= h - safeB,
+                            )
+                            assertFalse(
+                                "Viewport overlap [${plat.name} swap=$swapped scale=$scalePct sp=$spacingPct $name]: $box vs ${layout.gameRect}",
+                                rectsOverlap(box, layout.gameRect),
+                            )
+                        }
+                        for (i in boxes.indices) {
+                            for (j in i + 1 until boxes.size) {
+                                val (n1, r1) = boxes[i]
+                                val (n2, r2) = boxes[j]
+                                assertFalse(
+                                    "Control overlap [${plat.name} swap=$swapped scale=$scalePct sp=$spacingPct]: $n1 $r1 vs $n2 $r2",
+                                    rectsOverlap(r1, r2),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun fastForwardRadialMenuGeometryPaceAndRule9LabelsHold() {
+        assertEquals(6, FAST_FORWARD_RADIAL_SPEEDS.size)
+        assertEquals(listOf("1.5x", "2x", "3x", "4x", "6x", "MAX"), FAST_FORWARD_RADIAL_SPEEDS.map { it.label })
+        assertEquals("1.5x", formatFastForwardLabel(1.5f))
+        assertEquals("2x", formatFastForwardLabel(2.0f))
+        assertEquals("6x", formatFastForwardLabel(6.0f))
+        assertEquals("MAX", formatFastForwardLabel(FAST_FORWARD_UNLIMITED_MULT))
+        assertEquals("МАКС", formatFastForwardLabel(0f, "МАКС"))
+        assertTrue(isUnlimitedFastForward(FAST_FORWARD_UNLIMITED_MULT))
+        assertFalse(isUnlimitedFastForward(6.0f))
+
+        // Clamping inside Portrait & Landscape bounds (zero off-screen clipping)
+        for ((w, h) in listOf(1080f to 2400f, 2400f to 1080f)) {
+            for (anchor in listOf(Offset(0f, 0f), Offset(w, 0f), Offset(0f, h), Offset(w, h))) {
+                val c = resolveClampedRadialCenter(anchor, w, h, outerRadiusPx = 280f, safeMarginPx = 20f)
+                assertTrue("Clamped X OOB ($w x $h): $c", c.x >= 300f && c.x <= w - 300f)
+                assertTrue("Clamped Y OOB ($w x $h): $c", c.y >= 300f && c.y <= h - 300f)
+            }
+        }
+        assertNull(resolveRadialSectorIndex(Offset(8f, 8f), deadRadiusPx = 40f))
+        for (idx in FAST_FORWARD_RADIAL_SPEEDS.indices) {
+            val pt = resolveRadialSectorOffset(Offset(500f, 500f), 220f, idx)
+            assertEquals(idx, resolveRadialSectorIndex(pt - Offset(500f, 500f), deadRadiusPx = 40f))
+        }
+
+        // Fast-forward pace resolution across all 6 tiers
+        assertEquals(1, resolveFastForwardPace(false, 6.0f).stepsPerTick)
+        val p15 = resolveFastForwardPace(true, 1.5f)
+        assertFalse(p15.isUnlimited); assertEquals(1.5f, p15.effectiveMult, 0.01f); assertEquals(1, p15.stepsPerTick)
+        val p6 = resolveFastForwardPace(true, 6.0f)
+        assertFalse(p6.isUnlimited); assertEquals(6.0f, p6.effectiveMult, 0.01f); assertEquals(6, p6.stepsPerTick)
+        val pMax = resolveFastForwardPace(true, FAST_FORWARD_UNLIMITED_MULT)
+        assertTrue(pMax.isUnlimited); assertEquals(16.0f, pMax.effectiveMult, 0.01f); assertEquals(4, pMax.stepsPerTick)
+
+        // Default control mode on non-arcade platforms is D-Pad (0) -> hotkey NOT stuck highlighted
+        for (sys in listOf(ConsoleSystem.NES, ConsoleSystem.FAMICOM, ConsoleSystem.FDS, ConsoleSystem.DENDY, ConsoleSystem.NESMAKER)) {
+            assertEquals("Default leftControlMode must be 0 (D-Pad) for $sys", 0, NesPrefs.defaultOverlayFor(sys).effectiveLeftControlMode())
+        }
+
+        // Rule 9: radial center subtitle uses FULL words (zero dot abbreviations) across all 12 locales
+        val root = resolveRepoRoot()
+        val resDir = File(root, "app/src/main/res")
+        val localeDirs = resDir.listFiles { f -> f.isDirectory && f.name.startsWith("values") } ?: emptyArray()
+        assertEquals(12, localeDirs.size)
+        for (dir in localeDirs) {
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(dir, "strings.xml"))
+            val map = mutableMapOf<String, String>()
+            val nodes = doc.getElementsByTagName("string")
+            for (i in 0 until nodes.length) {
+                val el = nodes.item(i) as org.w3c.dom.Element
+                map[el.getAttribute("name")] = el.textContent ?: ""
+            }
+            val title = map["ff_speed_menu_title"] ?: ""
+            val maxWord = map["ff_speed_unlimited"] ?: ""
+            assertTrue("Missing ff_speed_menu_title in ${dir.name}", title.isNotBlank())
+            assertFalse("Rule 9 dot abbreviation forbidden in ${dir.name}/ff_speed_menu_title: $title", title.contains('.'))
+            assertTrue("Missing ff_speed_unlimited in ${dir.name}", maxWord.isNotBlank())
+            assertFalse("Rule 9 dot abbreviation forbidden in ${dir.name}/ff_speed_unlimited: $maxWord", maxWord.contains('.'))
+            if (dir.name == "values-b+ru") {
+                assertEquals("СКОРОСТЬ", title)
+            }
         }
     }
 }

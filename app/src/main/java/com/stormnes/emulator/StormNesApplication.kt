@@ -9,9 +9,14 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
+import com.stormnes.emulator.data.ShaderRepository
 import com.stormnes.emulator.ui.theme.AppOrientationManager
 import com.stormnes.emulator.ui.theme.AppThemeManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class StormNesApplication : Application() {
     companion object {
@@ -38,13 +43,18 @@ class StormNesApplication : Application() {
         }
     }
 
+    private val appInitScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override fun onCreate() {
         super.onCreate()
         instance = this
-        GbcaPrefs.init(this)
+        NesPrefs.init(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
         createNotificationChannels()
+        appInitScope.launch {
+            ShaderRepository.ensureExtractedAsync(this@StormNesApplication)
+        }
     }
 
     private fun createNotificationChannels() {

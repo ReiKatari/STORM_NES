@@ -3,6 +3,7 @@ package com.stormnes.emulator.netplay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -289,6 +290,7 @@ class StormInternetRelayClient(
     companion object {
         const val SGW_NETPLAY_API_URL = "https://stormgamesworld.ru/api/emulator/netplay"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+        val shared: StormInternetRelayClient by lazy { StormInternetRelayClient(defaultEmulator = "NES") }
     }
 
     private val http = OkHttpClient.Builder()
@@ -316,6 +318,7 @@ class StormInternetRelayClient(
         private set
 
     private val outboundQueue = ConcurrentLinkedQueue<OutboundRelayPacket>()
+    private val ownedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var relayJob: Job? = null
 
     private suspend fun postJson(bodyJson: String): Result<String> = withContext(Dispatchers.IO) {
@@ -467,27 +470,48 @@ class StormInternetRelayClient(
         return postJson(payload).map { Unit }
     }
 
+    fun drainNativeOutboundPackets(nativeHandle: Long) {
+        if (nativeHandle == 0L) return
+        val meta = IntArray(4)
+        val buf = ByteArray(60000)
+        while (true) {
+            val rc = runCatching { NativeCore.nativeNetplayPollOutboundRelay(nativeHandle, meta, buf) }.getOrDefault(0)
+            if (rc <= 0) break
+            val payLen = (rc - 1).coerceIn(0, buf.size)
+            val payload = if (payLen > 0) buf.copyOf(payLen) else ByteArray(0)
+            enqueueOutboundPacket(meta[0], meta[1], meta[2], meta[3], payload)
+        }
+    }
+
     fun startRelayLoop(
-        scope: CoroutineScope,
+        scope: CoroutineScope = ownedScope,
         nativeHandle: Long,
         onTelemetry: ((playerCount: Int, pingMs: Int) -> Unit)? = null,
     ) {
         relayJob?.cancel()
-        relayJob = scope.launch(Dispatchers.IO) {
+        val targetScope = if (scope === ownedScope) ownedScope else ownedScope
+        relayJob = targetScope.launch(Dispatchers.IO) {
             var tick = 0
             while (isActive && activeRoomCode.isNotBlank()) {
+                drainNativeOutboundPackets(nativeHandle)
                 flushOutboundPackets()
                 val pull = pullPackets(nativeHandle)
                 pull.onSuccess { resp ->
+                    if (nativeHandle != 0L) {
+                        runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, resp.playerCount, lastPingMs) }
+                    }
                     onTelemetry?.invoke(resp.playerCount, lastPingMs)
                 }
                 if (tick % 40 == 0) {
                     heartbeat().onSuccess { (players, _) ->
+                        if (nativeHandle != 0L) {
+                            runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, players, lastPingMs) }
+                        }
                         onTelemetry?.invoke(players, lastPingMs)
                     }
                 }
                 tick++
-                delay(50L)
+                delay(24L)
             }
         }
     }

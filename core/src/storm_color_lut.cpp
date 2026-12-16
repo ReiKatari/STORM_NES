@@ -40,12 +40,105 @@ const ColorLutTables& get_color_luts() {
     return kLuts;
 }
 
-inline float lookup_inv_lut(const float* inv_lut, float x) {
-    const float clamped = std::clamp(x, 0.0f, 1.0f) * 4095.0f;
-    const int idx = static_cast<int>(clamped);
-    const float frac = clamped - static_cast<float>(idx);
-    return inv_lut[idx] + (inv_lut[idx + 1] - inv_lut[idx]) * frac;
+inline float clamp01(float x) {
+    return (x < 0.0f) ? 0.0f : ((x > 1.0f) ? 1.0f : x);
 }
+
+void apply_color_correction(uint8_t& r, uint8_t& g, uint8_t& b, int mode, bool is_gba) {
+    (void)is_gba;
+    if (mode == STORM_COLOR_CORRECTION_DISABLED) {
+        return;
+    }
+
+    const ColorCorrectionProfile& prof = get_color_correction_profile(mode);
+    const float inv255 = 1.0f / 255.0f;
+    const float lr = std::pow(static_cast<float>(r) * inv255, prof.gamma);
+    const float lg = std::pow(static_cast<float>(g) * inv255, prof.gamma);
+    const float lb = std::pow(static_cast<float>(b) * inv255, prof.gamma);
+
+    const float mr = prof.matrix[0] * lr + prof.matrix[1] * lg + prof.matrix[2] * lb;
+    const float mg = prof.matrix[3] * lr + prof.matrix[4] * lg + prof.matrix[5] * lb;
+    const float mb = prof.matrix[6] * lr + prof.matrix[7] * lg + prof.matrix[8] * lb;
+
+    const float inv_srgb = 1.0f / 2.2f;
+    const float sr = clamp01(std::pow(clamp01(mr), inv_srgb) * prof.contrast + prof.brightness);
+    const float sg = clamp01(std::pow(clamp01(mg), inv_srgb) * prof.contrast + prof.brightness);
+    const float sb = clamp01(std::pow(clamp01(mb), inv_srgb) * prof.contrast + prof.brightness);
+
+    r = clamp_u8(sr * 255.0f);
+    g = clamp_u8(sg * 255.0f);
+    b = clamp_u8(sb * 255.0f);
+}
+
+} // namespace
+
+const ColorCorrectionProfile& get_color_correction_profile(int cc_mode) {
+    // 0: Disabled / Identity
+    static constexpr ColorCorrectionProfile kIdentity = {
+        { 1.0f, 0.0f, 0.0f,
+          0.0f, 1.0f, 0.0f,
+          0.0f, 0.0f, 1.0f },
+        2.2f, 1.0f, 0.0f
+    };
+    // 1: SMPTE-C CRT -> sRGB gamut (NTSC 1987 broadcast phosphors, gamma 2.35)
+    static constexpr ColorCorrectionProfile kSmpteC = {
+        { 0.9395f,  0.0502f,  0.0103f,
+          0.0178f,  0.9658f,  0.0164f,
+         -0.0016f, -0.0044f,  1.0060f },
+        2.35f, 1.0f, 0.0f
+    };
+    // 2: ITU-R BT.601 NTSC CRT (warm consumer CRT, gamma 2.22)
+    static constexpr ColorCorrectionProfile kRec601 = {
+        { 0.955f,  0.038f,  0.007f,
+          0.014f,  0.972f,  0.014f,
+         -0.004f,  0.002f,  1.002f },
+        2.22f, 1.0f, 0.0f
+    };
+    // 3: EBU / PAL CRT phosphors (higher saturation / deeper contrast, gamma 2.40)
+    static constexpr ColorCorrectionProfile kEbu = {
+        { 1.0440f, -0.0440f,  0.0000f,
+          0.0000f,  1.0000f,  0.0000f,
+          0.0000f,  0.0118f,  0.9882f },
+        2.40f, 1.02f, -0.01f
+    };
+    // 4: Reduced Contrast (soft highlight/shadow compression for bright OLEDs)
+    static constexpr ColorCorrectionProfile kReducedContrast = {
+        { 0.94f, 0.04f, 0.02f,
+          0.02f, 0.95f, 0.03f,
+          0.01f, 0.03f, 0.96f },
+        2.15f, 0.86f, 0.055f
+    };
+    // 5: NTSC-J (Japan 9300K CRT whitepoint + consumer phosphor compensation)
+    static constexpr ColorCorrectionProfile kNtscJ = {
+        { 0.915f,  0.045f,  0.012f,
+          0.018f,  0.955f,  0.028f,
+         -0.008f,  0.012f,  1.065f },
+        2.30f, 1.0f, 0.0f
+    };
+    // 6: Modern Accurate (Trinitron P22 phosphor gamut + CRT gamma 2.45)
+    static constexpr ColorCorrectionProfile kModernAccurate = {
+        { 0.926f,  0.058f,  0.016f,
+          0.012f,  0.968f,  0.020f,
+          0.002f,  0.008f,  0.990f },
+        2.45f, 1.0f, 0.0f
+    };
+
+    switch (cc_mode) {
+        case STORM_COLOR_CORRECTION_CORRECT_CURVES:  return kSmpteC;
+        case STORM_COLOR_CORRECTION_MODERN_BALANCED: return kRec601;
+        case STORM_COLOR_CORRECTION_MODERN_BOOST:    return kEbu;
+        case STORM_COLOR_CORRECTION_REDUCE_CONTRAST: return kReducedContrast;
+        case STORM_COLOR_CORRECTION_LOW_CONTRAST:    return kNtscJ;
+        case STORM_COLOR_CORRECTION_MODERN_ACCURATE: return kModernAccurate;
+        case STORM_COLOR_CORRECTION_GBA_AGB_AGS:     return kSmpteC;
+        case STORM_COLOR_CORRECTION_DISABLED:
+        default:                                     return kIdentity;
+    }
+}
+
+namespace {
+
+inline float lookup_inv_lut_unused_guard() { return 0.0f; }
 
 inline uint32_t pack_px(uint8_t r, uint8_t g, uint8_t b, int pixel_format) {
     if (pixel_format == STORM_PIXEL_FORMAT_BGRA8888) {
@@ -64,84 +157,6 @@ inline void unpack_rgba(uint32_t px, uint8_t& r, uint8_t& g, uint8_t& b) {
 
 inline size_t rgb555_key(uint32_t px) {
     return static_cast<size_t>(((px & 0xF8u) >> 3) | (((px >> 8) & 0xF8u) << 2) | (((px >> 16) & 0xF8u) << 7));
-}
-
-void apply_color_correction(uint8_t& r, uint8_t& g, uint8_t& b, int mode, bool is_gba) {
-    if (mode == STORM_COLOR_CORRECTION_DISABLED) {
-        return;
-    }
-
-    const ColorLutTables& luts = get_color_luts();
-
-    if (mode == STORM_COLOR_CORRECTION_GBA_AGB_AGS || (is_gba && mode != STORM_COLOR_CORRECTION_CORRECT_CURVES)) {
-        const float* in_lut = is_gba ? luts.pow_32 : luts.pow_22;
-        const float luminance = (mode == STORM_COLOR_CORRECTION_LOW_CONTRAST) ? 0.85f : 0.94f;
-        const float lr = in_lut[r] * luminance;
-        const float lg = in_lut[g] * luminance;
-        const float lb = in_lut[b] * luminance;
-
-        const float cr = 0.82f * lr + 0.125f * lg + 0.195f * lb;
-        const float cg = 0.24f * lr + 0.665f * lg + 0.075f * lb;
-        const float cb = -0.06f * lr + 0.21f * lg + 0.73f * lb;
-
-        r = clamp_u8(lookup_inv_lut(luts.inv_22, cr));
-        g = clamp_u8(lookup_inv_lut(luts.inv_22, cg));
-        b = clamp_u8(lookup_inv_lut(luts.inv_22, cb));
-        return;
-    }
-
-    static const uint8_t curve_cgb[32] = {
-        0,6,12,20,28,36,45,56,66,76,88,100,113,125,137,149,
-        161,172,182,192,202,210,218,225,232,238,243,247,250,252,254,255
-    };
-    static const uint8_t curve_agb[32] = {
-        0,3,8,14,20,26,33,40,47,54,62,70,78,86,94,103,
-        112,120,129,138,147,157,166,176,185,195,205,215,225,235,245,255
-    };
-    const uint8_t* curve = is_gba ? curve_agb : curve_cgb;
-    const uint8_t cr = curve[r >> 3];
-    const uint8_t cg = curve[g >> 3];
-    const uint8_t cb = curve[b >> 3];
-
-    if (mode == STORM_COLOR_CORRECTION_CORRECT_CURVES) {
-        r = cr; g = cg; b = cb;
-        return;
-    }
-
-    const bool use_16 = (mode < STORM_COLOR_CORRECTION_REDUCE_CONTRAST);
-    const float* pow_lut = use_16 ? luts.pow_16 : luts.pow_22;
-    const float* inv_lut = use_16 ? luts.inv_16 : luts.inv_22;
-    float new_g = lookup_inv_lut(inv_lut, (pow_lut[cg] * 3.0f + pow_lut[cb]) * 0.25f);
-    float new_r = static_cast<float>(cr);
-    float new_b = static_cast<float>(cb);
-
-    if (mode == STORM_COLOR_CORRECTION_REDUCE_CONTRAST) {
-        const float nr = new_r * (15.0f / 16.0f) + (new_g + new_b) / 32.0f;
-        const float ng = new_g * (15.0f / 16.0f) + (new_r + new_b) / 32.0f;
-        const float nb = new_b * (15.0f / 16.0f) + (new_r + new_g) / 32.0f;
-        new_r = nr * (220.0f - 40.0f) / 255.0f + 40.0f;
-        new_g = ng * (224.0f - 36.0f) / 255.0f + 36.0f;
-        new_b = nb * (216.0f - 32.0f) / 255.0f + 32.0f;
-    } else if (mode == STORM_COLOR_CORRECTION_LOW_CONTRAST) {
-        const float nr = new_r * (13.0f / 16.0f) + (new_g + new_b) * (3.0f / 32.0f);
-        const float ng = new_g * (13.0f / 16.0f) + (new_r + new_b) * (3.0f / 32.0f);
-        const float nb = new_b * (13.0f / 16.0f) + (new_r + new_g) * (3.0f / 32.0f);
-        new_r = nr * (205.0f - 48.0f) / 255.0f + 48.0f;
-        new_g = ng * (208.0f - 44.0f) / 255.0f + 44.0f;
-        new_b = nb * (200.0f - 40.0f) / 255.0f + 40.0f;
-    } else if (mode == STORM_COLOR_CORRECTION_MODERN_BOOST) {
-        new_r = std::min(255.0f, new_r * 1.08f);
-        new_g = std::min(255.0f, new_g * 1.08f);
-        new_b = std::min(255.0f, new_b * 1.08f);
-    } else if (mode == STORM_COLOR_CORRECTION_MODERN_ACCURATE) {
-        new_r = new_r * 0.92f + new_g * 0.08f;
-        new_g = new_g * 0.88f + new_b * 0.12f;
-        new_b = new_b * 0.90f + new_g * 0.10f;
-    }
-
-    r = clamp_u8(new_r);
-    g = clamp_u8(new_g);
-    b = clamp_u8(new_b);
 }
 
 } // namespace

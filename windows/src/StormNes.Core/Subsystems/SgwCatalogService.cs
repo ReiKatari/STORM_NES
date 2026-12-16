@@ -80,7 +80,7 @@ public sealed class SgwCatalogGame
     public string CreatedAt { get; set; } = string.Empty;
 
     [JsonIgnore]
-    public string CleanVersion => SgwCatalogService.StripVersionPrefix(Version);
+    public string CleanVersion => SgwCatalogService.NormalizeBaseGameVersion(Version);
 
     [JsonIgnore]
     public string CleanTranslationVersion => SgwCatalogService.StripVersionPrefix(TranslationVersion);
@@ -96,7 +96,7 @@ public sealed class SgwCatalogGame
 }
 
 public sealed record SgwGameUpdateInfo(
-    GbcaRomRecord LocalRom,
+    NesRomRecord LocalRom,
     SgwCatalogGame RemoteGame,
     SgwUpdateKind Kind,
     string LocalVersion,
@@ -105,7 +105,7 @@ public sealed record SgwGameUpdateInfo(
 );
 
 public sealed record SgwRomUpdateCandidate(
-    GbcaRomRecord LocalRom,
+    NesRomRecord LocalRom,
     SgwCatalogGame RemoteGame,
     SgwUpdateKind Kind,
     string LocalVersion,
@@ -155,7 +155,7 @@ public sealed record SgwDownloadProgress(
 
 public sealed record SgwDownloadResult(
     bool Success,
-    GbcaRomRecord? NewRecord,
+    NesRomRecord? NewRecord,
     string FinalFilePath,
     string? ErrorMessage = null,
     int? HttpStatusCode = null
@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-NES/1.3.0 (Windows)";
+    public const string UserAgentHeader = "STORM-NES/1.4.5 (Windows)";
     public const int FallbackNesPlatformId = 186;
     public const int FallbackFamicomPlatformId = 187;
     public const int FallbackFdsPlatformId = 188;
@@ -239,13 +239,22 @@ public sealed class SgwCatalogService
         @"\b(Shedevr|Chief-NET|Magic Team|Kudos|Vector|Paradox|RGR|Lupus|Griever|Golden Leon|NewGame|Russian Studio|Pilgrim|Siberian|Guyver|GBAtemp|Exclusive)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex s_bracketGroupRegex = new(@"\[([^\]]+)\]|\(([^)]+)\)", RegexOptions.Compiled);
+    private static readonly Regex s_minorTrailingZerosRegex = new(@"^(\d+)\.00+$", RegexOptions.Compiled);
+    private static readonly Regex s_romExtRegex = new(@"\.(nes|fds|unif|unf|dendy|zip|7z|rar)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex s_parenMetaTupleVersionRegex = new(@"\(([^()]+?)\s-\s[^()]+\)", RegexOptions.Compiled);
+    private static readonly Regex s_tupleVersionTokenRegex = new(@"^(?:(?:v|ver\.?)\s*[._-]?\s*)?(\d+(?:\.\d+)+[a-zA-Z]?|rev\.?\s*(?:[a-zA-Z]|\d+(?:\.\d+)*))$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex s_transModGroupMarkerRegex = new(@"(?:^|[\s._\-+,/])(?:mod|rus|ru|russian|rusub|t\+|t-|trans|перевод|русификатор|озвучка|storm|patch|hack|fix|trainer)(?:$|[\s._\-+,/0-9])", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex s_explicitRevGroupRegex = new(@"^\s*(rev\.?\s*(?:[a-zA-Z]|\d+(?:\.\d+)*))\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex s_standaloneVersionGroupRegex = new(@"^\s*(?:(?:v|ver\.?)\s*[._-]?\s*)?(\d+(?:\.\d+)+[a-zA-Z]?)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex s_year4DigitsRegex = new(@"^(?:19|20)\d{2}$", RegexOptions.Compiled);
+    private static readonly Regex s_dateYyyyMmDdRegex = new(@"\b\d{4}\.\d{2}\.\d{2}\b", RegexOptions.Compiled);
     private static readonly Regex s_productRegionSuffixRegex = new(@"-(USA|EUR|JPN|AUS|WLD)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly HttpClient _jsonHttp;
     private readonly HttpClient _dlHttp;
     private readonly SemaphoreSlim _fetchLock = new(1, 1);
     private readonly object _metaLock = new();
-    private readonly Lazy<GbcaRomLibrary> _boxartResolver = new(() => new GbcaRomLibrary());
+    private readonly Lazy<NesRomLibrary> _boxartResolver = new(() => new NesRomLibrary());
     private Dictionary<string, SgwInstalledMeta>? _installedCache;
 
     public string? LastCatalogError { get; private set; }
@@ -551,6 +560,7 @@ public sealed class SgwCatalogService
         string transVer = FirstNonEmpty(trans.CleanTranslationVersion, main.CleanTranslationVersion);
         string notes = FirstNonEmpty(trans.TranslationNotes, main.TranslationNotes);
 
+        main.Version = NormalizeBaseGameVersion(FirstNonEmpty(main.Version, trans.Version, "1.0"));
         main.DownloadUrl = primaryUrl;
         main.FallbackDownloadUrls = fallbacks;
         main.HasTranslation = true;
@@ -613,7 +623,22 @@ public sealed class SgwCatalogService
         if (string.IsNullOrWhiteSpace(trans.CodeName)) trans.CodeName = main.CodeName;
         if (string.IsNullOrWhiteSpace(trans.SerialId)) trans.SerialId = main.SerialId;
         if (trans.Regions.Count == 0 && main.Regions.Count > 0) trans.Regions = main.Regions;
-        if (string.IsNullOrWhiteSpace(trans.Version)) trans.Version = main.Version;
+        string transVerNorm = NormalizeBaseGameVersion(trans.TranslationVersion);
+        string transBase = NormalizeBaseGameVersion(trans.Version);
+        string mainBase = NormalizeBaseGameVersion(main.Version);
+        if (!string.IsNullOrWhiteSpace(mainBase))
+        {
+            trans.Version = mainBase;
+        }
+        else if (string.IsNullOrWhiteSpace(transBase) ||
+                 (!string.IsNullOrWhiteSpace(transVerNorm) && string.Equals(transBase, transVerNorm, StringComparison.OrdinalIgnoreCase)))
+        {
+            trans.Version = "1.0";
+        }
+        else
+        {
+            trans.Version = transBase;
+        }
         if (trans.FileSizeBytes <= 0 && main.FileSizeBytes > 0)
         {
             trans.FileSizeBytes = main.FileSizeBytes;
@@ -845,15 +870,6 @@ public sealed class SgwCatalogService
         string rawCover = FirstNonEmpty(GetString(item, "cover"), GetString(item, "coverUrl"), GetString(item, "boxArtUrl"));
         string coverUrl = ResolveHostUrl(host, rawCover);
 
-        string rawGameVersion = StripVersionPrefix(GetString(item, "version"));
-        string version = !string.IsNullOrWhiteSpace(rawGameVersion) || !isTranslationSource
-            ? rawGameVersion
-            : FirstNonEmpty(StripVersionPrefix(GetString(item, "rusVersion")), StripVersionPrefix(GetString(item, "translationVersion")));
-
-        long size = GetLong(item, "fileSizeBytes");
-        if (size <= 0) size = GetLong(item, "fileSize");
-        if (size <= 0) size = GetLong(item, "sizeBytes");
-
         bool hasMods = item.TryGetProperty("mods", out var modsEl) && modsEl.ValueKind == JsonValueKind.Array && modsEl.GetArrayLength() > 0;
         var modTranslation = hasMods ? ParseModsTranslationInfo(modsEl) : new ParsedModTranslation(null, null, null);
 
@@ -862,7 +878,38 @@ public sealed class SgwCatalogService
 
         string translationVersion = FirstNonEmpty(
             StripVersionPrefix(GetString(item, "translationVersion")),
+            StripVersionPrefix(GetString(item, "rusVersion")),
             modTranslation.Version);
+
+        string rawApiGameVersion = NormalizeBaseGameVersion(GetString(item, "gameVersion"));
+        string rawApiVersion = NormalizeBaseGameVersion(GetString(item, "version"));
+        string titleBaseVer = ExtractBaseGameVersion(finalTitle);
+        string version;
+        if (isTranslationSource && string.IsNullOrWhiteSpace(rawApiGameVersion))
+        {
+            if (!string.IsNullOrWhiteSpace(titleBaseVer))
+            {
+                version = titleBaseVer;
+            }
+            else if (!string.IsNullOrWhiteSpace(rawApiVersion) &&
+                     (string.IsNullOrWhiteSpace(translationVersion) ||
+                      !string.Equals(rawApiVersion, NormalizeBaseGameVersion(translationVersion), StringComparison.OrdinalIgnoreCase)))
+            {
+                version = rawApiVersion;
+            }
+            else
+            {
+                version = "1.0";
+            }
+        }
+        else
+        {
+            version = FirstNonEmpty(rawApiGameVersion, rawApiVersion, titleBaseVer, "1.0");
+        }
+
+        long size = GetLong(item, "fileSizeBytes");
+        if (size <= 0) size = GetLong(item, "fileSize");
+        if (size <= 0) size = GetLong(item, "sizeBytes");
 
         bool hasModTranslation = !string.IsNullOrWhiteSpace(modTranslation.Translator) ||
                                  !string.IsNullOrWhiteSpace(modTranslation.Version) ||
@@ -1056,9 +1103,13 @@ public sealed class SgwCatalogService
             game.FileSizeBytes = best.FileSizeBytes;
             game.SizeText = FormatSize(best.FileSizeBytes, game.SizeText);
         }
-        if (string.IsNullOrWhiteSpace(game.Version) && !string.IsNullOrWhiteSpace(bestVer))
+        if (string.IsNullOrWhiteSpace(game.Version))
         {
-            game.Version = bestVer;
+            game.Version = FirstNonEmpty(ExtractBaseGameVersion(game.FinalTitle), "1.0");
+        }
+        else
+        {
+            game.Version = NormalizeBaseGameVersion(game.Version);
         }
         game.InternalBuild = FirstNonEmpty(best.InternalBuild, game.InternalBuild);
         game.HasTranslation = true;
@@ -1257,6 +1308,83 @@ public sealed class SgwCatalogService
         return new ParsedModTranslation(null, null, null);
     }
 
+    public static string NormalizeBaseGameVersion(string? raw)
+    {
+        string clean = StripVersionPrefix(raw);
+        if (string.IsNullOrWhiteSpace(clean)) return string.Empty;
+        clean = s_dashNormalizeRegex.Replace(clean, "-");
+        return s_minorTrailingZerosRegex.Replace(clean, "$1.0");
+    }
+
+    public static string ExtractBaseGameVersion(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        string sanitized = s_dashNormalizeRegex.Replace(raw, "-");
+        sanitized = s_romExtRegex.Replace(sanitized, string.Empty);
+        sanitized = s_dateDdMmYyyyRegex.Replace(sanitized, " ");
+        sanitized = s_dateYyyyMmDdRegex.Replace(sanitized, " ");
+
+        foreach (Match tupleMatch in s_parenMetaTupleVersionRegex.Matches(sanitized))
+        {
+            string firstSeg = tupleMatch.Groups[1].Value.Trim();
+            var tokMatch = s_tupleVersionTokenRegex.Match(firstSeg);
+            if (!tokMatch.Success) continue;
+            string token = tokMatch.Groups[1].Value.Trim();
+            if (!string.IsNullOrWhiteSpace(token) && !s_year4DigitsRegex.IsMatch(token))
+            {
+                return token.StartsWith("rev", StringComparison.OrdinalIgnoreCase)
+                    ? NormalizeRevToken(token)
+                    : NormalizeBaseGameVersion(token);
+            }
+        }
+
+        int firstStrippedIdx = int.MaxValue;
+        var keptGroups = new List<(int Index, string Inner)>();
+        foreach (Match m in s_bracketGroupRegex.Matches(sanitized))
+        {
+            string inner = (!string.IsNullOrEmpty(m.Groups[1].Value) ? m.Groups[1].Value : m.Groups[2].Value).Trim();
+            bool isTransOrMod = s_transModGroupMarkerRegex.IsMatch(inner) || s_thirdPartyTeamRegex.IsMatch(inner);
+            if (isTransOrMod)
+            {
+                if (m.Index < firstStrippedIdx) firstStrippedIdx = m.Index;
+            }
+            else
+            {
+                keptGroups.Add((m.Index, inner));
+            }
+        }
+
+        foreach (var (_, inner) in keptGroups)
+        {
+            var revMatch = s_explicitRevGroupRegex.Match(inner);
+            if (revMatch.Success) return NormalizeRevToken(revMatch.Groups[1].Value);
+        }
+
+        foreach (var (idx, inner) in keptGroups)
+        {
+            if (idx > firstStrippedIdx) continue;
+            var verMatch = s_standaloneVersionGroupRegex.Match(inner);
+            if (!verMatch.Success) continue;
+            string ver = verMatch.Groups[1].Value.Trim();
+            if (!string.IsNullOrWhiteSpace(ver) && !s_year4DigitsRegex.IsMatch(ver))
+            {
+                return NormalizeBaseGameVersion(ver);
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static string NormalizeRevToken(string raw)
+    {
+        string norm = Regex.Replace(raw.Trim(), @"^rev\.?\s*", "Rev ", RegexOptions.IgnoreCase);
+        if (norm.Length == 5 && norm.StartsWith("Rev ", StringComparison.Ordinal) && char.IsLetter(norm[4]))
+        {
+            return $"Rev {char.ToUpperInvariant(norm[4])}";
+        }
+        return norm;
+    }
+
     public static string StripVersionPrefix(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
@@ -1323,7 +1451,7 @@ public sealed class SgwCatalogService
     }
 
     public IReadOnlyDictionary<string, SgwGameUpdateInfo> FindUpdatesForLibrary(
-        IReadOnlyList<GbcaRomRecord> library,
+        IReadOnlyList<NesRomRecord> library,
         IReadOnlyList<SgwCatalogGame> catalog)
     {
         var result = new Dictionary<string, SgwGameUpdateInfo>(StringComparer.OrdinalIgnoreCase);
@@ -1449,13 +1577,13 @@ public sealed class SgwCatalogService
 
     public SgwEntryStatus EvaluateGameStatus(
         SgwCatalogGame game,
-        IReadOnlyList<GbcaRomRecord> library,
+        IReadOnlyList<NesRomRecord> library,
         IReadOnlyDictionary<string, SgwGameUpdateInfo> updates)
         => EvaluateGameStatus(game, library, updates.Values.ToList());
 
     public SgwEntryStatus EvaluateGameStatus(
         SgwCatalogGame game,
-        IReadOnlyList<GbcaRomRecord> library,
+        IReadOnlyList<NesRomRecord> library,
         IReadOnlyList<SgwRomUpdateCandidate> updates)
         => EvaluateGameStatus(
             game,
@@ -1464,7 +1592,7 @@ public sealed class SgwCatalogService
 
     public SgwEntryStatus EvaluateGameStatus(
         SgwCatalogGame game,
-        IReadOnlyList<GbcaRomRecord> library,
+        IReadOnlyList<NesRomRecord> library,
         IReadOnlyList<SgwGameUpdateInfo> updates)
     {
         foreach (var upd in updates)
@@ -1535,7 +1663,7 @@ public sealed class SgwCatalogService
         return SgwEntryStatus.NotInstalled;
     }
 
-    public bool IsCatalogGameInstalled(SgwCatalogGame game, IReadOnlyList<GbcaRomRecord> library)
+    public bool IsCatalogGameInstalled(SgwCatalogGame game, IReadOnlyList<NesRomRecord> library)
         => EvaluateGameStatus(game, library, Array.Empty<SgwGameUpdateInfo>()) == SgwEntryStatus.Installed;
 
     public bool IsInstalledAsTranslated(string filePath, string? md5 = null)
@@ -1554,7 +1682,7 @@ public sealed class SgwCatalogService
         return false;
     }
 
-    public static bool HasRussianTranslationMarker(GbcaRomRecord rom, SgwInstalledMeta? meta = null)
+    public static bool HasRussianTranslationMarker(NesRomRecord rom, SgwInstalledMeta? meta = null)
     {
         if (meta is { IsTranslated: true } || meta is { IsStormTeam: true }) return true;
         if (string.Equals(rom.Region, "Russia", StringComparison.OrdinalIgnoreCase)) return true;
@@ -1574,7 +1702,7 @@ public sealed class SgwCatalogService
                s_cyrillicRegex.IsMatch(title);
     }
 
-    public static bool IsRomStormTeam(GbcaRomRecord rom, SgwInstalledMeta? meta = null)
+    public static bool IsRomStormTeam(NesRomRecord rom, SgwInstalledMeta? meta = null)
     {
         if (meta != null)
         {
@@ -1591,7 +1719,7 @@ public sealed class SgwCatalogService
                title.Contains("STORM TEAM", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool TranslatorsCompatible(GbcaRomRecord rom, SgwInstalledMeta? meta, bool localStormTeam, SgwCatalogGame game)
+    private static bool TranslatorsCompatible(NesRomRecord rom, SgwInstalledMeta? meta, bool localStormTeam, SgwCatalogGame game)
     {
         bool gameIsTranslated = game.IsTranslationRelease || game.HasTranslation || game.IsRussianTranslation;
         if (!gameIsTranslated) return false;
@@ -1624,18 +1752,37 @@ public sealed class SgwCatalogService
         return true;
     }
 
-    public async Task<SgwDownloadResult> DownloadOrUpdateRomAsync(
+    public Task<SgwDownloadResult> DownloadToCacheDirectoryAsync(
         SgwCatalogGame game,
-        GbcaAppSettings settings,
-        GbcaRomLibrary library,
-        GbcaRomRecord? replacingRom = null,
+        string targetDir,
+        NesRomLibrary library,
         IProgress<SgwDownloadProgress>? progress = null,
         CancellationToken ct = default)
+        => DownloadCoreAsync(game, null, library, targetDir, isCacheOnly: true, progress, ct);
+
+    public Task<SgwDownloadResult> DownloadOrUpdateRomAsync(
+        SgwCatalogGame game,
+        NesAppSettings settings,
+        NesRomLibrary library,
+        NesRomRecord? replacingRom = null,
+        IProgress<SgwDownloadProgress>? progress = null,
+        CancellationToken ct = default)
+        => DownloadCoreAsync(game, settings, library, ResolveTargetDirectory(settings, replacingRom), isCacheOnly: false, progress, ct, replacingRom);
+
+    private async Task<SgwDownloadResult> DownloadCoreAsync(
+        SgwCatalogGame game,
+        NesAppSettings? settings,
+        NesRomLibrary library,
+        string targetDir,
+        bool isCacheOnly,
+        IProgress<SgwDownloadProgress>? progress = null,
+        CancellationToken ct = default,
+        NesRomRecord? replacingRom = null)
     {
         var candidates = BuildDownloadCandidates(game);
         if (candidates.Count == 0)
         {
-            return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwMissingDownloadUrl"));
+            return new SgwDownloadResult(false, null, string.Empty, NesLoc.T("SgwMissingDownloadUrl"));
         }
 
         if ((game.IsTranslationRelease || game.HasTranslation) && game.TranslationReleaseId > 0)
@@ -1731,17 +1878,16 @@ public sealed class SgwCatalogService
             {
                 if (all404)
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("CatalogHttp404Error"), 404);
+                    return new SgwDownloadResult(false, null, string.Empty, NesLoc.T("CatalogHttp404Error"), 404);
                 }
-                return new SgwDownloadResult(false, null, string.Empty, lastError ?? GbcaLoc.T("CommonError"), lastStatus);
+                return new SgwDownloadResult(false, null, string.Empty, lastError ?? NesLoc.T("CommonError"), lastStatus);
             }
 
             if (LooksLikeHtmlResponse(tempRawPath))
             {
-                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwHtmlInsteadOfRom"));
+                return new SgwDownloadResult(false, null, string.Empty, NesLoc.T("SgwHtmlInsteadOfRom"));
             }
 
-            string targetDir = ResolveTargetDirectory(settings, replacingRom);
             Directory.CreateDirectory(targetDir);
 
             string preferredExt = DefaultExtensionForPlatform(game.Platform);
@@ -1755,10 +1901,10 @@ public sealed class SgwCatalogService
 
             if (IsZipArchiveMagic(tempRawPath))
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwExtractingArchive")));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, NesLoc.T("SgwExtractingArchive")));
                 if (!ExtractFirstRomEntrySafe(tempRawPath, stagedRomPath, targetDir, out string extractedEntryName))
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwArchiveNoValidRom"));
+                    return new SgwDownloadResult(false, null, string.Empty, NesLoc.T("SgwArchiveNoValidRom"));
                 }
                 finalRomFileName = SanitizeFileName(extractedEntryName);
             }
@@ -1766,10 +1912,10 @@ public sealed class SgwCatalogService
                      baseFileName.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) ||
                      baseFileName.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwExtractingArchive")));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, NesLoc.T("SgwExtractingArchive")));
                 if (!ExtractFirstRomFromExternalArchive(tempRawPath, stagedRomPath, targetDir, downloadsCacheDir, out string extractedEntryName))
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwArchiveNoValidRom"));
+                    return new SgwDownloadResult(false, null, string.Empty, NesLoc.T("SgwArchiveNoValidRom"));
                 }
                 finalRomFileName = SanitizeFileName(extractedEntryName);
             }
@@ -1788,20 +1934,20 @@ public sealed class SgwCatalogService
                 LooksLikeHtmlResponse(stagedRomPath) ||
                 !library.VerifyRomPayload(stagedRomPath, finalRomFileName))
             {
-                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwStagedVerifyFailed"));
+                return new SgwDownloadResult(false, null, string.Empty, NesLoc.T("SgwStagedVerifyFailed"));
             }
 
             string targetPath = Path.GetFullPath(Path.Combine(targetDir, finalRomFileName));
             string fullTargetDir = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             if (!targetPath.StartsWith(fullTargetDir, StringComparison.OrdinalIgnoreCase))
             {
-                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwUnsafeDestName"));
+                return new SgwDownloadResult(false, null, string.Empty, NesLoc.T("SgwUnsafeDestName"));
             }
 
             // Migrate saves/states/cheats/covers/metadata BEFORE deleting old ROM
-            if (replacingRom != null)
+            if (!isCacheOnly && replacingRom != null && settings != null)
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwMigratingSaves")));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, NesLoc.T("SgwMigratingSaves")));
                 MigrateAllRomUserData(replacingRom, targetPath, settings);
 
                 if (!string.IsNullOrWhiteSpace(replacingRom.FilePath) && File.Exists(replacingRom.FilePath))
@@ -1821,16 +1967,21 @@ public sealed class SgwCatalogService
 
             if (!File.Exists(targetPath) || new FileInfo(targetPath).Length == 0)
             {
-                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwFinalVerifyFailed"));
+                return new SgwDownloadResult(false, null, string.Empty, NesLoc.T("SgwFinalVerifyFailed"));
             }
 
-            GbcaRomRecord? newRecord = replacingRom != null
+            if (isCacheOnly)
+            {
+                return new SgwDownloadResult(true, null, targetPath, null, 200);
+            }
+
+            NesRomRecord? newRecord = replacingRom != null
                 ? library.ReplaceRomRecord(replacingRom.FilePath, targetPath)
                 : library.ImportSingleFile(targetPath);
 
             if (newRecord == null)
             {
-                return new SgwDownloadResult(false, null, targetPath, GbcaLoc.T("SgwInspectFailed"));
+                return new SgwDownloadResult(false, null, targetPath, NesLoc.T("SgwInspectFailed"));
             }
 
             if (replacingRom != null)
@@ -1839,7 +1990,7 @@ public sealed class SgwCatalogService
             }
 
             RecordInstalledMeta(targetPath, newRecord, game, replacingRom?.FilePath);
-            GbcaSettingsStore.Save(settings);
+            if (settings != null) NesSettingsStore.Save(settings);
 
             return new SgwDownloadResult(true, newRecord, targetPath, null, 200);
         }
@@ -1929,7 +2080,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    public static string ResolveTargetDirectory(GbcaAppSettings settings, GbcaRomRecord? replacingRom = null)
+    public static string ResolveTargetDirectory(NesAppSettings settings, NesRomRecord? replacingRom = null)
     {
         if (replacingRom != null && !string.IsNullOrWhiteSpace(replacingRom.FilePath))
         {
@@ -1999,7 +2150,7 @@ public sealed class SgwCatalogService
             mediaType.Contains("application/json", StringComparison.Ordinal))
         {
             if (File.Exists(destPath)) File.Delete(destPath);
-            return new StreamStepOutcome(false, statusCode, null, GbcaLoc.Format("SgwUnexpectedRespFmt", mediaType));
+            return new StreamStepOutcome(false, statusCode, null, NesLoc.Format("SgwUnexpectedRespFmt", mediaType));
         }
 
         bool appendMode = statusCode == 206 && existingBytes > 0;
@@ -2030,7 +2181,7 @@ public sealed class SgwCatalogService
         long lastTicks = Environment.TickCount64;
         double emaSpeed = 0.0;
 
-        progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, 0.0, GbcaLoc.T("SgwDownloadingShort")));
+        progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, 0.0, NesLoc.T("SgwDownloadingShort")));
 
         int read;
         while ((read = await inStream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
@@ -2049,7 +2200,7 @@ public sealed class SgwCatalogService
                     lastTicks = nowTicks;
                     lastSampleBytes = totalRead;
                 }
-                progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, emaSpeed, GbcaLoc.T("SgwDownloadingShort")));
+                progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, emaSpeed, NesLoc.T("SgwDownloadingShort")));
             }
         }
 
@@ -2113,9 +2264,9 @@ public sealed class SgwCatalogService
     }
 
     private static void MigrateAllRomUserData(
-        GbcaRomRecord oldRom,
+        NesRomRecord oldRom,
         string newRomPath,
-        GbcaAppSettings settings)
+        NesAppSettings settings)
     {
         StormNesPaths.EnsureDirectories();
 
@@ -2153,7 +2304,7 @@ public sealed class SgwCatalogService
         ReplacePathInList(settings.RecentRoms, oldRom.FilePath, newRomPath);
     }
 
-    private static void MigrateCoverIfNeeded(GbcaRomRecord oldRom, GbcaRomRecord newRecord, GbcaRomLibrary library)
+    private static void MigrateCoverIfNeeded(NesRomRecord oldRom, NesRomRecord newRecord, NesRomLibrary library)
     {
         if (string.IsNullOrWhiteSpace(oldRom.CoverLocalPath) || !File.Exists(oldRom.CoverLocalPath)) return;
         string newCoverPath = library.GetExpectedCoverCachePath(newRecord);
@@ -2422,7 +2573,7 @@ public sealed class SgwCatalogService
         return total > 0;
     }
 
-    private static SgwInstalledMeta? ResolveInstalledMeta(GbcaRomRecord rom, Dictionary<string, SgwInstalledMeta> metaMap)
+    private static SgwInstalledMeta? ResolveInstalledMeta(NesRomRecord rom, Dictionary<string, SgwInstalledMeta> metaMap)
     {
         if (!string.IsNullOrWhiteSpace(rom.FilePath) && metaMap.TryGetValue(rom.FilePath, out var byPath))
         {
@@ -2493,7 +2644,7 @@ public sealed class SgwCatalogService
     }
 
     private static SgwCatalogGame? FindBestEditionMatch(
-        GbcaRomRecord rom,
+        NesRomRecord rom,
         SgwInstalledMeta? meta,
         IReadOnlyList<string> localRegions,
         IReadOnlyList<SgwCatalogGame> candidates,
@@ -2562,7 +2713,7 @@ public sealed class SgwCatalogService
         return best;
     }
 
-    private static bool TitlesMatch(GbcaRomRecord rom, SgwCatalogGame game)
+    private static bool TitlesMatch(NesRomRecord rom, SgwCatalogGame game)
     {
         string a = NormalizeTitle(rom.GetCleanTitleBeforeYear());
         string b = NormalizeTitle(rom.Title);
@@ -2573,7 +2724,7 @@ public sealed class SgwCatalogService
         return false;
     }
 
-    private static bool CodesAndTitleOverlap(GbcaRomRecord rom, SgwCatalogGame game)
+    private static bool CodesAndTitleOverlap(NesRomRecord rom, SgwCatalogGame game)
     {
         string localCode = (rom.GameCode ?? string.Empty).Trim().ToUpperInvariant();
         if (localCode.Length < 4 || string.IsNullOrWhiteSpace(game.CodeName)) return false;
@@ -2595,7 +2746,7 @@ public sealed class SgwCatalogService
         return local is not StormPlatform.Fds && remote is not StormPlatform.Fds;
     }
 
-    private static bool IsExactRomHashMatch(GbcaRomRecord rom, SgwCatalogGame game)
+    private static bool IsExactRomHashMatch(NesRomRecord rom, SgwCatalogGame game)
     {
         if (!string.IsNullOrWhiteSpace(rom.Md5) && !string.IsNullOrWhiteSpace(game.Md5) &&
             string.Equals(rom.Md5.Trim(), game.Md5.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -2624,7 +2775,7 @@ public sealed class SgwCatalogService
         return combined.Contains("[RUS]") || combined.Contains("[M. RUS]") || combined.Contains("(RU)");
     }
 
-    private static List<string> ExtractLocalRegions(GbcaRomRecord rom, SgwInstalledMeta? meta)
+    private static List<string> ExtractLocalRegions(NesRomRecord rom, SgwInstalledMeta? meta)
     {
         var regs = new List<string>();
         void Add(string r)
@@ -2783,20 +2934,28 @@ public sealed class SgwCatalogService
         return string.Empty;
     }
 
-    private static string ExtractLocalVersion(GbcaRomRecord rom, SgwInstalledMeta? meta)
+    private static string ExtractLocalVersion(NesRomRecord rom, SgwInstalledMeta? meta)
     {
+        bool isTranslated = HasRussianTranslationMarker(rom, meta);
         if (meta != null)
         {
-            string metaVer = FirstNonEmpty(meta.TranslationVersion, meta.Version);
-            if (!string.IsNullOrWhiteSpace(metaVer))
+            if (isTranslated)
             {
-                return CleanVersionString(metaVer);
+                string metaVer = FirstNonEmpty(meta.TranslationVersion, meta.Version);
+                if (!string.IsNullOrWhiteSpace(metaVer))
+                {
+                    return CleanVersionString(metaVer);
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(meta.Version))
+            {
+                return NormalizeBaseGameVersion(meta.Version);
             }
         }
 
         foreach (string raw in new[] { rom.FileName, rom.Title })
         {
-            string extracted = ExtractVersion(raw);
+            string extracted = isTranslated ? ExtractVersion(raw) : ExtractBaseGameVersion(raw);
             if (!string.IsNullOrEmpty(extracted)) return extracted;
         }
 
@@ -2905,7 +3064,7 @@ public sealed class SgwCatalogService
         return s;
     }
 
-    private static string NormalizeRegionTag(string? raw)
+    public static string NormalizeRegionTag(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         string u = raw.Trim().ToUpperInvariant();
@@ -2913,6 +3072,8 @@ public sealed class SgwCatalogService
         if (u is "EUROPE" or "EU" or "EUR" or "E") return "EU";
         if (u is "JAPAN" or "JP" or "JPN" or "J") return "JP";
         if (u is "AUSTRALIA" or "AU" or "AUS") return "AU";
+        if (u is "BRAZIL" or "BRA" or "BR") return "BR";
+        if (u is "KOREA" or "KOR" or "KR") return "KR";
         if (u is "WORLD" or "WW" or "WLD" or "W") return "WW";
         if (u is "RUSSIA" or "RU" or "RUS" or "R") return "RU";
         return u;
@@ -2941,8 +3102,8 @@ public sealed class SgwCatalogService
     {
         if (bytes > 0)
         {
-            if (bytes >= 1024 * 1024) return GbcaLoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
-            return GbcaLoc.Format("SizeKbFmt", Math.Max(1.0, bytes / 1024.0));
+            if (bytes >= 1024 * 1024) return NesLoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
+            return NesLoc.Format("SizeKbFmt", Math.Max(1.0, bytes / 1024.0));
         }
         return string.IsNullOrWhiteSpace(fallback) ? "-" : fallback;
     }
@@ -2954,12 +3115,12 @@ public sealed class SgwCatalogService
         string norm = trimmed.ToUpperInvariant().Replace('-', '_').Replace(' ', '_');
         return norm switch
         {
-            "TEXT_AND_TEXTURES" => GbcaLoc.T("CatalogTransTypeTextAndTextures"),
-            "TEXT_ONLY" or "TEXT" => GbcaLoc.T("CatalogTransTypeTextOnly"),
-            "TEXT_AND_VOICE" => GbcaLoc.T("CatalogTransTypeTextAndVoice"),
-            "FULL" or "TEXT_TEXTURES_VOICE" => GbcaLoc.T("CatalogTransTypeFull"),
-            "VOICE" or "VOICE_ONLY" => GbcaLoc.T("CatalogTransTypeVoice"),
-            "SUBTITLES" => GbcaLoc.T("CatalogTransTypeSubtitles"),
+            "TEXT_AND_TEXTURES" => NesLoc.T("CatalogTransTypeTextAndTextures"),
+            "TEXT_ONLY" or "TEXT" => NesLoc.T("CatalogTransTypeTextOnly"),
+            "TEXT_AND_VOICE" => NesLoc.T("CatalogTransTypeTextAndVoice"),
+            "FULL" or "TEXT_TEXTURES_VOICE" => NesLoc.T("CatalogTransTypeFull"),
+            "VOICE" or "VOICE_ONLY" => NesLoc.T("CatalogTransTypeVoice"),
+            "SUBTITLES" => NesLoc.T("CatalogTransTypeSubtitles"),
             _ => CultureInfo.CurrentCulture.TextInfo.ToTitleCase(trimmed.Replace('_', ' ').ToLowerInvariant())
         };
     }
@@ -3035,7 +3196,7 @@ public sealed class SgwCatalogService
         }
     }
 
-    private void RecordInstalledMeta(string newFilePath, GbcaRomRecord newRecord, SgwCatalogGame game, string? oldFilePath)
+    private void RecordInstalledMeta(string newFilePath, NesRomRecord newRecord, SgwCatalogGame game, string? oldFilePath)
     {
         lock (_metaLock)
         {

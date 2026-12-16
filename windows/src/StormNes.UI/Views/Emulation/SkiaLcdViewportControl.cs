@@ -29,7 +29,7 @@ public sealed class SkiaLcdViewportControl : Control
 
     public static string ActiveRendererInfo => s_rendererDetected
         ? DescribeBackend(s_detectedBackend)
-        : GbcaLoc.T("GpuBackendAuto");
+        : NesLoc.T("GpuBackendAuto");
 
     public static event Action<string>? RendererInfoDetected;
 
@@ -89,7 +89,7 @@ public sealed class SkiaLcdViewportControl : Control
     {
         if (backend == null)
         {
-            return GbcaLoc.T("GpuBackendSoftware");
+            return NesLoc.T("GpuBackendSoftware");
         }
 
         string name = backend.Value switch
@@ -101,7 +101,7 @@ public sealed class SkiaLcdViewportControl : Control
             GRBackend.Metal => "Metal",
             _ => backend.Value.ToString(),
         };
-        return GbcaLoc.Format("GpuBackendFmt", name);
+        return NesLoc.Format("GpuBackendFmt", name);
     }
 
     public static (string VulkanVersion, string OpenGlVersion) ProbeGraphicsApiVersions()
@@ -147,7 +147,7 @@ public sealed class SkiaLcdViewportControl : Control
     }
 
     public void UpdateFromSession(
-        GbcaEmulatorSession emu,
+        NesEmulatorSession emu,
         StormVideoFilter filter,
         int fsrSharpness,
         int fsrQualityMode,

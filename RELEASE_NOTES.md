@@ -1,3 +1,225 @@
+# STORM NES 1.4.3
+
+## Русский (RU)
+- **Иконки платформ в STORM GAMES WORLD (Android и Windows):** добавлены фирменные иконки платформ для всех 7 систем (NES, Famicom, FDS, Dendy, Vs. System, PlayChoice-10, NESmaker) и вкладки переводов в фильтрах каталога STORM GAMES WORLD.
+- **Безопасное удаление игр с подтверждением:** добавлен пункт удаления игры в контекстное меню (долгое нажатие, кнопка меню и правый клик на Windows) с диалогом подтверждения, проверкой прав записи SAF и защитой облачных записей SGW от удаления.
+- **Полная поддержка MicroSD и USB OTG:** исправлено обнаружение накопителей без UUID, добавлено динамическое обновление подключенных томов, сохранение прав чтения и записи SAF, сохранение библиотеки при отключении съемного носителя и безопасное сканирование корней дисков на Windows (`IgnoreInaccessible`), при полном сохранении запуска через `nativeLoadRomFd`.
+- **Прямой запуск игр из STORM GAMES WORLD:** добавлена опциональная настройка показа игр каталога в главной библиотеке с мгновенным запуском через временный LRU-кэш `sgw_stream_cache` без ручной загрузки в папку ROM.
+
+## English (EN)
+- **Platform Icons in STORM GAMES WORLD (Android & Windows):** added bespoke platform icons across all 7 systems (NES, Famicom, FDS, Dendy, Vs. System, PlayChoice-10, NESmaker) and translations filters in the STORM GAMES WORLD catalog.
+- **Safe Game Deletion with Confirmation:** added Delete Game to long-press, 3-dot, and Windows right-click context menus with confirmation modal, SAF write-permission checks, and read-only protection for cloud SGW entries.
+- **100% MicroSD & USB OTG Storage Support:** fixed null-UUID removable volume detection, added dynamic hot-plug refresh, persistable SAF READ+WRITE grants, unreachable-folder library preservation, and safe Windows drive-root scanning (`IgnoreInaccessible`) while preserving `nativeLoadRomFd` launch.
+- **Opt-In Direct Launch from STORM GAMES WORLD:** added a reactive Settings toggle to merge SGW catalog games into the main library and launch them via a temporary LRU `sgw_stream_cache` without manual download.
+
+## Español (ES)
+- **STORM NES 1.4.3:** Iconos de plataforma en STORM GAMES WORLD para los 7 sistemas NES/Famicom/FDS/Dendy/Vs./PlayChoice-10/NESmaker, eliminación segura de juegos con confirmación y protección para entradas en la nube, soporte completo de MicroSD y USB OTG con conservación de carpetas desconectadas y escaneo seguro en Windows, además de inicio directo opcional desde STORM GAMES WORLD mediante caché LRU temporal.
+
+## Français (FR)
+- **STORM NES 1.4.3:** Icônes de plateforme dans STORM GAMES WORLD pour les 7 systèmes NES/Famicom/FDS/Dendy/Vs./PlayChoice-10/NESmaker, suppression sécurisée des jeux avec confirmation et blocage des entrées cloud, prise en charge complète MicroSD et USB OTG avec préservation des dossiers déconnectés et analyse sécurisée sous Windows, ainsi que lancement direct optionnel depuis STORM GAMES WORLD via le cache LRU temporaire.
+
+## Deutsch (DE)
+- **STORM NES 1.4.3:** Plattformsymbole in STORM GAMES WORLD für alle 7 Systeme (NES, Famicom, FDS, Dendy, Vs. System, PlayChoice-10, NESmaker), sicheres Löschen von Spielen mit Bestätigung und Schreibschutz für Cloud-Einträge, vollständige MicroSD- und USB-OTG-Unterstützung mit Erhalt getrennter Ordner und sicherem Windows-Scan sowie optionaler Direktstart aus STORM GAMES WORLD über den temporären LRU-Cache.
+
+## Italiano (IT)
+- **STORM NES 1.4.3:** Icone delle piattaforme in STORM GAMES WORLD per tutti i 7 sistemi (NES, Famicom, FDS, Dendy, Vs. System, PlayChoice-10, NESmaker), eliminazione sicura dei giochi con conferma e protezione per i titoli cloud, supporto completo MicroSD e USB OTG con conservazione delle cartelle scollegate e scansione sicura su Windows, più avvio diretto opzionale da STORM GAMES WORLD tramite cache LRU temporanea.
+
+## Português (PT-BR)
+- **STORM NES 1.4.3:** Ícones de plataforma no STORM GAMES WORLD para todos os 7 sistemas (NES, Famicom, FDS, Dendy, Vs. System, PlayChoice-10, NESmaker), exclusão segura de jogos com confirmação e proteção para jogos na nuvem, suporte completo a MicroSD e USB OTG com preservação de pastas desconectadas e varredura segura no Windows, além de inicialização direta opcional pelo STORM GAMES WORLD via cache LRU temporário.
+
+## Bahasa Indonesia (ID)
+- **STORM NES 1.4.3:** Ikon platform di STORM GAMES WORLD untuk semua 7 sistem (NES, Famicom, FDS, Dendy, Vs. System, PlayChoice-10, NESmaker), penghapusan game aman dengan konfirmasi dan perlindungan entri cloud, dukungan penuh MicroSD dan USB OTG dengan pelestarian folder terputus serta pemindaian drive Windows yang aman, dan peluncuran langsung opsional dari STORM GAMES WORLD melalui cache LRU sementara.
+
+## 日本語 (JA)
+- **STORM NES 1.4.3:** STORM GAMES WORLD に全7機種 (NES、Famicom、FDS、Dendy、Vs. System、PlayChoice-10、NESmaker) の専用プラットフォームアイコンを追加。確認ダイアログとクラウド保護付きの安全なゲーム削除、UUID未設定ドライブ対応と切断フォルダ保持を含む MicroSD / USB OTG 完全対応、さらに一時 LRU キャッシュ経由で STORM GAMES WORLD から直接起動できる設定を追加しました。
+
+## 한국어 (KO)
+- **STORM NES 1.4.3:** STORM GAMES WORLD에 7개 플랫폼 아이콘을 추가하고, 확인 창과 클라우드 보호 기능이 포함된 안전한 게임 삭제, null-UUID 감지 및 분리된 폴더 보존을 포함한 MicroSD/USB OTG 완전 지원, 임시 LRU 캐시를 통한 STORM GAMES WORLD 바로 실행 옵션을 추가했습니다.
+
+## 简体中文 (ZH-Hans)
+- **STORM NES 1.4.3:** 为 STORM GAMES WORLD 全部 7 款 NES 家族平台添加专属图标；新增带确认弹窗与云端保护的安全删除游戏功能；完善 MicroSD 与 USB OTG 支持（兼容无 UUID 设备、动态刷新、保留离线文件夹及 Windows 根目录安全扫描）；新增 STORM GAMES WORLD 临时 LRU 缓存直启开关。
+
+## हिन्दी (HI)
+- **STORM NES 1.4.3:** STORM GAMES WORLD में सभी 7 NES परिवार प्लेटफ़ॉर्म के लिए विशेष आइकन जोड़े गए; पुष्टि संवाद और क्लाउड सुरक्षा के साथ सुरक्षित गेम हटाने की सुविधा; MicroSD और USB OTG का पूर्ण समर्थन (null-UUID, हॉट-प्लग रीफ़्रेश, ऑफ़लाइन फ़ोल्डर संरक्षण और सुरक्षित Windows स्कैन); तथा अस्थायी LRU कैश के माध्यम से STORM GAMES WORLD से सीधे लॉन्च करने का विकल्प जोड़ा गया।
+
+---
+
+# STORM NES 1.4.2
+
+## Русский (RU)
+- **Уникальные безели по платформам (Android и Windows):** добавлено приоритетное разрешение фирменных безелей для каждой из 7 систем (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) в альбомной и портретной ориентациях с поддержкой вырезов из манифеста и плавным фоллбэком.
+- **Полноэкранные диалоги безелей и оверлеев:** переработаны экраны выбора безелей и студии оверлеев на полный экран, выровнены ряды кнопок по единой высоте с переносом до 2 строк без обрезки текста, а заголовок и элементы управления безелями прокручиваются вместе с сеткой.
+- **100% локализация значений настроек:** переведены названия портов расширения (Zapper, Arkanoid Vaus, Power Pad, Four Score), частоты регионов (NTSC/PAL/Dendy), 3D-скины, макеты оверлеев и стили кнопок на Android и Windows без сырых системных ключей.
+- **Чистый интерфейс STORM CORE:** удалены упоминания сторонних ядер из текстов настроек (сохранены только в разделе О программе / Лицензии) и очищены описания встроенных безелей.
+
+## English (EN)
+- **Unique Per-Platform Bezels (Android & Windows):** wired platform-specific bezel resolution across all 7 systems (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) for both landscape and portrait orientations with manifest cutout support and seamless fallback.
+- **Full-Screen, Zero-Truncation Bezel & Overlay Dialogs:** upgraded bezel picker and overlay studio dialogs to true full-screen layouts with uniform-height button rows, 2-line wrapping without ellipsis clipping, and scrollable bezel header controls.
+- **100% Localized Settings Values:** localized expansion port peripherals (Zapper, Arkanoid Vaus, Power Pad, Four Score), region timing labels (NTSC/PAL/Dendy), 3D console skin names, overlay layouts, and button style names across Android and Windows.
+- **Clean STORM CORE Settings UI:** scrubbed third-party core names from settings hints (keeping credits strictly in About / Licenses) and cleaned built-in bezel descriptions.
+
+## Deutsch (DE)
+- **Plattformspezifische Bezels (Android & Windows):** plattformspezifische Bezel-Auflösung für alle 7 Systeme (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) im Quer- und Hochformat mit Manifest-Ausschnitten und nahtlosem Fallback integriert.
+- **Vollbild-Dialoge ohne Textabschneidung:** Bezel-Auswahl und Overlay-Studio auf echtes Vollbild umgestellt, mit einheitlicher Button-Höhe, zweizeiligem Umbruch ohne Abschneidung und scrollbaren Kopfzeilen-Steuerelementen.
+- **100% lokalisierte Einstellungswerte:** Erweiterungsport-Geräte (Zapper, Arkanoid Vaus, Power Pad, Four Score), Regionsfrequenzen (NTSC/PAL/Dendy), 3D-Gehäusenamen, Overlay-Layouts und Tastenstile unter Android und Windows vollständig lokalisiert.
+- **Aufgeräumte STORM CORE Oberfläche:** Drittanbieter-Core-Namen aus den Einstellungshinweisen entfernt (Verbleib nur unter Über / Lizenzen) und integrierte Bezel-Beschreibungen bereinigt.
+
+## Español (ES)
+- **Marcos únicos por plataforma (Android y Windows):** resolución de marcos específicos para los 7 sistemas (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) en horizontal y vertical con soporte de recortes de manifiesto y respaldo fluido.
+- **Diálogos a pantalla completa sin recortes:** selector de marcos y estudio de superposiciones ampliados a pantalla completa, con filas de botones de altura uniforme, ajuste de 2 líneas sin puntos suspensivos y controles superiores desplazables.
+- **Valores de ajustes 100% localizados:** periféricos de expansión (Zapper, Arkanoid Vaus, Power Pad, Four Score), frecuencias regionales (NTSC/PAL/Dendy), nombres de carcasas 3D, diseños de superposición y estilos de botones localizados en Android y Windows.
+- **Interfaz limpia de STORM CORE:** eliminadas las menciones a núcleos de terceros en los textos de ajustes (manteniendo créditos solo en Acerca de / Licencias) y limpiadas las descripciones de marcos integrados.
+
+## Français (FR)
+- **Bezels uniques par plateforme (Android & Windows) :** résolution des bezels propres à chacun des 7 systèmes (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) en mode paysage et portrait avec découpes du manifeste et repli fluide.
+- **Boîtes de dialogue plein écran sans troncature :** sélecteur de bezels et studio d'overlay en plein écran avec rangées de boutons à hauteur uniforme, retour sur 2 lignes sans coupure et en-tête défilant.
+- **Valeurs des paramètres 100% localisées :** périphériques d'extension (Zapper, Arkanoid Vaus, Power Pad, Four Score), fréquences régionales (NTSC/PAL/Dendy), noms des coques 3D, dispositions d'overlay et styles de boutons traduits sur Android et Windows.
+- **Interface STORM CORE épurée :** suppression des mentions de coeurs tiers dans les paramètres (crédits conservés uniquement dans À propos / Licences) et nettoyage des descriptions de bezels intégrés.
+
+## Italiano (IT)
+- **Bezel unici per piattaforma (Android e Windows):** risoluzione dedicata dei bezel per tutti e 7 i sistemi (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) in orizzontale e verticale con ritagli da manifest e fallback fluido.
+- **Finestre a schermo intero senza troncamenti:** selettore bezel e studio overlay portati a schermo intero con righe di pulsanti ad altezza uniforme, testo su 2 righe senza ellissi e controlli superiori scorrevoli.
+- **Valori delle impostazioni 100% localizzati:** periferiche di espansione (Zapper, Arkanoid Vaus, Power Pad, Four Score), frequenze regionali (NTSC/PAL/Dendy), nomi scocche 3D, layout overlay e stili pulsanti localizzati su Android e Windows.
+- **Interfaccia STORM CORE pulita:** rimossi i nomi di core di terze parti dalle note delle impostazioni (crediti mantenuti solo in Informazioni / Licenze) e ripulite le descrizioni dei bezel integrati.
+
+## Português (PT-BR)
+- **Bezels exclusivos por plataforma (Android e Windows):** resolução dedicada de bezels para todas as 7 plataformas (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) nos modos paisagem e retrato com recortes do manifesto e fallback contínuo.
+- **Diálogos em tela cheia sem cortes:** seletor de bezels e estúdio de overlay em tela cheia com linhas de botões de altura uniforme, quebra em 2 linhas sem reticências e cabeçalho rolável.
+- **Valores de configurações 100% localizados:** periféricos de expansão (Zapper, Arkanoid Vaus, Power Pad, Four Score), frequências regionais (NTSC/PAL/Dendy), nomes das carcaças 3D, layouts de overlay e estilos de botões traduzidos no Android e Windows.
+- **Interface limpa do STORM CORE:** removidas menções a núcleos de terceiros nas dicas de configurações (mantendo créditos apenas em Sobre / Licenças) e descrições dos bezels integrados limpas.
+
+## Bahasa Indonesia (ID)
+- **Bezel Unik per Platform (Android & Windows):** dukungan resolusi bezel khusus untuk seluruh 7 sistem (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) pada orientasi lanskap dan potret lengkap dengan pemotongan manifes dan fallback mulus.
+- **Dialog Layar Penuh Tanpa Pemotongan Teks:** pemilih bezel dan studio overlay kini tampil layar penuh dengan tinggi tombol seragam, pembungkus 2 baris tanpa elipsis, dan header yang dapat digulir.
+- **Nilai Pengaturan 100% Terlokalisasi:** periferal ekspansi (Zapper, Arkanoid Vaus, Power Pad, Four Score), frekuensi wilayah (NTSC/PAL/Dendy), nama skin konsol 3D, tata letak overlay, dan gaya tombol diterjemahkan di Android dan Windows.
+- **Antarmuka STORM CORE Bersih:** menghapus penyebutan core pihak ketiga dari petunjuk pengaturan (kredit tetap di Tentang / Lisensi) serta membersihkan deskripsi bezel bawaan.
+
+## हिन्दी (HI)
+- **प्रत्येक प्लेटफॉर्म के लिए अद्वितीय बेज़ेल (Android और Windows):** सभी 7 सिस्टम (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`) के लिए लैंडस्केप और पोर्ट्रेट दोनों में मैनिफेस्ट कटआउट समर्थन के साथ प्लेटफॉर्म-विशिष्ट बेज़ेल लोडिंग जोड़ी गई।
+- **बिना कटाव वाले फुल-स्क्रीन संवाद:** बेज़ेल पिकर और ओवरले स्टूडियो को समान ऊंचाई वाली बटन पंक्तियों, 2-लाइन टेक्स्ट रैपिंग और स्क्रॉल करने योग्य हेडर नियंत्रणों के साथ फुल-स्क्रीन बनाया गया।
+- **100% स्थानीयकृत सेटिंग मान:** विस्तार पोर्ट उपकरण (Zapper, Arkanoid Vaus, Power Pad, Four Score), क्षेत्रीय आवृत्तियां (NTSC/PAL/Dendy), 3D स्किन नाम, ओवरले लेआउट और बटन शैलियां Android और Windows में पूरी तरह अनुवादित की गईं।
+- **स्वच्छ STORM CORE सेटिंग्स UI:** सेटिंग्स संकेतों से तृतीय-पक्ष कोर नाम हटाए गए (क्रेडिट केवल परिचय / लाइसेंस में रखे गए) और अंतर्निर्मित बेज़ेल विवरण साफ़ किए गए।
+
+## 日本語 (JA)
+- **プラットフォーム別専用ベゼル (Android / Windows):** 全7機種 (`nes` / `famicom` / `fds` / `dendy` / `vs_system` / `playchoice10` / `nesmaker`) の横画面・縦画面向けベゼル解決とマニフェスト切り抜き対応・自動フォールバックを実装しました。
+- **文字切れゼロの全画面ベゼル＆オーバーレイ画面:** ベゼル選択とオーバーレイスタジオを全画面表示化し、ボタン行の高さを統一、2行折り返し対応、ヘッダー操作部のスクロールに対応しました。
+- **設定値の100%ローカライズ:** 拡張ポート周辺機器 (Zapper / Arkanoid Vaus / Power Pad / Four Score)、リージョン周波数 (NTSC/PAL/Dendy)、3D本体スキン名、オーバーレイ配置、ボタンスタイルを Android と Windows で統一翻訳しました。
+- **クリーンな STORM CORE 設定UI:** 設定ヒントから外部コア表記を除外し (クレジットは情報/ライセンス欄にのみ保持)、内蔵ベゼルの説明文を整理しました。
+
+## 한국어 (KO)
+- **플랫폼별 고유 베젤 (Android 및 Windows):** 7개 모든 시스템 (`nes`, `famicom`, `fds`, `dendy`, `vs_system`, `playchoice10`, `nesmaker`)의 가로/세로 전용 베젤 로딩, 매니페스트 컷아웃 지원 및 폴백 처리를 연결했습니다.
+- **잘림 없는 전체 화면 베젤 및 오버레이 대화상자:** 베젤 선택기와 오버레이 스튜디오를 전체 화면으로 전환하고 버튼 행 높이 통일, 2줄 줄바꿈, 스크롤 가능한 상단 헤더 컨트롤을 적용했습니다.
+- **설정 값 100% 현지화:** 확장 포트 주변기기 (Zapper, Arkanoid Vaus, Power Pad, Four Score), 지역 주파수 (NTSC/PAL/Dendy), 3D 콘솔 스킨 이름, 오버레이 레이아웃 및 버튼 스타일을 Android와 Windows 전반에 현지화했습니다.
+- **깔끔한 STORM CORE 설정 UI:** 설정 안내에서 외부 코어 언급을 제거하고 (크레딧은 정보 / 라이선스에만 유지) 내장 베젤 설명을 정리했습니다.
+
+## 简体中文 (ZH-Hans)
+- **全平台专属边框支持 (Android 与 Windows)：** 为全部 7 大平台 (`nes`、`famicom`、`fds`、`dendy`、`vs_system`、`playchoice10`、`nesmaker`) 接入横屏与竖屏专属边框解析、清单镂空区域适配与无缝回退机制。
+- **全屏无截断的边框与触控设置界面：** 将边框选择器与触控布局工作室升级为全屏界面，统一多按钮行高并支持两行自动换行，顶部平台与亮度控件可随列表同步滚动。
+- **100% 本地化设置选项：** 在 Android 与 Windows 中完整本地化扩展外设名称 (Zapper、Arkanoid Vaus、Power Pad、Four Score)、区域制式 (NTSC/PAL/Dendy)、3D 机身皮肤名、触控布局与按键风格名称。
+- **纯净的 STORM CORE 设置界面：** 移除设置提示中的第三方核心名称（仅保留在关于与开源许可中），并清理内置边框说明文本。
+
+---
+
+# STORM NES 1.4.0
+
+## Русский (RU)
+- **Единое ядро STORM CORE:** унифицированный движок эмуляции для всех 7 платформ (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10 и NESmaker) с оптимизацией памяти и стабильным временем кадра 60 FPS.
+- **Неперекрывающийся оверлей и аутентичные контроллеры:** переработанная геометрия экранного управления без перекрытия экрана во всех ориентациях, аутентичные раскладки контроллеров всех 7 систем и полная поддержка аппаратных органов управления Zapper (световой пистолет), микрофона Famicom, монетоприемника (Coin), смены сторон дискет FDS и аркадных DIP-переключателей.
+- **Настоящий Netplay и мультиплеер:** стабильная сетевая синхронизация с низкой задержкой (Локальная игра, LAN, Интернет по коду комнаты и Локальный режим через интернет).
+- **Графика, CRT/NTSC-цветокоррекция и AMD FSR 3.1:** точная палитра 2C02 PPU и коррекция гаммы CRT/NTSC, масштабирование AMD FidelityFX FSR 3.1 с RCAS, чистые описания шейдеров и фильтров для 256x240 без посторонних артефактов.
+- **Ускорение холодного старта и Baseline Profile:** встроенный профиль Android Baseline Profile для мгновенного запуска, ускоренной компиляции AOT/JIT и снижения микрофризов интерфейса.
+- **100% локализация на 12 языков:** полный и согласованный перевод интерфейса на английский, русский, немецкий, испанский, французский, итальянский, португальский (Бразилия), индонезийский, хинди, японский, корейский и упрощенный китайский языки.
+
+## English (EN)
+- **Unified STORM CORE:** consolidated emulation engine across all 7 platforms (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10, and NESmaker) with consistent 60 FPS frame pacing.
+- **Non-Overlapping Overlay & Authentic 7-Platform Controllers:** redesigned touch overlay layout with zero viewport overlap in portrait and landscape, authentic controller layouts for all 7 platforms, and full support for Zapper light gun, Famicom microphone, arcade Coin insert, FDS disk side switching, and DIP switches.
+- **True Netplay & Multiplayer:** real low-latency synchronized multiplayer across Local, LAN, Internet Room Relay, and Local-over-Internet modes.
+- **CRT/NTSC Color Correction & AMD FSR 3.1:** accurate 2C02 PPU palette calibration, CRT/NTSC phosphor gamma profiles, AMD FidelityFX FSR 3.1 upscaling with RCAS sharpening, and clean 256x240 pixel-art filter and shader descriptions.
+- **Faster Cold Start & Baseline Profile:** bundled Android Baseline Profile for faster cold launch, ahead-of-time UI/runtime optimization, and smoother frame delivery.
+- **100% 12-Language Localization:** complete, consistent localization across English, Russian, German, Spanish, French, Italian, Portuguese (Brazil), Indonesian, Hindi, Japanese, Korean, and Simplified Chinese.
+
+## Deutsch (DE)
+- **Einheitlicher STORM CORE:** vereinheitlichte Emulations-Engine für alle 7 Plattformen (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10 und NESmaker) mit stabiler 60-FPS-Bildausgabe.
+- **Überlappungsfreies Overlay & authentische Controller:** neu gestaltete Touch-Steuerung ohne Bildschirmüberlappung, authentische Controller für alle 7 Plattformen sowie volle Unterstützung für Zapper, Famicom-Mikrofon, Münzeinwurf (Coin), FDS-Diskettenwechsel und Arcade-DIP-Schalter.
+- **Echtes Netplay & Mehrspieler:** echte Netzwerksynchronisation mit geringer Latenz für Lokal, LAN, Internet-Raumcode und Lokal-über-Internet.
+- **CRT/NTSC-Farbkorrektur & AMD FSR 3.1:** präzise 2C02-PPU-Farbkalibrierung, CRT/NTSC-Gamma-Profile, AMD FidelityFX FSR 3.1 mit RCAS-Schärfung und bereinigte 256x240-Filterbeschreibungen.
+- **Schnellerer Kaltstart & Baseline Profile:** integriertes Android Baseline Profile für deutlich schnelleren Start und flüssigere UI-Leistung.
+- **100% Lokalisierung in 12 Sprachen:** vollständige Übersetzung in Englisch, Russisch, Deutsch, Spanisch, Französisch, Italienisch, Portugiesisch (Brasilien), Indonesisch, Hindi, Japanisch, Koreanisch und Chinesisch (vereinfacht).
+
+## Español (ES)
+- **Núcleo unificado STORM CORE:** motor unificado para las 7 plataformas (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10 y NESmaker) con ritmo estable a 60 FPS.
+- **Superposición sin solapamientos y mandos auténticos:** controles táctiles rediseñados sin tapar la pantalla en vertical ni horizontal, diseños auténticos para las 7 plataformas y soporte completo de pistola Zapper, micrófono Famicom, inserción de moneda (Coin), cambio de cara FDS e interruptores DIP.
+- **Netplay real y multijugador:** sincronización en red real de baja latencia en modos Local, LAN, Internet por código de sala y Local sobre Internet.
+- **Corrección de color CRT/NTSC y AMD FSR 3.1:** calibración precisa de paleta PPU 2C02, perfiles gamma CRT/NTSC, escalado AMD FidelityFX FSR 3.1 con nitidez RCAS y descripciones limpias para pixel art 256x240.
+- **Inicio en frío más rápido y Baseline Profile:** Android Baseline Profile integrado para un arranque más rápido y menor latencia de interfaz.
+- **Localización al 100% en 12 idiomas:** traducción completa al inglés, ruso, alemán, español, francés, italiano, portugués (Brasil), indonesio, hindi, japonés, coreano y chino simplificado.
+
+## Français (FR)
+- **Coeur unifié STORM CORE :** moteur unifié pour les 7 plateformes (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10 et NESmaker) avec cadence stable à 60 FPS.
+- **Overlay sans chevauchement et manettes authentiques :** interface tactile repensée sans recouvrir l'écran, dispositions authentiques pour les 7 plateformes et prise en charge complète du pistolet Zapper, du micro Famicom, du monnayeur (Coin), du changement de face FDS et des commutateurs DIP.
+- **Véritable Netplay et multijoueur :** synchronisation réseau à faible latence en mode Local, LAN, Internet par code de salon et Local sur Internet.
+- **Correction colorimétrique CRT/NTSC et AMD FSR 3.1 :** calibration précise de la palette PPU 2C02, profils gamma CRT/NTSC, mise à l'échelle AMD FidelityFX FSR 3.1 avec netteté RCAS et descriptions adaptées au pixel art 256x240.
+- **Démarrage à froid accéléré et Baseline Profile :** profil Android Baseline Profile intégré pour un lancement plus rapide et une réactivité fluide.
+- **Localisation à 100% en 12 langues :** traduction complète en anglais, russe, allemand, espagnol, français, italien, portugais (Brésil), indonésien, hindi, japonais, coréen et chinois simplifié.
+
+## Italiano (IT)
+- **Motore unificato STORM CORE:** core di emulazione unificato per tutte le 7 piattaforme (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10 e NESmaker) con frame pacing stabile a 60 FPS.
+- **Overlay senza sovrapposizioni e controller autentici:** controlli touch riprogettati senza coprire lo schermo, layout autentici per tutte le 7 piattaforme e supporto completo per pistola Zapper, microfono Famicom, gettoniera (Coin), cambio lato disco FDS e switch DIP.
+- **Vero Netplay e multigiocatore:** sincronizzazione di rete reale a bassa latenza in modalità Locale, LAN, Internet con codice stanza e Locale via Internet.
+- **Correzione colore CRT/NTSC e AMD FSR 3.1:** calibrazione accurata della tavolozza PPU 2C02, profili gamma CRT/NTSC, upscaling AMD FidelityFX FSR 3.1 con nitidezza RCAS e descrizioni pulite per pixel art 256x240.
+- **Avvio a freddo più rapido e Baseline Profile:** Android Baseline Profile integrato per un lancio più veloce e maggiore fluidità dell'interfaccia.
+- **Localizzazione al 100% in 12 lingue:** traduzione completa in inglese, russo, tedesco, spagnolo, francese, italiano, portoghese (Brasile), indonesiano, hindi, giapponese, coreano e cinese semplificato.
+
+## Português (PT-BR)
+- **Núcleo unificado STORM CORE:** motor unificado para todas as 7 plataformas (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10 e NESmaker) com ritmo estável em 60 FPS.
+- **Overlay sem sobreposição e controles autênticos:** controles na tela redesenhados sem cobrir a área do jogo, layouts autênticos das 7 plataformas e suporte completo a pistola Zapper, microfone Famicom, ficha (Coin), troca de lado do disco FDS e chaves DIP.
+- **Netplay real e multiplayer:** sincronização em rede real de baixa latência nos modos Local, LAN, Internet por código de sala e Local pela Internet.
+- **Correção de cor CRT/NTSC e AMD FSR 3.1:** calibração precisa de paleta PPU 2C02, perfis gama CRT/NTSC, escala AMD FidelityFX FSR 3.1 com nitidez RCAS e descrições limpas para pixel art 256x240.
+- **Inicialização a frio mais rápida e Baseline Profile:** Android Baseline Profile integrado para abertura mais rápida e interface mais fluida.
+- **Localização 100% em 12 idiomas:** tradução completa para inglês, russo, alemão, espanhol, francês, italiano, português (Brasil), indonésio, hindi, japonês, coreano e chinês simplificado.
+
+## Bahasa Indonesia (ID)
+- **Inti Terpadu STORM CORE:** mesin emulasi terpadu untuk seluruh 7 platform (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10, dan NESmaker) dengan laju frame stabil 60 FPS.
+- **Overlay Tanpa Tumpang Tindih & Kontroler Autentik:** tata letak sentuh dirancang ulang agar tidak menutupi layar di mode potret maupun lanskap, kontroler autentik untuk 7 platform, serta dukungan penuh pistol cahaya Zapper, mikrofon Famicom, koin arkade (Coin), ganti sisi disket FDS, dan sakelar DIP.
+- **Netplay Nyata & Multipemain:** sinkronisasi jaringan berlatensi rendah di mode Lokal, LAN, Relai Internet kode ruang, dan Lokal via Internet.
+- **Koreksi Warna CRT/NTSC & AMD FSR 3.1:** kalibrasi palet PPU 2C02 yang akurat, profil gamma fosfor CRT/NTSC, peningkatan skala AMD FidelityFX FSR 3.1 dengan penajaman RCAS, serta deskripsi filter dan shader 256x240 yang bersih.
+- **Mulai Dingin Lebih Cepat & Baseline Profile:** profil Android Baseline Profile terintegrasi untuk peluncuran aplikasi yang lebih cepat dan UI yang lebih mulus.
+- **Lokalisasi 100% dalam 12 Bahasa:** terjemahan lengkap ke bahasa Inggris, Rusia, Jerman, Spanyol, Prancis, Italia, Portugis (Brasil), Indonesia, Hindi, Jepang, Korea, dan Mandarin Sederhana.
+
+## हिन्दी (HI)
+- **एकीकृत STORM CORE:** सभी 7 प्लेटफॉर्म (NES, Famicom, Famicom Disk System, Steepler Dendy, Nintendo Vs. System, Nintendo PlayChoice-10 और NESmaker) के लिए स्थिर 60 FPS फ्रेम पेसिंग के साथ एकीकृत इम्यूलेशन इंजन।
+- **बिना ओवरलैप वाला ओवरले और प्रामाणिक कंट्रोलर:** पोर्ट्रेट और लैंडस्केप दोनों मोड में स्क्रीन को बिना ढके टच ओवरले लेआउट, सभी 7 सिस्टम के प्रामाणिक कंट्रोलर और Zapper लाइट गन, Famicom माइक, आर्केड Coin, FDS डिस्क साइड बदलने तथा DIP स्विच का पूरा समर्थन।
+- **असली Netplay और मल्टीप्लेयर:** लोकल, LAN, इंटरनेट रूम-कोड रिले और इंटरनेट-द्वारा-लोकल मोड में कम लेटेंसी वाला रीयल-टाइम सिंक मल्टीप्लेयर।
+- **CRT/NTSC कलर करेक्शन और AMD FSR 3.1:** सटीक 2C02 PPU पैलेट कैलिब्रेशन, CRT/NTSC गामा प्रोफाइल, RCAS शार्पनिंग के साथ AMD FidelityFX FSR 3.1 और 256x240 पिक्सेल आर्ट के लिए साफ़ फ़िल्टर विवरण।
+- **तेज़ कोल्ड स्टार्ट और Baseline Profile:** त्वरित ऐप लॉन्च और सुचारू UI प्रदर्शन के लिए अंतर्निर्मित Android Baseline Profile।
+- **12 भाषाओं में 100% स्थानीयकरण:** अंग्रेज़ी, रूसी, जर्मन, स्पेनिश, फ्रेंच, इतालवी, पुर्तगाली (ब्राज़ील), इंडोनेशियाई, हिंदी, जापानी, कोरियाई और सरलीकृत चीनी में पूर्ण अनुवाद।
+
+## 日本語 (JA)
+- **統合コア STORM CORE:** 7つのプラットフォームすべて (NES、ファミコン、ディスクシステム、Steepler Dendy、任天堂 Vs.システム、PlayChoice-10、NESmaker) を統合エミュレーションエンジンで最適化し、安定した60 FPS描画を実現しました。
+- **画面非重複オーバーレイと本格コントローラ:** 縦横どちらの向きでもゲーム画面と重ならないタッチ操作レイアウト、全7機種の専用コントローラ、さらに Zapper 光線銃、ファミコンマイク、コイン投入、FDSディスク面切替、アーケード DIP スイッチに完全対応しました。
+- **本格ネットプレイ＆マルチプレイ:** ローカル、LAN、インターネットルームリレー、インターネット経由ローカルの各モードで低遅延同期マルチプレイが可能です。
+- **CRT/NTSC色補正と AMD FSR 3.1:** 正確な 2C02 PPU パレット調整、CRT/NTSC蛍光体ガンマ補正、RCASシャープネス付き AMD FidelityFX FSR 3.1、および 256x240 ドット絵向けに整理されたフィルタ・シェーダー説明を搭載しました。
+- **コールドスタート高速化と Baseline Profile:** Android Baseline Profile を組み込み、起動速度とUIの応答性を大幅に向上させました。
+- **12言語への100%ローカライズ:** 英語、ロシア語、ドイツ語、スペイン語、フランス語、イタリア語、ポルトガル語 (ブラジル)、インドネシア語、ヒンディー語、日本語、韓国語、簡体字中国語の全12言語を完全に網羅しました。
+
+## 한국어 (KO)
+- **통합 코어 STORM CORE:** 7개 모든 플랫폼 (NES, 패미컴, 패미컴 디스크 시스템, Steepler Dendy, 닌텐도 Vs. 시스템, PlayChoice-10, NESmaker)을 단일 통합 엔진으로 최적화하여 안정적인 60 FPS 프레임 페이싱을 제공합니다.
+- **화면 비겹침 오버레이 및 정통 컨트롤러:** 가로/세로 화면을 가리지 않는 터치 오버레이 배치, 7개 플랫폼 전용 정통 컨트롤러, Zapper 광선총, 패미컴 마이크, 코인 투입, FDS 디스크 면 전환 및 아케이드 DIP 스위치를 완벽하게 지원합니다.
+- **실시간 넷플레이 및 멀티플레이:** 로컬, LAN, 인터넷 방 코드 릴레이, 인터넷 경유 로컬 모드에서 저지연 동기화 멀티플레이를 지원합니다.
+- **CRT/NTSC 색상 보정 및 AMD FSR 3.1:** 정밀한 2C02 PPU 팔레트 보정, CRT/NTSC 형광체 감마 프로필, RCAS 선명화를 포함한 AMD FidelityFX FSR 3.1 및 256x240 픽셀 아트 전용 필터/셰이더 설명을 적용했습니다.
+- **콜드 스타트 가속 및 Baseline Profile:** Android Baseline Profile을 내장하여 초기 실행 속도와 UI 반응성을 크게 향상시켰습니다.
+- **12개 언어 100% 현지화:** 영어, 러시아어, 독일어, 스페인어, 프랑스어, 이탈리아어, 포르투갈어 (브라질), 인도네시아어, 힌디어, 일본어, 한국어, 중국어 간체까지 전 세계 12개 언어를 100% 지원합니다.
+
+## 简体中文 (ZH-Hans)
+- **统一核心 STORM CORE：** 全面统一 7 大平台（NES、红白机 Famicom、FC 磁碟机 FDS、Steepler Dendy、任天堂 Vs. 系统、PlayChoice-10 与 NESmaker）仿真引擎，带来稳定流畅的 60 FPS 帧率输出。
+- **无遮挡触控布局与原汁原味手柄：** 重构横竖屏触控按键布局以彻底避免遮挡游戏画面，提供全 7 平台专属手柄外观，并完整支持 Zapper 光线枪、红白机麦克风、投币（Coin）、FDS 磁碟换面与街机 DIP 开关控制。
+- **真正联机对战（Netplay）：** 支持本地双人、局域网（LAN）、互联网房间号中继与互联网穿透本地隧道的低延迟实时联机同步。
+- **CRT/NTSC 色彩校准与 AMD FSR 3.1：** 精准 2C02 PPU 调色板校准、CRT/NTSC 荧光粉伽马配置文件、支持 RCAS 锐化的 AMD FidelityFX FSR 3.1 缩放，以及面向 256x240 像素画面的纯净滤镜与着色器说明。
+- **冷启动加速与 Baseline Profile：** 内置 Android Baseline Profile，显著提升应用冷启动速度与界面流畅度。
+- **12 种语言 100% 本地化：** 完整覆盖英语、俄语、德语、西班牙语、法语、意大利语、葡萄牙语（巴西）、印度尼西亚语、印地语、日语、韩语和简体中文。
+
+---
+
 # STORM NES 1.3.0
 
 ## Русский (RU)

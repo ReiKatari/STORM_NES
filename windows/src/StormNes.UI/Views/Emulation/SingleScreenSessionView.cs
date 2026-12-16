@@ -63,7 +63,7 @@ public class SingleScreenSessionView : Grid
     private readonly TextBlock _fpsHudText;
     private readonly Border _fsExitBanner;
     private readonly TextBlock _fsExitBannerLabel;
-    private readonly Gbca3DBootOverlay _bootSplash;
+    private readonly Nes3DBootOverlay _bootSplash;
     private readonly EmulationPauseOverlay _pauseOverlay;
     private readonly DispatcherTimer _uiTimer;
     private readonly DispatcherTimer _shakePulseTimer;
@@ -126,73 +126,83 @@ public class SingleScreenSessionView : Grid
         var hudGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
 
         var actionsWrap = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var skinBtn = CreateHudPill(AuroraIconKind.ShaderPrism, GbcaLoc.T("HudSkinBtn"), Color.Parse("#8BAC0F"), CyclePlatformSkin);
+        var skinBtn = CreateHudPill(AuroraIconKind.ShaderPrism, NesLoc.T("HudSkinBtn"), Color.Parse("#8BAC0F"), CyclePlatformSkin);
         _skinBtn = skinBtn.Btn;
         _skinLabel = skinBtn.Label;
         actionsWrap.Children.Add(skinBtn.Btn);
 
-        var ovBtn = CreateHudPill(AuroraIconKind.DualScreenLayout, GbcaLoc.T("HudOverlayBtn"), Color.Parse("#7B42F6"), ToggleControlsDeck);
+        var ovBtn = CreateHudPill(AuroraIconKind.DualScreenLayout, NesLoc.T("HudOverlayBtn"), Color.Parse("#7B42F6"), ToggleControlsDeck);
         _ovBtn = ovBtn.Btn;
         _ovLabel = ovBtn.Label;
         _collapsibleHudLabels.Add(ovBtn.Label);
         actionsWrap.Children.Add(ovBtn.Btn);
 
-        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, GbcaLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), PerformRewind);
+        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, NesLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), PerformRewind);
         _rwBtn = rwBtn.Btn;
         _rwLabel = rwBtn.Label;
         _collapsibleHudLabels.Add(rwBtn.Label);
+        SpeedHotkeyGestureController.AttachToButton(
+            _rwBtn,
+            isActive: () => StormNesUiState.Instance.Emulator.IsRewinding,
+            onSetActive: SetRewindActiveFromHud,
+            onOpenSpeedMenu: OpenRewindSpeedMenu);
         actionsWrap.Children.Add(rwBtn.Btn);
 
-        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, GbcaLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), ToggleFastForward);
+        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, NesLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), ToggleFastForward);
         _ffBtn = ffPair.Btn;
         _ffText = ffPair.Label;
+        SpeedHotkeyGestureController.AttachToButton(
+            _ffBtn,
+            isActive: () => StormNesUiState.Instance.Emulator.IsFastForward,
+            onSetActive: SetFastForwardActiveFromHud,
+            onOpenSpeedMenu: OpenFastForwardSpeedMenu);
         actionsWrap.Children.Add(ffPair.Btn);
 
-        var fdsBtn = CreateHudPill(AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("HudFdsFlipBtn"), Color.Parse("#D97706"), TriggerFdsFlipSide);
+        var fdsBtn = CreateHudPill(AuroraIconKind.SaveSlotRibbon, NesLoc.T("HudFdsFlipBtn"), Color.Parse("#D97706"), TriggerFdsFlipSide);
         _shakeBtn = fdsBtn.Btn;
         _shakeLabel = fdsBtn.Label;
         _shakeBtn.IsVisible = false;
         _collapsibleHudLabels.Add(fdsBtn.Label);
         actionsWrap.Children.Add(fdsBtn.Btn);
 
-        var fsBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, GbcaLoc.T("HudFullscreenBtn"), Color.Parse("#06B6D4"), () => StormNesUiState.Instance.RequestToggleFullscreen());
+        var fsBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, NesLoc.T("HudFullscreenBtn"), Color.Parse("#06B6D4"), () => StormNesUiState.Instance.RequestToggleFullscreen());
         _fsBtn = fsBtn.Btn;
         _fsLabel = fsBtn.Label;
         _collapsibleHudLabels.Add(fsBtn.Label);
         actionsWrap.Children.Add(fsBtn.Btn);
 
-        var svBtn = CreateHudPill(AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("HudSaveStateBtn"), Color.Parse("#10B981"), () => PerformQuickSave(_activeSlot));
+        var svBtn = CreateHudPill(AuroraIconKind.SaveSlotRibbon, NesLoc.T("HudSaveStateBtn"), Color.Parse("#10B981"), () => PerformQuickSave(_activeSlot));
         _svBtn = svBtn.Btn;
         _svLabel = svBtn.Label;
         _collapsibleHudLabels.Add(svBtn.Label);
         actionsWrap.Children.Add(svBtn.Btn);
 
-        var ldBtn = CreateHudPill(AuroraIconKind.LoadSlotArrow, GbcaLoc.T("HudLoadStateBtn"), Color.Parse("#38BDF8"), () => PerformQuickLoad(_activeSlot));
+        var ldBtn = CreateHudPill(AuroraIconKind.LoadSlotArrow, NesLoc.T("HudLoadStateBtn"), Color.Parse("#38BDF8"), () => PerformQuickLoad(_activeSlot));
         _ldBtn = ldBtn.Btn;
         _ldLabel = ldBtn.Label;
         _collapsibleHudLabels.Add(ldBtn.Label);
         actionsWrap.Children.Add(ldBtn.Btn);
 
-        var ssBtn = CreateHudPill(AuroraIconKind.ScreenshotCamera, GbcaLoc.T("HudScreenshotBtn"), Color.Parse("#EC4899"), TakeScreenshot);
+        var ssBtn = CreateHudPill(AuroraIconKind.ScreenshotCamera, NesLoc.T("HudScreenshotBtn"), Color.Parse("#EC4899"), TakeScreenshot);
         _ssBtn = ssBtn.Btn;
         _ssLabel = ssBtn.Label;
         _collapsibleHudLabels.Add(ssBtn.Label);
         actionsWrap.Children.Add(ssBtn.Btn);
 
-        var psBtn = CreateHudPill(AuroraIconKind.PauseTwin, GbcaLoc.T("HudPauseBtn"), Color.Parse("#F59E0B"), TogglePauseMenu);
+        var psBtn = CreateHudPill(AuroraIconKind.PauseTwin, NesLoc.T("HudPauseBtn"), Color.Parse("#F59E0B"), TogglePauseMenu);
         _psBtn = psBtn.Btn;
         _psLabel = psBtn.Label;
         _collapsibleHudLabels.Add(psBtn.Label);
         actionsWrap.Children.Add(psBtn.Btn);
 
-        var trBtn = CreateHudPill(AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("HudTranslateBtn"), Color.Parse("#A855F7"), () =>
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.T("HudTranslateReady")));
+        var trBtn = CreateHudPill(AuroraIconKind.AiTranslatorSpark, NesLoc.T("HudTranslateBtn"), Color.Parse("#A855F7"), () =>
+            StormNesUiState.Instance.NotifyStatus(NesLoc.T("HudTranslateReady")));
         _trBtn = trBtn.Btn;
         _trBtn.IsVisible = StormNesUiState.Instance.Settings.ShowTranslateButton;
         _collapsibleHudLabels.Add(trBtn.Label);
         actionsWrap.Children.Add(trBtn.Btn);
 
-        var exBtn = CreateHudPill(AuroraIconKind.StopOctagon, GbcaLoc.T("HudExitBtn"), Color.Parse("#EF4444"), () => StormNesUiState.Instance.StopEmulation());
+        var exBtn = CreateHudPill(AuroraIconKind.StopOctagon, NesLoc.T("HudExitBtn"), Color.Parse("#EF4444"), () => StormNesUiState.Instance.StopEmulation());
         _exBtn = exBtn.Btn;
         _exLabel = exBtn.Label;
         _collapsibleHudLabels.Add(exBtn.Label);
@@ -272,7 +282,7 @@ public class SingleScreenSessionView : Grid
         // Fullscreen Top-Center Hover-Reveal Exit Banner (STORM DS Parity #15)
         _fsExitBannerLabel = new TextBlock
         {
-            Text = GbcaLoc.T("HudExitFullscreenBanner"),
+            Text = NesLoc.T("HudExitFullscreenBanner"),
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = Brushes.White,
@@ -434,7 +444,7 @@ public class SingleScreenSessionView : Grid
         Grid.SetRow(_stageHost, 1);
 
         // 3D Boot Splash
-        _bootSplash = new Gbca3DBootOverlay();
+        _bootSplash = new Nes3DBootOverlay();
         Children.Add(_bootSplash);
         Grid.SetRowSpan(_bootSplash, 2);
 
@@ -466,7 +476,7 @@ public class SingleScreenSessionView : Grid
 
         StormNesUiState.Instance.EmulationStarted += OnEmulationStarted;
         StormNesUiState.Instance.EmulationStopped += OnEmulationStopped;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLocalization);
+        NesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLocalization);
         StormNesUiState.Instance.SettingsSaved += () => Dispatcher.UIThread.Post(() =>
         {
             _fpsHudOverlay.IsVisible = StormNesUiState.Instance.Settings.ShowFpsOverlay;
@@ -497,6 +507,7 @@ public class SingleScreenSessionView : Grid
         emu.RaChallengePrimedChanged += (_, title, isPrimed) => Dispatcher.UIThread.Post(() => UpdateChallengePill(title, isPrimed));
         emu.RaMeasuredProgressUpdated += (_, title, val, target, fmt) => Dispatcher.UIThread.Post(() => ShowMeasuredPill(title, val, target, fmt));
         emu.RaLeaderboardUpdated += (_, title, score, fmt, type) => Dispatcher.UIThread.Post(() => UpdateLeaderboardPill(title, score, fmt, type));
+        emu.HotkeyTriggered += action => Dispatcher.UIThread.Post(() => ExecuteHotkeyAction(action));
 
         KeyDown += OnViewKeyDown;
         KeyUp += OnViewKeyUp;
@@ -506,11 +517,12 @@ public class SingleScreenSessionView : Grid
             _pointerOverlayMask = 0;
             _hudShakeMask = 0;
             _shakePulseTimer.Stop();
+            StormNesUiState.Instance.Emulator.SetRewindHeld(false);
             PushMasks();
         };
     }
 
-    private void OnEmulationStarted(GbcaRomRecord rom)
+    private void OnEmulationStarted(NesRomRecord rom)
     {
         _pauseOverlay.IsVisible = false;
         _keyboardMask = 0;
@@ -540,6 +552,7 @@ public class SingleScreenSessionView : Grid
 
     private void OnEmulationStopped()
     {
+        StormNesUiState.Instance.Emulator.SetRewindHeld(false);
         _fgLoopActive = false;
         _fgLoopScheduled = false;
         _uiTimer.Stop();
@@ -563,46 +576,122 @@ public class SingleScreenSessionView : Grid
 
     private void RefreshLocalization()
     {
-        ToolTip.SetTip(_skinBtn, GbcaLoc.T("HudSkinBtn"));
+        ToolTip.SetTip(_skinBtn, NesLoc.T("HudSkinBtn"));
         if (!StormNesUiState.Instance.IsEmulationActive)
         {
-            _skinLabel.Text = GbcaLoc.T("HudSkinBtn");
+            _skinLabel.Text = NesLoc.T("HudSkinBtn");
         }
         else
         {
             var plat = StormNesUiState.Instance.Emulator.ActivePlatform;
             if (plat == StormPlatform.None) plat = StormPlatform.Nes;
-            var palette = GbcaConsoleSkinRenderer.ResolvePalette(plat, StormNesUiState.Instance.Settings);
-            _skinLabel.Text = palette.DisplayName == "None" ? GbcaLoc.T("SkinNoneLabel") : palette.DisplayName;
+            var palette = NesConsoleSkinRenderer.ResolvePalette(plat, StormNesUiState.Instance.Settings);
+            _skinLabel.Text = palette.DisplayName == "None" ? NesLoc.T("SkinNoneLabel") : palette.DisplayName;
         }
 
-        _ovLabel.Text = GbcaLoc.T("HudOverlayBtn");
+        _ovLabel.Text = NesLoc.T("HudOverlayBtn");
         ToolTip.SetTip(_ovBtn, _ovLabel.Text);
-        _rwLabel.Text = GbcaLoc.T("HudRewindBtn");
+        _rwLabel.Text = NesLoc.T("HudRewindBtn");
         UpdateFastForwardLabel();
-        _fsLabel.Text = GbcaLoc.T("HudFullscreenBtn");
+        _fsLabel.Text = NesLoc.T("HudFullscreenBtn");
         ToolTip.SetTip(_fsBtn, _fsLabel.Text);
-        _svLabel.Text = GbcaLoc.T("HudSaveStateBtn");
+        _svLabel.Text = NesLoc.T("HudSaveStateBtn");
         ToolTip.SetTip(_svBtn, _svLabel.Text);
-        _ldLabel.Text = GbcaLoc.T("HudLoadStateBtn");
-        _ssLabel.Text = GbcaLoc.T("HudScreenshotBtn");
+        _ldLabel.Text = NesLoc.T("HudLoadStateBtn");
+        _ssLabel.Text = NesLoc.T("HudScreenshotBtn");
         ToolTip.SetTip(_ssBtn, _ssLabel.Text);
-        _psLabel.Text = GbcaLoc.T("HudPauseBtn");
+        _psLabel.Text = NesLoc.T("HudPauseBtn");
         ToolTip.SetTip(_psBtn, _psLabel.Text);
-        _exLabel.Text = GbcaLoc.T("HudExitBtn");
+        _exLabel.Text = NesLoc.T("HudExitBtn");
         ToolTip.SetTip(_exBtn, _exLabel.Text);
-        _shakeLabel.Text = GbcaLoc.T("HudFdsFlipBtn");
+        _shakeLabel.Text = NesLoc.T("HudFdsFlipBtn");
         ToolTip.SetTip(_shakeBtn, _shakeLabel.Text);
-        _fsExitBannerLabel.Text = GbcaLoc.T("HudExitFullscreenBanner");
+        _fsExitBannerLabel.Text = NesLoc.T("HudExitFullscreenBanner");
         UpdateHardcoreHudButtons();
     }
 
     private void UpdateFastForwardLabel()
     {
         var emu = StormNesUiState.Instance.Emulator;
-        string txt = GbcaLoc.Format("HudFastForwardFmt", emu.IsFastForward ? emu.FastForwardMultiplier : 1.0f);
+        string txt = NesLoc.Format("HudFastForwardFmt", emu.IsFastForward ? emu.FastForwardMultiplier : 1.0f);
         _ffText.Text = txt;
         ToolTip.SetTip(_ffBtn, txt);
+        UpdateSpeedHudGlow();
+    }
+
+    private void UpdateSpeedHudGlow()
+    {
+        var emu = StormNesUiState.Instance.Emulator;
+        bool ffOn = emu.IsFastForward;
+        bool rwOn = emu.IsRewinding;
+        var ffAccent = Color.Parse("#F59E0B");
+        var rwAccent = Color.Parse("#38BDF8");
+        _ffBtn.Background = new SolidColorBrush(Color.FromArgb(ffOn ? (byte)130 : (byte)40, ffAccent.R, ffAccent.G, ffAccent.B));
+        _ffBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(ffOn ? (byte)255 : (byte)100, ffAccent.R, ffAccent.G, ffAccent.B));
+        _rwBtn.Background = new SolidColorBrush(Color.FromArgb(rwOn ? (byte)130 : (byte)40, rwAccent.R, rwAccent.G, rwAccent.B));
+        _rwBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(rwOn ? (byte)255 : (byte)100, rwAccent.R, rwAccent.G, rwAccent.B));
+    }
+
+    private void SetFastForwardActiveFromHud(bool enabled)
+    {
+        var emu = StormNesUiState.Instance.Emulator;
+        float mult = StormNesUiState.Instance.Settings.FastForwardMultiplier;
+        emu.SetFastForward(enabled, mult);
+        UpdateFastForwardLabel();
+        Focus();
+    }
+
+    private void SetRewindActiveFromHud(bool enabled)
+    {
+        var emu = StormNesUiState.Instance.Emulator;
+        if (enabled && (emu.IsHardcoreMode || !StormNesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind")))
+        {
+            StormNesUiState.Instance.NotifyStatus(NesLoc.T("CoreRewindHardcoreBlocked"));
+            UpdateSpeedHudGlow();
+            return;
+        }
+        emu.SetRewindActive(enabled);
+        UpdateFastForwardLabel();
+        Focus();
+    }
+
+    private void OpenFastForwardSpeedMenu(Control anchor)
+    {
+        var s = StormNesUiState.Instance.Settings;
+        (float Mult, string Label)[] opts = [(1.5f, "1.5x"), (2f, "2x"), (3f, "3x"), (4f, "4x"), (6f, "6x"), (8f, "8x")];
+        SpeedHotkeyGestureController.ShowSpeedWheelFlyout(
+            anchor,
+            NesLoc.T("SetFastForwardLabel"),
+            opts,
+            s.FastForwardMultiplier,
+            Color.Parse("#F59E0B"),
+            selected =>
+            {
+                s.FastForwardMultiplier = selected;
+                StormNesUiState.Instance.SaveSettings();
+                var emu = StormNesUiState.Instance.Emulator;
+                if (emu.IsFastForward) emu.SetFastForward(true, selected);
+                UpdateFastForwardLabel();
+            });
+    }
+
+    private void OpenRewindSpeedMenu(Control anchor)
+    {
+        var s = StormNesUiState.Instance.Settings;
+        (float Mult, string Label)[] opts = [(0.5f, "0.5x"), (1f, "1x"), (1.5f, "1.5x"), (2f, "2x"), (3f, "3x"), (4f, "4x")];
+        SpeedHotkeyGestureController.ShowSpeedWheelFlyout(
+            anchor,
+            NesLoc.T("SetRewindSpeedLabel"),
+            opts,
+            s.RewindSpeedMultiplier,
+            Color.Parse("#38BDF8"),
+            selected =>
+            {
+                s.RewindSpeedMultiplier = selected;
+                StormNesUiState.Instance.SaveSettings();
+                StormNesUiState.Instance.Emulator.RewindSpeedMultiplier = selected;
+                UpdateSpeedHudGlow();
+            });
     }
 
     private void UpdateHardcoreHudButtons()
@@ -610,11 +699,11 @@ public class SingleScreenSessionView : Grid
         bool hc = StormNesUiState.Instance.Emulator.IsHardcoreMode;
         _rwBtn.IsEnabled = !hc;
         _rwBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_rwBtn, hc ? GbcaLoc.T("CoreRewindHardcoreBlocked") : GbcaLoc.T("HudRewindBtn"));
+        ToolTip.SetTip(_rwBtn, hc ? NesLoc.T("CoreRewindHardcoreBlocked") : NesLoc.T("HudRewindBtn"));
 
         _ldBtn.IsEnabled = !hc;
         _ldBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_ldBtn, hc ? GbcaLoc.T("CoreLoadHardcoreBlocked") : GbcaLoc.T("HudLoadStateBtn"));
+        ToolTip.SetTip(_ldBtn, hc ? NesLoc.T("CoreLoadHardcoreBlocked") : NesLoc.T("HudLoadStateBtn"));
     }
 
     private void ShowStartupBanner(RaGameSessionInfo session, bool hardcore)
@@ -622,7 +711,7 @@ public class SingleScreenSessionView : Grid
         Color accent = hardcore ? Color.Parse("#FACC15") : Color.Parse("#38BDF8");
         _raBannerCard.BorderBrush = new SolidColorBrush(accent);
         _raBannerTitle.Foreground = new SolidColorBrush(accent);
-        _raBannerTitle.Text = hardcore ? GbcaLoc.T("RaBannerHardcore") : GbcaLoc.T("RaBannerCasual");
+        _raBannerTitle.Text = hardcore ? NesLoc.T("RaBannerHardcore") : NesLoc.T("RaBannerCasual");
         _raBannerSub.Text = $"{session.GameTitle}  |  {session.UnlockedCount} / {session.TotalCount}";
         _raBannerCard.IsVisible = true;
         _raBannerTimer.Stop();
@@ -635,8 +724,8 @@ public class SingleScreenSessionView : Grid
         Color accent = hardcore ? Color.Parse("#FACC15") : Color.Parse("#38BDF8");
         _raToastCard.BorderBrush = new SolidColorBrush(accent);
         _raToastBadge.Foreground = new SolidColorBrush(accent);
-        string modeTag = hardcore ? GbcaLoc.T("RaBadgeHardcore") : GbcaLoc.T("RaBadgeCasual");
-        _raToastBadge.Text = GbcaLoc.Format("RaTrophyUnlockedFmt", modeTag, ach.Points);
+        string modeTag = hardcore ? NesLoc.T("RaBadgeHardcore") : NesLoc.T("RaBadgeCasual");
+        _raToastBadge.Text = NesLoc.Format("RaTrophyUnlockedFmt", modeTag, ach.Points);
         _raToastTitle.Text = ach.Title;
         _raToastDesc.Text = ach.Description;
         _raToastCard.IsVisible = true;
@@ -659,8 +748,8 @@ public class SingleScreenSessionView : Grid
             return;
         }
         _raChallengeText.Text = primed.Count > 1
-            ? GbcaLoc.Format("RaChallengeManyFmt", primed.Count, title)
-            : GbcaLoc.Format("RaChallengeSingleFmt", title);
+            ? NesLoc.Format("RaChallengeManyFmt", primed.Count, title)
+            : NesLoc.Format("RaChallengeSingleFmt", title);
         _raChallengePill.IsVisible = true;
     }
 
@@ -680,10 +769,10 @@ public class SingleScreenSessionView : Grid
         string valText = !string.IsNullOrWhiteSpace(fmt) ? fmt : score.ToString();
         _raLeaderboardText.Text = type switch
         {
-            StormRaEventType.LboardStarted => GbcaLoc.Format("RaLbBannerFmt", title),
+            StormRaEventType.LboardStarted => NesLoc.Format("RaLbBannerFmt", title),
             StormRaEventType.LboardUpdated => $"{title}: {valText}",
-            StormRaEventType.LboardTriggered => GbcaLoc.Format("RaLbSubmittedFmt", title, valText),
-            StormRaEventType.LboardCanceled => GbcaLoc.Format("RaLbCanceledFmt", title),
+            StormRaEventType.LboardTriggered => NesLoc.Format("RaLbSubmittedFmt", title, valText),
+            StormRaEventType.LboardCanceled => NesLoc.Format("RaLbCanceledFmt", title),
             _ => $"{title}: {valText}",
         };
         _raLeaderboardPill.IsVisible = true;
@@ -700,6 +789,7 @@ public class SingleScreenSessionView : Grid
 
         var emu = StormNesUiState.Instance.Emulator;
         emu.PollRaEvents();
+        UpdateSpeedHudGlow();
 
         if (ShouldRunFgLoop())
         {
@@ -726,7 +816,7 @@ public class SingleScreenSessionView : Grid
         var metrics = StormNesUiState.Instance.LastMetrics;
         if (metrics.Width > 0)
         {
-            string rumbleTxt = metrics.RumbleIntensity > 0.05f ? GbcaLoc.T("HudRumbleSuffix") : string.Empty;
+            string rumbleTxt = metrics.RumbleIntensity > 0.05f ? NesLoc.T("HudRumbleSuffix") : string.Empty;
             string fgTxt = StormNesUiState.Instance.Settings.FrameGeneration ? " | FG 120" : string.Empty;
             _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){rumbleTxt}";
             if (_fpsHudOverlay.IsVisible)
@@ -841,10 +931,10 @@ public class SingleScreenSessionView : Grid
         int natW = _lcdW > 0 ? _lcdW : 256;
         int natH = _lcdH > 0 ? _lcdH : 240;
 
-        var palette = GbcaConsoleSkinRenderer.ResolvePalette(plat, settings);
-        _skinLabel.Text = palette.DisplayName == "None" ? GbcaLoc.T("SkinNoneLabel") : palette.DisplayName;
+        var palette = NesConsoleSkinRenderer.ResolvePalette(plat, settings);
+        _skinLabel.Text = palette.DisplayName == "None" ? NesLoc.T("SkinNoneLabel") : palette.DisplayName;
 
-        var vp = GbcaConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
+        var vp = NesConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
         _lastViewportRect = vp;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);
         int rot = activeProf.ScreenRect?.RotationDeg ?? 0;
@@ -862,7 +952,7 @@ public class SingleScreenSessionView : Grid
         _lcdViewport.InvalidateVisual();
 
         var prof = settings.GetOverlayProfileForPlatform(plat);
-        bool hideSkin = GbcaConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
+        bool hideSkin = NesConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
         bool showBezel = hideSkin &&
                          prof.BezelTheme != SystemBezelTheme.None &&
                          (prof.ScreenRect?.ScreenPreset ?? 0) != 2 &&
@@ -875,15 +965,15 @@ public class SingleScreenSessionView : Grid
             _lastSkinKey = skinKey;
             _lastSkinPlatform = plat;
             _chassisImage.Source = !hideSkin
-                ? GbcaConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming)
-                : GbcaBezelRenderer.RenderBezelBitmap(w, h, vp, plat, prof);
+                ? NesConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming)
+                : NesBezelRenderer.RenderBezelBitmap(w, h, vp, plat, prof);
         }
 
         string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowPlatformActions}|{prof.ShowTurboButtons}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{prof.BezelTheme}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;
-            _hitboxes = GbcaOverlayRenderer.ComputeHitboxes(w, h, prof, plat);
+            _hitboxes = NesOverlayRenderer.ComputeHitboxes(w, h, prof, plat);
             RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
         }
     }
@@ -901,7 +991,7 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: !settings.ShowTouchControls);
+        _overlayImage.Source = NesOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: !settings.ShowTouchControls);
     }
 
     private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -1012,7 +1102,7 @@ public class SingleScreenSessionView : Grid
     private void TriggerFdsFlipSide()
     {
         StormNesUiState.Instance.Emulator.FdsFlipSide();
-        StormNesUiState.Instance.NotifyStatus(GbcaLoc.T("HudFdsFlipDone"));
+        StormNesUiState.Instance.NotifyStatus(NesLoc.T("HudFdsFlipDone"));
         Focus();
     }
 
@@ -1040,7 +1130,7 @@ public class SingleScreenSessionView : Grid
             settings.ShowFpsOverlay = !settings.ShowFpsOverlay;
             _fpsHudOverlay.IsVisible = settings.ShowFpsOverlay;
             StormNesUiState.Instance.SaveSettings();
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.T(settings.ShowFpsOverlay ? "HudFpsOverlayOn" : "HudFpsOverlayOff"));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.T(settings.ShowFpsOverlay ? "HudFpsOverlayOn" : "HudFpsOverlayOff"));
             e.Handled = true;
             return;
         }
@@ -1052,15 +1142,15 @@ public class SingleScreenSessionView : Grid
         }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "SlotPrev", Key.F6))
         {
-            _activeSlot = (_activeSlot + GbcaEmulatorSession.SavestateSlotCount - 1) % GbcaEmulatorSession.SavestateSlotCount;
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+            _activeSlot = (_activeSlot + NesEmulatorSession.SavestateSlotCount - 1) % NesEmulatorSession.SavestateSlotCount;
+            StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
             e.Handled = true;
             return;
         }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "SlotNext", Key.F7))
         {
-            _activeSlot = (_activeSlot + 1) % GbcaEmulatorSession.SavestateSlotCount;
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+            _activeSlot = (_activeSlot + 1) % NesEmulatorSession.SavestateSlotCount;
+            StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
             e.Handled = true;
             return;
         }
@@ -1086,7 +1176,7 @@ public class SingleScreenSessionView : Grid
         {
             settings.AudioMuted = !settings.AudioMuted;
             StormNesUiState.Instance.SaveSettings();
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
             e.Handled = true;
             return;
         }
@@ -1096,7 +1186,7 @@ public class SingleScreenSessionView : Grid
             settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume + 0.1f, 2), 0.0f, 2.0f);
             settings.AudioMuted = false;
             StormNesUiState.Instance.SaveSettings();
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
             e.Handled = true;
             return;
         }
@@ -1105,7 +1195,7 @@ public class SingleScreenSessionView : Grid
         {
             settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume - 0.1f, 2), 0.0f, 2.0f);
             StormNesUiState.Instance.SaveSettings();
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
             e.Handled = true;
             return;
         }
@@ -1152,7 +1242,15 @@ public class SingleScreenSessionView : Grid
         }
         if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
         {
-            PerformRewind();
+            var emu = StormNesUiState.Instance.Emulator;
+            if (emu.IsHardcoreMode || !StormNesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
+            {
+                StormNesUiState.Instance.NotifyStatus(NesLoc.T("CoreRewindHardcoreBlocked"));
+            }
+            else
+            {
+                emu.SetRewindHeld(true);
+            }
             e.Handled = true;
             return;
         }
@@ -1187,6 +1285,12 @@ public class SingleScreenSessionView : Grid
         {
             StormNesUiState.Instance.Emulator.SetFastForward(false, 1.0f);
             UpdateFastForwardLabel();
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
+        {
+            StormNesUiState.Instance.Emulator.SetRewindHeld(false);
             e.Handled = true;
             return;
         }
@@ -1328,6 +1432,7 @@ public class SingleScreenSessionView : Grid
         {
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
+            StormNesUiState.Instance.Emulator.SetRewindHeld(false);
             PushMasks();
         }
         StormNesUiState.Instance.SetPaused(open);
@@ -1365,7 +1470,7 @@ public class SingleScreenSessionView : Grid
         if (StormNesUiState.Instance.Emulator.IsHardcoreMode ||
             !StormNesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
         {
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.T("CoreLoadHardcoreBlocked"));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.T("CoreLoadHardcoreBlocked"));
             return;
         }
         _activeSlot = slot;
@@ -1380,18 +1485,80 @@ public class SingleScreenSessionView : Grid
         }
     }
 
+    private void ExecuteHotkeyAction(string action)
+    {
+        if (string.Equals(action, "OpenMenu", StringComparison.OrdinalIgnoreCase))
+        {
+            TogglePauseMenu();
+            return;
+        }
+        if (_pauseOverlay.IsVisible) return;
+
+        var settings = StormNesUiState.Instance.Settings;
+        var emu = StormNesUiState.Instance.Emulator;
+        switch (action)
+        {
+            case "FastForward":
+                ToggleFastForward();
+                break;
+            case "QuickSave":
+                PerformQuickSave(_activeSlot);
+                break;
+            case "QuickLoad":
+                PerformQuickLoad(_activeSlot);
+                break;
+            case "SlotPrev":
+                _activeSlot = (_activeSlot + NesEmulatorSession.SavestateSlotCount - 1) % NesEmulatorSession.SavestateSlotCount;
+                StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+                break;
+            case "SlotNext":
+                _activeSlot = (_activeSlot + 1) % NesEmulatorSession.SavestateSlotCount;
+                StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+                break;
+            case "Screenshot":
+                TakeScreenshot();
+                break;
+            case "Reset":
+                emu.Reset();
+                break;
+            case "Mute":
+                settings.AudioMuted = !settings.AudioMuted;
+                StormNesUiState.Instance.SaveSettings();
+                StormNesUiState.Instance.NotifyStatus(NesLoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
+                break;
+            case "VolumeUp":
+                settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume + 0.1f, 2), 0.0f, 2.0f);
+                settings.AudioMuted = false;
+                StormNesUiState.Instance.SaveSettings();
+                StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+                break;
+            case "VolumeDown":
+                settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume - 0.1f, 2), 0.0f, 2.0f);
+                StormNesUiState.Instance.SaveSettings();
+                StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+                break;
+            case "ToggleTouchControls":
+                settings.ShowTouchControls = !settings.ShowTouchControls;
+                RefreshOverlayBitmapOnly(0);
+                break;
+            case "LockScreenView":
+                settings.ScreenViewLocked = !settings.ScreenViewLocked;
+                break;
+        }
+    }
+
     private void PerformRewind()
     {
         if (StormNesUiState.Instance.Emulator.IsHardcoreMode ||
             !StormNesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
         {
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.T("CoreRewindHardcoreBlocked"));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.T("CoreRewindHardcoreBlocked"));
             return;
         }
         if (StormNesUiState.Instance.Emulator.RewindStep())
         {
             PushFrameToViewport();
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.T("HudRewindDone"));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.T("HudRewindDone"));
         }
     }
 
@@ -1406,11 +1573,11 @@ public class SingleScreenSessionView : Grid
             string file = Path.Combine(StormNesPaths.ScreenshotsDirectory, $"{key}_{DateTime.Now:yyyyMMdd_HHmmss}.png");
             BitmapHelper.SaveBgraPng(snap, w, h, file);
             AuroraTactileFeedbackService.Instance.PlayAchievementChime();
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.Format("HudScreenshotSavedFmt", Path.GetFileName(file)));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudScreenshotSavedFmt", Path.GetFileName(file)));
         }
         catch (Exception ex)
         {
-            StormNesUiState.Instance.NotifyStatus(GbcaLoc.Format("HudScreenshotErrFmt", ex.Message));
+            StormNesUiState.Instance.NotifyStatus(NesLoc.Format("HudScreenshotErrFmt", ex.Message));
         }
     }
 

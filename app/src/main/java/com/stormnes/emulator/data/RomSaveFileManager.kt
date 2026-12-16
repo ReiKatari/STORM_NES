@@ -71,8 +71,16 @@ object RomSaveFileManager {
     ): ImportResult = withContext(Dispatchers.IO) {
         runCatching {
             val bytes = context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                val buffer = input.readNBytes(MAX_SAVE_BYTES + 1)
-                buffer
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (total <= MAX_SAVE_BYTES) {
+                    val read = input.read(buf, 0, minOf(buf.size, MAX_SAVE_BYTES + 1 - total))
+                    if (read <= 0) break
+                    out.write(buf, 0, read)
+                    total += read
+                }
+                out.toByteArray()
             } ?: return@withContext ImportResult.FAILED
 
             if (bytes.isEmpty() || bytes.size > MAX_SAVE_BYTES) {
@@ -80,14 +88,7 @@ object RomSaveFileManager {
             }
 
             val dest = getSaveFile(context, rom)
-            dest.parentFile?.mkdirs()
-            val temp = File(dest.parentFile, "${dest.name}.tmp")
-            temp.writeBytes(bytes)
-            if (!temp.renameTo(dest)) {
-                temp.copyTo(dest, overwrite = true)
-                temp.delete()
-            }
-            ImportResult.SUCCESS
+            if (StormAtomicFile.writeBytesAtomic(dest, bytes)) ImportResult.SUCCESS else ImportResult.FAILED
         }.getOrElse {
             ImportResult.FAILED
         }

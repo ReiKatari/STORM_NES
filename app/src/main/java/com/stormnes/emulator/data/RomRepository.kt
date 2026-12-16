@@ -3,6 +3,7 @@ package com.stormnes.emulator.data
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -18,9 +19,12 @@ import ru.stormgames.nes.NativeCore
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipInputStream
 
 object RomRepository {
+    private const val ACTIVE_ROMS_MAX_BYTES = 64L * 1024L * 1024L
+    private val storageKeyCache = ConcurrentHashMap<String, String>()
     private val ROM_EXTENSIONS = setOf("nes", "fds", "unif", "unf", "dendy")
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
     private val AUTO_DISCOVERY_SUBDIRS = listOf(
@@ -85,31 +89,42 @@ object RomRepository {
     }
 
     fun hasAnyScanSource(context: Context): Boolean =
-        GbcaPrefs.getRomFolders().isNotEmpty() ||
+        NesPrefs.getRomFolders().isNotEmpty() ||
             hasLocalFallbackRoms(context) ||
             getAutoDiscoveredDirs().isNotEmpty()
 
     suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
-        val existingByUri = GbcaPrefs.getCachedRoms().associateBy { it.uriString }
+        val cachedRoms = NesPrefs.getCachedRoms()
+        val existingByUri = cachedRoms.associateBy { it.uriString }
         val result = mutableListOf<RomEntry>()
-        val folders = GbcaPrefs.getRomFolders()
+        val folders = NesPrefs.getRomFolders()
         val scannedLocalDirKeys = HashSet<String>()
+        val unreachableFolders = mutableListOf<String>()
 
         for (folderStr in folders) {
-            val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
-            if (treeUri.scheme == "file") {
-                val dir = treeUri.path?.let { File(it) } ?: continue
-                if (dir.isDirectory && dir.canRead()) {
+            val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull()
+            if (treeUri == null) {
+                unreachableFolders.add(folderStr)
+                continue
+            }
+            if (treeUri.scheme == "file" || treeUri.scheme == null) {
+                val dir = treeUri.path?.let { File(it) }
+                if (dir != null && dir.isDirectory && dir.canRead()) {
                     val canonical = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
                     if (scannedLocalDirKeys.add(canonical)) {
                         scanLocalDir(context, dir, existingByUri, result, depth = 0, forceRescan = forceRescan)
                     }
+                } else {
+                    unreachableFolders.add(folderStr)
                 }
                 continue
             }
-            val rootDoc = DocumentFile.fromTreeUri(context, treeUri) ?: continue
-            if (!rootDoc.exists() || !rootDoc.isDirectory) continue
-            scanDocumentDir(
+            val rootDoc = runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull()
+            if (rootDoc == null || !rootDoc.exists() || !rootDoc.isDirectory) {
+                unreachableFolders.add(folderStr)
+                continue
+            }
+            val ok = scanDocumentDir(
                 context = context,
                 dir = rootDoc,
                 existingByUri = existingByUri,
@@ -117,6 +132,9 @@ object RomRepository {
                 depth = 0,
                 forceRescan = forceRescan,
             )
+            if (!ok) {
+                unreachableFolders.add(folderStr)
+            }
         }
 
         val fallbackDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "roms")
@@ -134,6 +152,14 @@ object RomRepository {
             }
         }
 
+        if (unreachableFolders.isNotEmpty()) {
+            for (prev in cachedRoms) {
+                if (RomDeletionHelper.belongsToUnreachableFolder(prev.uriString, unreachableFolders)) {
+                    result.add(prev)
+                }
+            }
+        }
+
         val seenUris = HashSet<String>(result.size)
         val seenPhysicalKeys = HashSet<String>(result.size)
         val deduped = ArrayList<RomEntry>(result.size)
@@ -143,7 +169,7 @@ object RomRepository {
             if (physicalKey != null && !seenPhysicalKeys.add(physicalKey)) continue
             deduped.add(entry)
         }
-        GbcaPrefs.saveCachedRoms(deduped)
+        NesPrefs.saveCachedRoms(deduped)
         deduped
     }
 
@@ -218,9 +244,9 @@ object RomRepository {
         out: MutableList<RomEntry>,
         depth: Int,
         forceRescan: Boolean,
-    ) {
-        if (depth > 8) return
-        val children = dir.listFiles()
+    ): Boolean {
+        if (depth > 8) return true
+        val children = runCatching { dir.listFiles() }.getOrNull() ?: return false
         for (child in children) {
             val childName = child.name ?: continue
             if (child.isDirectory) {
@@ -257,6 +283,7 @@ object RomRepository {
                 out.add(inspected)
             }
         }
+        return true
     }
 
     fun inspectUri(
@@ -293,16 +320,124 @@ object RomRepository {
         return uri.lastPathSegment?.substringAfterLast('/') ?: "game.nes"
     }
 
-    suspend fun materializeRomToCache(context: Context, rom: RomEntry): File? = withContext(Dispatchers.IO) {
-        val uri = Uri.parse(rom.uriString)
+    fun openDirectRomFd(context: Context, rom: RomEntry): ParcelFileDescriptor? {
         val ext = rom.fileName.substringAfterLast('.', "").lowercase()
-        val pair = runCatching { extractRomBytes(context, uri, rom.fileName, ext) }.getOrNull() ?: return@withContext null
-        val (bytes, innerName) = pair
+        if (ext !in ROM_EXTENSIONS) return null
+        val uri = runCatching { Uri.parse(rom.uriString) }.getOrNull() ?: return null
+        return runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull()
+    }
+
+    suspend fun materializeRomToCache(context: Context, rom: RomEntry): File? = withContext(Dispatchers.IO) {
+        val uri = runCatching { Uri.parse(rom.uriString) }.getOrNull() ?: return@withContext null
+        val ext = rom.fileName.substringAfterLast('.', "").lowercase()
+        val key = getRomStorageKey(rom)
         val cacheDir = File(context.cacheDir, "active_roms").apply { mkdirs() }
-        val safeName = innerName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val outFile = File(cacheDir, safeName)
-        FileOutputStream(outFile).use { it.write(bytes) }
+        val keyPrefix = "${key}_"
+
+        val existing = cacheDir.listFiles()?.firstOrNull { f ->
+            f.isFile && f.name.startsWith(keyPrefix) && f.length() > 0L &&
+                (ext in ARCHIVE_EXTENSIONS || rom.romSize <= 0L || f.length() == rom.romSize)
+        }
+        if (existing != null) {
+            runCatching { existing.setLastModified(System.currentTimeMillis()) }
+            return@withContext existing
+        }
+
+        val tmpFile = File.createTempFile("rom_stage_", ".tmp", cacheDir)
+        var innerName: String? = null
+        val ok = runCatching {
+            when (ext) {
+                "zip" -> {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        ZipInputStream(stream).use { zis ->
+                            while (true) {
+                                val entry = zis.nextEntry ?: break
+                                if (entry.isDirectory) continue
+                                val eExt = entry.name.substringAfterLast('.', "").lowercase()
+                                if (eExt in ROM_EXTENSIONS) {
+                                    innerName = entry.name.substringAfterLast('/')
+                                    FileOutputStream(tmpFile).use { out -> zis.copyTo(out) }
+                                    break
+                                }
+                            }
+                        }
+                    }
+                    innerName != null && tmpFile.length() > 0L
+                }
+                "7z" -> {
+                    val tmpArchive = File.createTempFile("storm_nes_", ".7z", context.cacheDir)
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            FileOutputStream(tmpArchive).use { output -> input.copyTo(output) }
+                        } ?: return@runCatching false
+                        SevenZFile.builder().setFile(tmpArchive).get().use { sz ->
+                            val buf = ByteArray(32 * 1024)
+                            while (true) {
+                                val entry = sz.nextEntry ?: break
+                                if (entry.isDirectory) continue
+                                val eExt = entry.name.substringAfterLast('.', "").lowercase()
+                                if (eExt in ROM_EXTENSIONS) {
+                                    innerName = entry.name.substringAfterLast('/')
+                                    FileOutputStream(tmpFile).use { out ->
+                                        var remaining = entry.size
+                                        while (remaining > 0L) {
+                                            val toRead = minOf(buf.size.toLong(), remaining).toInt()
+                                            val rd = sz.read(buf, 0, toRead)
+                                            if (rd <= 0) break
+                                            out.write(buf, 0, rd)
+                                            remaining -= rd
+                                        }
+                                    }
+                                    break
+                                }
+                            }
+                        }
+                    } finally {
+                        tmpArchive.delete()
+                    }
+                    innerName != null && tmpFile.length() > 0L
+                }
+                else -> {
+                    innerName = rom.fileName
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(tmpFile).use { output -> input.copyTo(output) }
+                    } ?: return@runCatching false
+                    tmpFile.length() > 0L
+                }
+            }
+        }.getOrDefault(false)
+
+        if (!ok) {
+            runCatching { tmpFile.delete() }
+            return@withContext null
+        }
+
+        val safeName = (innerName ?: rom.fileName).replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val outFile = File(cacheDir, "${keyPrefix}$safeName")
+        if (outFile.exists()) runCatching { outFile.delete() }
+        if (!tmpFile.renameTo(outFile)) {
+            tmpFile.copyTo(outFile, overwrite = true)
+            tmpFile.delete()
+        }
+        runCatching { outFile.setLastModified(System.currentTimeMillis()) }
+        trimActiveRomsCache(cacheDir, ACTIVE_ROMS_MAX_BYTES, outFile)
         outFile
+    }
+
+    private fun trimActiveRomsCache(cacheDir: File, maxBytes: Long, keepFile: File) {
+        val files = cacheDir.listFiles()?.filter { it.isFile } ?: return
+        var total = files.sumOf { it.length() }
+        if (total <= maxBytes) return
+        val victims = files
+            .filter { it.absolutePath != keepFile.absolutePath }
+            .sortedBy { it.lastModified() }
+        for (f in victims) {
+            if (total <= maxBytes) break
+            val len = f.length()
+            if (f.delete()) {
+                total -= len
+            }
+        }
     }
 
     suspend fun materializeUriToCache(context: Context, uri: Uri, prefix: String): File? = withContext(Dispatchers.IO) {
@@ -368,9 +503,23 @@ object RomRepository {
     }
 
     fun getRomStorageKey(rom: RomEntry): String {
-        val seed = if (rom.md5.isNotBlank()) rom.md5 else rom.uriString
+        rom.cachedStorageKey?.takeIf { it.isNotBlank() }?.let { return it }
+        val seed = when {
+            (rom.isCloudSgw || rom.uriString.startsWith("sgw://")) && rom.sgwGameId > 0 ->
+                "sgw_${rom.platform}_${rom.sgwGameId}"
+            rom.md5.isNotBlank() -> rom.md5
+            else -> rom.uriString
+        }
+        val cached = storageKeyCache[seed]
+        if (cached != null) {
+            rom.cachedStorageKey = cached
+            return cached
+        }
         val md = MessageDigest.getInstance("SHA-1").digest(seed.toByteArray())
-        return md.take(12).joinToString("") { "%02x".format(it) }
+        val computed = md.take(12).joinToString("") { "%02x".format(it) }
+        storageKeyCache[seed] = computed
+        rom.cachedStorageKey = computed
+        return computed
     }
 
     fun getSaveDir(context: Context): File =
@@ -389,11 +538,11 @@ object RomRepository {
         File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.png")
 
     fun updateRomInCache(uriString: String, transform: (RomEntry) -> RomEntry): List<RomEntry> {
-        val current = GbcaPrefs.getCachedRoms()
+        val current = NesPrefs.getCachedRoms()
         val updated = current.map { entry ->
             if (entry.uriString == uriString) transform(entry) else entry
         }
-        GbcaPrefs.saveCachedRoms(updated)
+        NesPrefs.saveCachedRoms(updated)
         return updated
     }
 

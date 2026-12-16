@@ -62,8 +62,10 @@ class UpdateNotificationHelper(private val context: Context) {
             .setProgress(100, pct, indeterminate)
             .build()
 
-        runCatching {
+        try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+        } catch (_: SecurityException) {
+        } catch (_: Throwable) {
         }
     }
 
@@ -87,8 +89,10 @@ class UpdateNotificationHelper(private val context: Context) {
             .setContentIntent(pendingIntent)
             .build()
 
-        runCatching {
+        try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+        } catch (_: SecurityException) {
+        } catch (_: Throwable) {
         }
     }
 
@@ -108,8 +112,10 @@ class UpdateNotificationHelper(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        runCatching {
+        try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
+        } catch (_: SecurityException) {
+        } catch (_: Throwable) {
         }
     }
 

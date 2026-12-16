@@ -1,12 +1,19 @@
 package com.stormnes.emulator.ui.settings
 
-import android.view.KeyEvent
+import android.content.Context
+import android.hardware.input.InputManager
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,59 +30,44 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Cached
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Eject
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Gamepad
-import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MonetizationOn
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormnes.emulator.R
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.ConsoleSystem
-import com.stormnes.emulator.model.GamepadAxisBinding
 import com.stormnes.emulator.model.PhysicalAction
 import com.stormnes.emulator.ui.common.StormDsSeekBarPreferenceCard
+import com.stormnes.emulator.ui.emulator.applyP1P2PortSwap
+import com.stormnes.emulator.ui.emulator.detectPhysicalGamepadDevices
 import com.stormnes.emulator.ui.emulator.overlay.ButtonThemeManager
-import com.stormnes.emulator.ui.emulator.overlay.GbcaButtonStyle
+import com.stormnes.emulator.ui.emulator.overlay.NesButtonStyle
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
+import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
 
-private val CONSOLE_ACTIONS = listOf(
+internal val CONSOLE_ACTIONS = listOf(
     PhysicalAction.UP,
     PhysicalAction.DOWN,
     PhysicalAction.LEFT,
@@ -86,12 +78,12 @@ private val CONSOLE_ACTIONS = listOf(
     PhysicalAction.SELECT,
 )
 
-private val TURBO_ACTIONS = listOf(
+internal val TURBO_ACTIONS = listOf(
     PhysicalAction.TURBO_A,
     PhysicalAction.TURBO_B,
 )
 
-private val NES_EXTRA_ACTIONS = listOf(
+internal val NES_EXTRA_ACTIONS = listOf(
     PhysicalAction.DISK_FLIP,
     PhysicalAction.DISK_EJECT,
     PhysicalAction.MIC,
@@ -99,7 +91,7 @@ private val NES_EXTRA_ACTIONS = listOf(
     PhysicalAction.POWER,
 )
 
-private val HOTKEY_ACTIONS = listOf(
+internal val HOTKEY_ACTIONS = listOf(
     PhysicalAction.OPEN_MENU,
     PhysicalAction.FAST_FORWARD,
     PhysicalAction.HOLD_FAST_FORWARD,
@@ -121,24 +113,277 @@ private val HOTKEY_ACTIONS = listOf(
 @Composable
 fun PhysicalInputSetupContent(
     awaitingAction: PhysicalAction?,
+    selectedPlayer: Int = 0,
+    onSelectPlayer: (Int) -> Unit = {},
     onStartBind: (PhysicalAction) -> Unit,
     onCancelBind: () -> Unit,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
     var refreshTick by remember { mutableIntStateOf(0) }
-    val activeStyle = remember(GbcaPrefs.overlayStateFor(ConsoleSystem.NES).value.buttonStyle) {
-        ButtonThemeManager.resolve(GbcaPrefs.overlayStateFor(ConsoleSystem.NES).value.buttonStyle)
+    var deviceTick by remember { mutableIntStateOf(0) }
+    var activePlayer by remember { mutableIntStateOf(selectedPlayer.coerceIn(0, 3)) }
+    LaunchedEffect(selectedPlayer) {
+        activePlayer = selectedPlayer.coerceIn(0, 3)
+    }
+    DisposableEffect(context) {
+        val im = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
+        val listener = object : InputManager.InputDeviceListener {
+            override fun onInputDeviceAdded(deviceId: Int) { deviceTick++ }
+            override fun onInputDeviceRemoved(deviceId: Int) { deviceTick++ }
+            override fun onInputDeviceChanged(deviceId: Int) { deviceTick++ }
+        }
+        im?.registerInputDeviceListener(listener, Handler(Looper.getMainLooper()))
+        onDispose { im?.unregisterInputDeviceListener(listener) }
+    }
+    val swapP1P2 = NesPrefs.coreConfigState.value.swapPlayer1And2Ports
+    val connectedDevices = remember(deviceTick, swapP1P2) {
+        val im = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
+        detectPhysicalGamepadDevices(im).map { (dev, rawSlot) ->
+            Triple(dev.id, dev.name.orEmpty().ifBlank { "Gamepad" }, applyP1P2PortSwap(rawSlot, swapP1P2))
+        }.sortedBy { it.third }
+    }
+    val activeStyle = remember(NesPrefs.overlayStateFor(ConsoleSystem.NES).value.buttonStyle) {
+        ButtonThemeManager.resolve(NesPrefs.overlayStateFor(ConsoleSystem.NES).value.buttonStyle)
     }
 
-    val mappedCount = remember(refreshTick, awaitingAction) {
-        PhysicalAction.entries.count { GbcaPrefs.getKeyCodeForAction(it) != 0 }
+    val playerActions = if (activePlayer == 0) PhysicalAction.entries else CONSOLE_ACTIONS + TURBO_ACTIONS
+    val mappedCount = remember(refreshTick, awaitingAction, activePlayer) {
+        playerActions.count { NesPrefs.getPlayerKeyCodeForAction(activePlayer, it) != 0 }
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Pulsing listening banner when binding a key
+        // Stylized Player 1 (Cyan) & Player 2 (Emerald) Controller Cards
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(0 to Color(0xFF00E5FF), 1 to Color(0xFF10B981)).forEach { (slot, portAccent) ->
+                val isSelected = activePlayer == slot
+                val slotSrc = remember(slot) { MutableInteractionSource() }
+                val assignedDevice = connectedDevices.firstOrNull { it.third == slot }
+                val deviceText = assignedDevice?.second ?: stringResource(R.string.input_controller_not_connected)
+                val slotTitle = stringResource(R.string.player_n_fmt, slot + 1)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (isSelected) portAccent.copy(alpha = if (colors.isDark) 0.16f else 0.14f)
+                            else colors.surface2,
+                        )
+                        .border(
+                            width = if (isSelected) 1.8.dp else 1.dp,
+                            color = if (isSelected) portAccent else portAccent.copy(alpha = 0.38f),
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .stormTvFocusRing(slotSrc, shape = RoundedCornerShape(14.dp))
+                        .clickable(interactionSource = slotSrc, indication = LocalIndication.current) {
+                            if (activePlayer != slot) {
+                                activePlayer = slot
+                                onSelectPlayer(slot)
+                                refreshTick++
+                            }
+                        }
+                        .padding(11.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(
+                                imageVector = Icons.Filled.SportsEsports,
+                                contentDescription = null,
+                                tint = portAccent,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = slotTitle,
+                                color = if (isSelected) portAccent else colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (assignedDevice != null) portAccent else colors.surface3)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = "${slot + 1}P",
+                                color = if (assignedDevice != null) Color(0xFF050810) else colors.text2,
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+                    }
+                    Text(
+                        text = deviceText,
+                        color = if (assignedDevice != null) portAccent else colors.text3,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 11.sp,
+                        fontWeight = if (assignedDevice != null) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        // 3P / 4P Four Score compact tabs + One-tap Swap Player 1 <-> Player 2
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (slot in 2..3) {
+                val isSelected = activePlayer == slot
+                val slotSrc = remember(slot) { MutableInteractionSource() }
+                val portAccent = if (slot == 2) Color(0xFFF59E0B) else Color(0xFFA855F7)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isSelected) portAccent.copy(alpha = 0.20f) else colors.surface2)
+                        .border(1.2.dp, if (isSelected) portAccent else colors.line, RoundedCornerShape(10.dp))
+                        .stormTvFocusRing(slotSrc, shape = RoundedCornerShape(10.dp))
+                        .clickable(interactionSource = slotSrc, indication = LocalIndication.current) {
+                            if (activePlayer != slot) {
+                                activePlayer = slot
+                                onSelectPlayer(slot)
+                                refreshTick++
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "${slot + 1}P",
+                        color = if (isSelected) portAccent else colors.text2,
+                        fontFamily = WatermelonMono,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            val swapSrc = remember { MutableInteractionSource() }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (swapP1P2) Color(0xFF10B981).copy(alpha = 0.18f) else colors.surface2)
+                    .border(1.2.dp, if (swapP1P2) Color(0xFF10B981) else colors.line, RoundedCornerShape(10.dp))
+                    .stormTvFocusRing(swapSrc, shape = RoundedCornerShape(10.dp))
+                    .clickable(interactionSource = swapSrc, indication = LocalIndication.current) {
+                        NesPrefs.updateCoreConfig { it.copy(swapPlayer1And2Ports = !it.swapPlayer1And2Ports) }
+                        refreshTick++
+                    }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.SwapHoriz,
+                    contentDescription = null,
+                    tint = if (swapP1P2) Color(0xFF10B981) else Color(0xFF00E5FF),
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.input_swap_p1_p2),
+                    color = if (swapP1P2) Color(0xFF10B981) else colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        // Live Connected Physical Controllers List
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.input_connected_controllers_title),
+                color = colors.text2,
+                fontFamily = WatermelonMono,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (connectedDevices.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.input_no_controllers_connected),
+                    color = colors.text3,
+                    fontSize = 11.5.sp,
+                )
+            } else {
+                connectedDevices.forEach { (_, name, assignedSlot) ->
+                    val badgeColor = when (assignedSlot) {
+                        0 -> Color(0xFF00E5FF)
+                        1 -> Color(0xFF10B981)
+                        2 -> Color(0xFFF59E0B)
+                        else -> Color(0xFFA855F7)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Filled.SportsEsports, contentDescription = null, tint = badgeColor, modifier = Modifier.size(15.dp))
+                            Text(
+                                text = name,
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(badgeColor.copy(alpha = 0.22f))
+                                .border(1.dp, badgeColor.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.player_n_fmt, assignedSlot + 1),
+                                color = badgeColor,
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         if (awaitingAction != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -171,12 +416,14 @@ fun PhysicalInputSetupContent(
                     )
                 }
                 Spacer(Modifier.width(8.dp))
+                val cancelSrc = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(colors.surface2)
                         .border(1.dp, colors.line, RoundedCornerShape(8.dp))
-                        .clickable(onClick = onCancelBind)
+                        .stormTvFocusRing(cancelSrc, shape = RoundedCornerShape(8.dp))
+                        .clickable(interactionSource = cancelSrc, indication = LocalIndication.current, onClick = onCancelBind)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 ) {
                     Text(stringResource(R.string.cancel), color = colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
@@ -184,29 +431,50 @@ fun PhysicalInputSetupContent(
             }
         }
 
-        // STORM DS-Style 3D Summary Card (A, B, L, R Mini 3D Caps + Mapped Count + Auto-Map / Clear All)
         InputSummaryCard3D(
             mappedCount = mappedCount,
-            totalCount = PhysicalAction.entries.size,
+            totalCount = playerActions.size,
             style = activeStyle,
             onAutoMap = {
-                GbcaPrefs.resetKeyMappings()
+                NesPrefs.resetPlayerKeyMappings(activePlayer)
                 refreshTick++
             },
             onClearAll = {
-                GbcaPrefs.clearAllKeyMappings()
+                NesPrefs.clearAllPlayerKeyMappings(activePlayer)
                 refreshTick++
             },
         )
 
-        // Section 1: Console Buttons (D-Pad, A, B, L, R, Start, Select)
+        run {
+            val coreCfg = NesPrefs.coreConfigState.value
+            val dz = if (activePlayer == 0) coreCfg.player1DeadzonePercent else coreCfg.player2DeadzonePercent
+            StormDsSeekBarPreferenceCard(
+                title = "${stringResource(R.string.input_stick_deadzone)} (${activePlayer + 1}P)",
+                valueText = "$dz%",
+                value = dz.toFloat(),
+                valueRange = 10f..70f,
+                steps = 11,
+                formatValue = { "${kotlin.math.round(it).toInt().coerceIn(10, 70)}%" },
+                horizontalPadding = 0.dp,
+                onValueChangeFinished = { v ->
+                    val pct = kotlin.math.round(v).toInt().coerceIn(10, 70)
+                    NesPrefs.updateCoreConfig {
+                        if (activePlayer == 0) it.copy(player1DeadzonePercent = pct)
+                        else it.copy(player2DeadzonePercent = pct)
+                    }
+                },
+            )
+        }
+
         InputSectionHeader(
-            title = stringResource(R.string.input_group_console),
+            title = "${stringResource(R.string.input_group_console)} (${activePlayer + 1}P)",
             icon = Icons.Filled.SportsEsports,
             accent = activeStyle.glow,
         )
         CONSOLE_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer) {
+                NesPrefs.getPlayerKeyCodeForAction(activePlayer, action)
+            }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -214,7 +482,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    NesPrefs.clearPlayerKeyCodeForAction(activePlayer, action)
                     refreshTick++
                 },
             )
@@ -222,28 +490,31 @@ fun PhysicalInputSetupContent(
 
         Spacer(Modifier.height(4.dp))
 
-        // Section 2: Turbo Buttons & Configurable Rate
         InputSectionHeader(
             title = stringResource(R.string.ctrl_turbo_section),
             icon = Icons.Filled.Bolt,
             accent = Color(0xFFF59E0B),
         )
-        val coreCfg = GbcaPrefs.coreConfigState.value
-        StormDsSeekBarPreferenceCard(
-            title = stringResource(R.string.ctrl_turbo_rate),
-            valueText = "${coreCfg.turboRateHz} Hz",
-            value = coreCfg.turboRateHz.toFloat(),
-            valueRange = 5f..30f,
-            steps = 24,
-            formatValue = { "${kotlin.math.round(it).toInt().coerceIn(5, 30)} Hz" },
-            horizontalPadding = 0.dp,
-            onValueChangeFinished = { v ->
-                val hz = kotlin.math.round(v).toInt().coerceIn(5, 30)
-                GbcaPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
-            },
-        )
+        if (activePlayer == 0) {
+            val coreCfg = NesPrefs.coreConfigState.value
+            StormDsSeekBarPreferenceCard(
+                title = stringResource(R.string.ctrl_turbo_rate),
+                valueText = "${coreCfg.turboRateHz} Hz",
+                value = coreCfg.turboRateHz.toFloat(),
+                valueRange = 5f..30f,
+                steps = 24,
+                formatValue = { "${kotlin.math.round(it).toInt().coerceIn(5, 30)} Hz" },
+                horizontalPadding = 0.dp,
+                onValueChangeFinished = { v ->
+                    val hz = kotlin.math.round(v).toInt().coerceIn(5, 30)
+                    NesPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
+                },
+            )
+        }
         TURBO_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer) {
+                NesPrefs.getPlayerKeyCodeForAction(activePlayer, action)
+            }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -251,65 +522,69 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    NesPrefs.clearPlayerKeyCodeForAction(activePlayer, action)
                     refreshTick++
                 },
             )
         }
 
-        Spacer(Modifier.height(4.dp))
+        if (activePlayer == 0) {
+            Spacer(Modifier.height(4.dp))
 
-        // Platform Extras (FDS Disk Flip/Eject, Famicom Mic, Coin, Power)
-        InputSectionHeader(
-            title = stringResource(R.string.input_group_nes_extras),
-            icon = Icons.Filled.SportsEsports,
-            accent = activeStyle.glow,
-        )
-        NES_EXTRA_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
-            InputRow3D(
-                action = action,
-                keyCode = keyCode,
-                style = activeStyle,
-                isBeingConfigured = awaitingAction == action,
-                onClick = { onStartBind(action) },
-                onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
-                    refreshTick++
-                },
+            InputSectionHeader(
+                title = stringResource(R.string.input_group_nes_extras),
+                icon = Icons.Filled.SportsEsports,
+                accent = activeStyle.glow,
             )
-        }
+            NES_EXTRA_ACTIONS.forEach { action ->
+                val keyCode = remember(refreshTick, awaitingAction, activePlayer) {
+                    NesPrefs.getPlayerKeyCodeForAction(activePlayer, action)
+                }
+                InputRow3D(
+                    action = action,
+                    keyCode = keyCode,
+                    style = activeStyle,
+                    isBeingConfigured = awaitingAction == action,
+                    onClick = { onStartBind(action) },
+                    onClearClick = {
+                        NesPrefs.clearPlayerKeyCodeForAction(activePlayer, action)
+                        refreshTick++
+                    },
+                )
+            }
 
-        Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(4.dp))
 
-        // Section 2: Hotkeys & Sensors
-        InputSectionHeader(
-            title = stringResource(R.string.input_group_hotkeys),
-            icon = Icons.Filled.Bolt,
-            accent = colors.green,
-        )
-        HOTKEY_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
-            InputRow3D(
-                action = action,
-                keyCode = keyCode,
-                style = activeStyle,
-                isBeingConfigured = awaitingAction == action,
-                onClick = { onStartBind(action) },
-                onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
-                    refreshTick++
-                },
+            InputSectionHeader(
+                title = stringResource(R.string.input_group_hotkeys),
+                icon = Icons.Filled.Bolt,
+                accent = colors.green,
             )
+            HOTKEY_ACTIONS.forEach { action ->
+                val keyCode = remember(refreshTick, awaitingAction, activePlayer) {
+                    NesPrefs.getPlayerKeyCodeForAction(activePlayer, action)
+                }
+                InputRow3D(
+                    action = action,
+                    keyCode = keyCode,
+                    style = activeStyle,
+                    isBeingConfigured = awaitingAction == action,
+                    onClick = { onStartBind(action) },
+                    onClearClick = {
+                        NesPrefs.clearPlayerKeyCodeForAction(activePlayer, action)
+                        refreshTick++
+                    },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun InputSummaryCard3D(
+internal fun InputSummaryCard3D(
     mappedCount: Int,
     totalCount: Int,
-    style: GbcaButtonStyle,
+    style: NesButtonStyle,
     onAutoMap: () -> Unit,
     onClearAll: () -> Unit,
 ) {
@@ -406,6 +681,7 @@ private fun Elevated3DActionButton(
 ) {
     val colors = watermelon
     val shape = RoundedCornerShape(11.dp)
+    val btnSrc = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .clip(shape)
@@ -418,7 +694,8 @@ private fun Elevated3DActionButton(
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.18f), colors.surface2)))
                 .border(1.1.dp, accent.copy(alpha = 0.55f), shape)
-                .clickable(onClick = onClick)
+                .stormTvFocusRing(btnSrc, shape = shape)
+                .clickable(interactionSource = btnSrc, indication = LocalIndication.current, onClick = onClick)
                 .padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -436,413 +713,4 @@ private fun Elevated3DActionButton(
             )
         }
     }
-}
-
-@Composable
-private fun Mini3DCap(
-    letter: String,
-    capColors: Pair<Color, Color>,
-    borderGlow: Color,
-) {
-    val labelColor = if (capColors.first.luminance() > 0.62f) Color(0xFF0F172A) else Color(0xFFF8FAFC)
-    Box(
-        modifier = Modifier
-            .size(25.dp)
-            .clip(CircleShape)
-            .background(capColors.second.copy(alpha = 0.78f))
-            .padding(bottom = 1.5.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(capColors.first, capColors.second)))
-                .border(1.2.dp, borderGlow.copy(alpha = 0.85f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth(0.75f)
-                    .fillMaxHeight(0.42f)
-                    .padding(top = 1.5.dp)
-                    .clip(CircleShape)
-                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.42f), Color.Transparent))),
-            )
-            Text(
-                text = letter,
-                color = labelColor,
-                fontFamily = SpaceGrotesk,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-            )
-        }
-    }
-}
-
-@Composable
-private fun InputSectionHeader(
-    title: String,
-    icon: ImageVector,
-    accent: Color,
-) {
-    val colors = watermelon
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(accent.copy(alpha = 0.18f))
-                .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(7.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
-        }
-        Text(
-            text = title,
-            color = colors.text,
-            fontFamily = SpaceGrotesk,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.45f), Color.Transparent))),
-        )
-    }
-}
-
-private data class CapSpec(
-    val colors: Pair<Color, Color>,
-    val shape: Shape,
-    val textLabel: String?,
-    val icon: ImageVector?,
-    val isFace: Boolean = false,
-)
-
-@Composable
-private fun ConsoleButtonCap3D(
-    action: PhysicalAction,
-    style: GbcaButtonStyle,
-    size: Dp,
-    isHighlighted: Boolean = false,
-) {
-    val colors = watermelon
-    val neutralTop = if (colors.isDark) Color(0xFF334155) else Color(0xFFE2E8F0)
-    val neutralBot = if (colors.isDark) Color(0xFF1E293B) else Color(0xFFCBD5E1)
-    val shoulderTop = style.shoulderTop
-    val shoulderBot = style.shoulderBottom
-
-    val spec = when (action) {
-        PhysicalAction.A -> CapSpec(style.btnATop to style.btnABottom, CircleShape, "A", null, isFace = true)
-        PhysicalAction.B -> CapSpec(style.btnBTop to style.btnBBottom, CircleShape, "B", null, isFace = true)
-        PhysicalAction.TURBO_A -> CapSpec(style.btnATop to style.btnABottom, CircleShape, "TA", null, isFace = true)
-        PhysicalAction.TURBO_B -> CapSpec(style.btnBTop to style.btnBBottom, CircleShape, "TB", null, isFace = true)
-        PhysicalAction.UP -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowUp)
-        PhysicalAction.DOWN -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowDown)
-        PhysicalAction.LEFT -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowLeft)
-        PhysicalAction.RIGHT -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowRight)
-        PhysicalAction.START -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), "ST", null)
-        PhysicalAction.SELECT -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), "SE", null)
-        PhysicalAction.DISK_FLIP -> CapSpec(shoulderTop to shoulderBot, RoundedCornerShape(10.dp), null, Icons.Filled.Cached)
-        PhysicalAction.DISK_EJECT -> CapSpec(shoulderTop to shoulderBot, RoundedCornerShape(10.dp), null, Icons.Filled.Eject)
-        PhysicalAction.MIC -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.Mic)
-        PhysicalAction.COIN -> CapSpec(shoulderTop to shoulderBot, RoundedCornerShape(10.dp), null, Icons.Filled.MonetizationOn)
-        PhysicalAction.POWER -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.PowerSettingsNew)
-        PhysicalAction.FAST_FORWARD, PhysicalAction.HOLD_FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastForward)
-        PhysicalAction.OPEN_MENU, PhysicalAction.PAUSE_TOGGLE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Gamepad)
-        PhysicalAction.SCREEN_VIEW_LOCK, PhysicalAction.LOCK_ROTATION, PhysicalAction.TOGGLE_SOFT_INPUT -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Gamepad)
-        PhysicalAction.SLOW_MOTION, PhysicalAction.FRAME_ADVANCE, PhysicalAction.SAVE_SLOT_PREV, PhysicalAction.SAVE_SLOT_NEXT, PhysicalAction.TAKE_SCREENSHOT, PhysicalAction.CYCLE_LAYOUT, PhysicalAction.RESET_ROM -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Gamepad)
-        PhysicalAction.REWIND -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastRewind)
-        PhysicalAction.QUICK_SAVE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Save)
-        PhysicalAction.QUICK_LOAD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FolderOpen)
-    }
-
-    val isConsole = action in CONSOLE_ACTIONS || action in NES_EXTRA_ACTIONS
-    val rimColor = when {
-        isHighlighted -> colors.green
-        spec.isFace -> style.glow.copy(alpha = 0.88f)
-        isConsole -> style.glow.copy(alpha = 0.50f)
-        else -> colors.green.copy(alpha = 0.45f)
-    }
-    val fgColor = when {
-        spec.isFace || isConsole -> if (spec.colors.first.luminance() > 0.62f) Color(0xFF0F172A) else Color(0xFFF8FAFC)
-        else -> colors.green
-    }
-
-    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
-        if (spec.isFace || isHighlighted) {
-            val glowColor = if (isHighlighted) colors.green else style.glow
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.radialGradient(listOf(glowColor.copy(alpha = 0.34f), Color.Transparent)), spec.shape),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(2.dp)
-                .clip(spec.shape)
-                .background(spec.colors.second.copy(alpha = 0.85f))
-                .padding(bottom = 2.5.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(spec.shape)
-                    .background(Brush.verticalGradient(listOf(spec.colors.first, spec.colors.second)))
-                    .border(if (isHighlighted) 1.8.dp else 1.2.dp, rimColor, spec.shape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth(0.78f)
-                        .fillMaxHeight(0.45f)
-                        .padding(top = 2.dp)
-                        .clip(spec.shape)
-                        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.36f), Color.Transparent))),
-                )
-                if (spec.textLabel != null) {
-                    Text(
-                        text = spec.textLabel,
-                        color = fgColor,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = if (spec.textLabel.length > 1) 11.5.sp else 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                } else if (spec.icon != null) {
-                    Icon(spec.icon, contentDescription = null, tint = fgColor, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun InputRow3D(
-    action: PhysicalAction,
-    keyCode: Int,
-    style: GbcaButtonStyle,
-    isBeingConfigured: Boolean,
-    onClick: () -> Unit,
-    onClearClick: () -> Unit,
-) {
-    val colors = watermelon
-    val shape = RoundedCornerShape(14.dp)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Color.Black.copy(alpha = if (colors.isDark) 0.38f else 0.10f))
-            .padding(bottom = 2.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(
-                    Brush.verticalGradient(
-                        if (isBeingConfigured) listOf(colors.surface3, colors.surface2) else listOf(colors.surface2, colors.surface)
-                    )
-                )
-                .border(
-                    width = if (isBeingConfigured) 2.dp else 1.dp,
-                    color = if (isBeingConfigured) colors.green else colors.line,
-                    shape = shape,
-                )
-                .clickable(onClick = onClick)
-                .padding(start = 12.dp, top = 10.dp, end = 10.dp, bottom = 10.dp),
-        ) {
-            ConsoleButtonCap3D(
-                action = action,
-                style = style,
-                size = 42.dp,
-                isHighlighted = isBeingConfigured,
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text(
-                    text = actionLabel(action),
-                    color = colors.text,
-                    fontFamily = SpaceGrotesk,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                if (isBeingConfigured) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green, RoundedCornerShape(7.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.input_press_any),
-                            color = colors.green,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
-                    }
-                } else if (keyCode == 0) {
-                    UnmappedDashedChip(stringResource(R.string.input_not_set))
-                } else {
-                    PhysicalKeycapChip3D(keyCode = keyCode)
-                }
-            }
-
-            if (keyCode != 0 && !isBeingConfigured) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(colors.surface3.copy(alpha = 0.72f))
-                        .border(1.dp, colors.line, CircleShape)
-                        .clickable(onClick = onClearClick),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Clear,
-                        contentDescription = null,
-                        tint = colors.text,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun UnmappedDashedChip(text: String) {
-    val colors = watermelon
-    val dashColor = colors.text2.copy(alpha = 0.55f)
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(7.dp))
-            .background(colors.surface.copy(alpha = 0.45f))
-            .drawBehind {
-                drawRoundRect(
-                    color = dashColor,
-                    cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx()),
-                    style = Stroke(
-                        width = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f),
-                    ),
-                )
-            }
-            .padding(horizontal = 9.dp, vertical = 3.5.dp),
-    ) {
-        Text(text = text, color = colors.text2, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-    }
-}
-
-@Composable
-private fun PhysicalKeycapChip3D(keyCode: Int) {
-    val colors = watermelon
-    val chipShape = RoundedCornerShape(7.dp)
-    val (icon, label) = remember(keyCode) { formatKeyCodeChip(keyCode) }
-
-    Box(
-        modifier = Modifier
-            .clip(chipShape)
-            .background(Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.16f))
-            .padding(bottom = 2.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .clip(chipShape)
-                .background(Brush.verticalGradient(listOf(colors.surface3, colors.surface2)))
-                .border(1.dp, colors.green.copy(alpha = 0.42f), chipShape)
-                .padding(horizontal = 8.dp, vertical = 3.5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Icon(icon, contentDescription = null, tint = colors.green, modifier = Modifier.size(13.dp))
-            Text(
-                text = label,
-                color = colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-private fun formatKeyCodeChip(keyCode: Int): Pair<ImageVector, String> {
-    if (GamepadAxisBinding.isAxis(keyCode)) {
-        return Icons.Filled.SportsEsports to GamepadAxisBinding.formatAxisChip(keyCode)
-    }
-    if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) return Icons.Filled.Gamepad to "L3"
-    if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) return Icons.Filled.Gamepad to "R3"
-    val raw = KeyEvent.keyCodeToString(keyCode)
-    val isGamepad = raw.contains("BUTTON_") || raw.contains("DPAD_")
-    val clean = raw
-        .replace("KEYCODE_", "")
-        .replace("BUTTON_", "")
-        .replace("_", " ")
-        .trim()
-        .ifBlank { "#$keyCode" }
-    val icon = if (isGamepad) Icons.Filled.Gamepad else Icons.Filled.Keyboard
-    return icon to clean
-}
-
-@Composable
-private fun actionLabel(action: PhysicalAction): String = when (action) {
-    PhysicalAction.UP -> stringResource(R.string.key_up)
-    PhysicalAction.DOWN -> stringResource(R.string.key_down)
-    PhysicalAction.LEFT -> stringResource(R.string.key_left)
-    PhysicalAction.RIGHT -> stringResource(R.string.key_right)
-    PhysicalAction.A -> stringResource(R.string.key_a)
-    PhysicalAction.B -> stringResource(R.string.key_b)
-    PhysicalAction.TURBO_A -> stringResource(R.string.action_turbo_a)
-    PhysicalAction.TURBO_B -> stringResource(R.string.action_turbo_b)
-    PhysicalAction.START -> stringResource(R.string.key_start)
-    PhysicalAction.SELECT -> stringResource(R.string.key_select)
-    PhysicalAction.DISK_FLIP -> stringResource(R.string.action_fds_flip)
-    PhysicalAction.DISK_EJECT -> stringResource(R.string.action_fds_eject)
-    PhysicalAction.MIC -> stringResource(R.string.action_mic)
-    PhysicalAction.COIN -> stringResource(R.string.action_coin)
-    PhysicalAction.POWER -> stringResource(R.string.key_power)
-    PhysicalAction.FAST_FORWARD -> stringResource(R.string.key_ff)
-    PhysicalAction.REWIND -> stringResource(R.string.key_rewind)
-    PhysicalAction.QUICK_SAVE -> stringResource(R.string.key_qsave)
-    PhysicalAction.QUICK_LOAD -> stringResource(R.string.key_qload)
-    PhysicalAction.HOLD_FAST_FORWARD -> stringResource(R.string.hotkey_hold_fast_forward)
-    PhysicalAction.OPEN_MENU, PhysicalAction.PAUSE_TOGGLE -> stringResource(R.string.hotkey_open_menu)
-    PhysicalAction.TOGGLE_SOFT_INPUT -> stringResource(R.string.hotkey_toggle_touch)
-    PhysicalAction.SCREEN_VIEW_LOCK -> stringResource(R.string.input_lock_screen_view)
-    PhysicalAction.LOCK_ROTATION -> stringResource(R.string.hotkey_lock_rotation)
-    PhysicalAction.CYCLE_LAYOUT -> stringResource(R.string.hotkey_cycle_layout)
-    PhysicalAction.SLOW_MOTION -> stringResource(R.string.hotkey_slow_motion)
-    PhysicalAction.FRAME_ADVANCE -> stringResource(R.string.hotkey_frame_advance)
-    PhysicalAction.SAVE_SLOT_PREV -> stringResource(R.string.hotkey_slot_prev)
-    PhysicalAction.SAVE_SLOT_NEXT -> stringResource(R.string.hotkey_slot_next)
-    PhysicalAction.TAKE_SCREENSHOT -> stringResource(R.string.hotkey_screenshot)
-    PhysicalAction.RESET_ROM -> stringResource(R.string.hotkey_reset_rom)
 }

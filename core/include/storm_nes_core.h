@@ -20,26 +20,40 @@ extern "C" {
   #define STORM_NES_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_NES_VERSION_STRING "1.3.0"
+#define STORM_NES_VERSION_STRING "1.4.5"
 #define STORM_CORE_BRAND_NAME     "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME "STORM COMPILER"
 
 /* Key bitmask */
 enum {
-    STORM_KEY_A          = 1u << 0,
-    STORM_KEY_B          = 1u << 1,
-    STORM_KEY_SELECT     = 1u << 2,
-    STORM_KEY_START      = 1u << 3,
-    STORM_KEY_RIGHT      = 1u << 4,
-    STORM_KEY_LEFT       = 1u << 5,
-    STORM_KEY_UP         = 1u << 6,
-    STORM_KEY_DOWN       = 1u << 7,
-    STORM_KEY_DISK_FLIP  = 1u << 8,   /* FDS Side A/B flip */
-    STORM_KEY_DISK_EJECT = 1u << 9,   /* FDS Insert/Eject disk */
-    STORM_KEY_MIC        = 1u << 10,  /* Famicom Controller 2 Mic */
-    STORM_KEY_COIN       = 1u << 11,  /* Vs. System / PlayChoice-10 Insert Coin 1 */
-    STORM_KEY_COIN2      = 1u << 12,  /* Vs. System Insert Coin 2 */
-    STORM_KEY_POWER      = 1u << 13,  /* Power / Reset */
+    STORM_KEY_A           = 1u << 0,
+    STORM_KEY_B           = 1u << 1,
+    STORM_KEY_SELECT      = 1u << 2,
+    STORM_KEY_START       = 1u << 3,
+    STORM_KEY_RIGHT       = 1u << 4,
+    STORM_KEY_LEFT        = 1u << 5,
+    STORM_KEY_UP          = 1u << 6,
+    STORM_KEY_DOWN        = 1u << 7,
+    STORM_KEY_DISK_FLIP   = 1u << 8,   /* FDS Side A/B flip */
+    STORM_KEY_DISK_EJECT  = 1u << 9,   /* FDS Insert/Eject disk */
+    STORM_KEY_MIC         = 1u << 10,  /* Famicom Controller 2 Mic */
+    STORM_KEY_COIN        = 1u << 11,  /* Vs. System / PlayChoice-10 Insert Coin 1 */
+    STORM_KEY_COIN2       = 1u << 12,  /* Vs. System Insert Coin 2 */
+    STORM_KEY_POWER       = 1u << 13,  /* Power / Reset */
+    STORM_KEY_SERVICE     = 1u << 14,  /* Vs. System Service Button */
+    STORM_KEY_PC10_CH_SEL = 1u << 15,  /* PlayChoice-10 Channel Select */
+    STORM_KEY_PC10_ENTER  = 1u << 16,  /* PlayChoice-10 Enter */
+    STORM_KEY_PC10_RESET  = 1u << 17,  /* PlayChoice-10 Reset */
+};
+
+/* Expansion port devices (NES-058) */
+enum {
+    STORM_EXP_DEVICE_NONE       = 0,
+    STORM_EXP_DEVICE_ZAPPER     = 1,
+    STORM_EXP_DEVICE_ARKANOID   = 2,
+    STORM_EXP_DEVICE_POWERPAD_A = 3,
+    STORM_EXP_DEVICE_POWERPAD_B = 4,
+    STORM_EXP_DEVICE_FOUR_SCORE = 5,
 };
 
 /* 7 NES / Famicom / Arcade / Homebrew Platform identifiers */
@@ -246,6 +260,7 @@ typedef struct StormNesConfig {
     int      dynamic_rate_control;   /* 0 or 1 */
     float    drc_max_skew;           /* default 0.005f */
     int      optimization_profile;   /* STORM_OPT_* */
+    char     system_dir[512];        /* Directory containing disksys.rom and NstDatabase.xml */
 } StormNesConfig;
 
 typedef struct StormNesCompilerStats {
@@ -274,9 +289,11 @@ STORM_NES_API void storm_nes_reset(StormNesContext* ctx);
 STORM_NES_API void storm_nes_get_default_config(StormNesConfig* out_cfg);
 STORM_NES_API int storm_nes_set_config(StormNesContext* ctx, const StormNesConfig* cfg);
 STORM_NES_API int storm_nes_set_audio_config(StormNesContext* ctx, const StormNesAudioConfig* cfg);
+STORM_NES_API void storm_nes_set_system_dir(StormNesContext* ctx, const char* dir);
 
 /* ROM loading & inspection */
 STORM_NES_API int storm_nes_load_rom_file(StormNesContext* ctx, const char* rom_path);
+STORM_NES_API int storm_nes_load_rom_fd(StormNesContext* ctx, int fd, const char* virtual_name);
 STORM_NES_API int storm_nes_load_rom_buffer(StormNesContext* ctx, const void* data, size_t size, const char* virtual_name);
 STORM_NES_API void storm_nes_unload_rom(StormNesContext* ctx);
 STORM_NES_API int storm_nes_inspect_rom_file(const char* rom_path, StormNesRomInfo* out_info);
@@ -297,8 +314,15 @@ STORM_NES_API void storm_nes_set_zapper(StormNesContext* ctx, float norm_x, floa
 STORM_NES_API void storm_nes_fds_flip_side(StormNesContext* ctx);
 STORM_NES_API void storm_nes_fds_eject_insert(StormNesContext* ctx);
 STORM_NES_API int storm_nes_fds_get_status(const StormNesContext* ctx, int* out_disk, int* out_side, int* out_num_disks, int* out_inserted);
+STORM_NES_API int storm_nes_fds_set_disk_side(StormNesContext* ctx, int disk, int side);
+STORM_NES_API void storm_nes_set_expansion_device(StormNesContext* ctx, int device_type);
+STORM_NES_API int storm_nes_get_dip_options_json(const StormNesContext* ctx, char* out_buf, int buf_size);
+STORM_NES_API int storm_nes_set_dip_option(StormNesContext* ctx, const char* key, const char* value);
 STORM_NES_API void storm_nes_insert_coin(StormNesContext* ctx, int slot);
 STORM_NES_API void storm_nes_set_mic(StormNesContext* ctx, int pressed);
+STORM_NES_API int storm_nes_pc10_is_active(const StormNesContext* ctx);
+STORM_NES_API int storm_nes_pc10_get_hint_json(const StormNesContext* ctx, char* out_buf, int buf_size);
+STORM_NES_API int storm_nes_pc10_render_hint_argb(const StormNesContext* ctx, uint32_t* dst_argb, int dst_cap_px);
 STORM_NES_API int storm_nes_run_frame(StormNesContext* ctx);
 STORM_NES_API void storm_nes_set_fast_forward(StormNesContext* ctx, float mult);
 
@@ -306,6 +330,11 @@ STORM_NES_API void storm_nes_set_fast_forward(StormNesContext* ctx, float mult);
 STORM_NES_API int storm_nes_get_video_info(const StormNesContext* ctx, int* out_w, int* out_h, float* out_fps);
 STORM_NES_API int storm_nes_copy_frame(StormNesContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format);
 STORM_NES_API int storm_nes_get_raw_frame_rgba(const StormNesContext* ctx, const uint32_t** out_ptr, int* out_w, int* out_h);
+STORM_NES_API int storm_nes_copy_raw_frame_rgba(const StormNesContext* ctx, uint32_t* dst, int dst_cap_px, int* out_w, int* out_h);
+STORM_NES_API int storm_nes_get_color_correction_mode(const StormNesContext* ctx);
+STORM_NES_API int storm_nes_render_postprocess_preview(const uint32_t* src_rgba, int w, int h,
+                                                       int filter_mode, int cc_mode,
+                                                       uint32_t* dst_rgba, int dst_w, int dst_h);
 
 /* Audio */
 STORM_NES_API int storm_nes_read_audio(StormNesContext* ctx, int16_t* dst_interleaved, int max_frames);
@@ -467,7 +496,11 @@ STORM_NES_API int  storm_nes_netplay_get_status(const StormNesContext* ctx, Stor
 STORM_NES_API void storm_nes_netplay_stop(StormNesContext* ctx);
 STORM_NES_API int  storm_nes_netplay_send_input(StormNesContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
 STORM_NES_API int  storm_nes_netplay_poll_input(StormNesContext* ctx, uint32_t* out_frame, uint8_t* out_player_slot, uint32_t* out_pad_mask);
+STORM_NES_API int  storm_nes_netplay_sync_state(StormNesContext* ctx);
 STORM_NES_API int  storm_nes_netplay_set_relay_info(StormNesContext* ctx, int player_count, int ping_ms);
+STORM_NES_API int  storm_nes_netplay_poll_outbound_relay(StormNesContext* ctx, uint32_t* out_frame, uint16_t* out_channel,
+                                                    uint8_t* out_player_slot, uint8_t* out_flags,
+                                                    uint8_t* out_payload, int max_payload_len);
 
 STORM_NES_API const char* storm_nes_b2_detect_simd(int* out_hw_simd);
 STORM_NES_API void storm_nes_b2_swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, int use_simd);

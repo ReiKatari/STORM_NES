@@ -204,6 +204,9 @@ namespace Nes
 			cycles.offset = 0;
 			cycles.round  = 0;
 			cycles.frame  = (model == CPU_RP2A03 ? PPU_RP2C02_HVSYNC : model == CPU_RP2A07 ? PPU_RP2C07_HVSYNC : PPU_DENDY_HVSYNC);
+			cycles.ocMode = 0;
+			cycles.ocStart = 0;
+			cycles.ocExtra = 0;
 
 			interrupt.Reset();
 			hooks.Clear();
@@ -2178,7 +2181,7 @@ namespace Nes
 
 		void Cpu::Clock()
 		{
-			Cycle clock = apu.Clock();
+			Cycle clock = UnmapApuCycle( apu.Clock() );
 
 			if (clock > cycles.frame)
 				clock = cycles.frame;

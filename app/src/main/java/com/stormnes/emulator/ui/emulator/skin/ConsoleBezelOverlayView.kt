@@ -7,35 +7,11 @@ import android.util.LruCache
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Icon
-import androidx.compose.material.Slider
-import androidx.compose.material.SliderDefaults
-import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,15 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -60,36 +32,22 @@ import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import com.stormnes.emulator.R
-import com.stormnes.emulator.data.GbcaPrefs
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.model.SystemOverlayProfile
-import com.stormnes.emulator.ui.common.StormDsDialogScaffold
-import com.stormnes.emulator.ui.theme.Manrope
-import com.stormnes.emulator.ui.theme.SpaceGrotesk
-import com.stormnes.emulator.ui.theme.WatermelonMono
-import com.stormnes.emulator.ui.theme.watermelon
+import com.stormnes.emulator.ui.emulator.overlay.BezelCutoutSpec
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.roundToInt
-
 enum class SystemBezelStyle(
     val key: String,
     @StringRes val labelRes: Int,
@@ -111,25 +69,109 @@ enum class SystemBezelStyle(
 }
 
 object BezelRepository {
+    data class BezelManifestEntry(
+        val id: String,
+        val assetFile: String,
+        val portraitAssetFile: String,
+        val cutout: BezelCutoutSpec,
+    )
+
     fun bezelsDir(context: Context): File = File(context.filesDir, "bezels").apply { mkdirs() }
 
     private val studioCache = object : LruCache<String, ImageBitmap>(14 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4).coerceAtLeast(1)
     }
 
+    @Volatile
+    private var manifestCache: Map<String, BezelManifestEntry>? = null
+
+    fun getManifestMap(context: Context): Map<String, BezelManifestEntry> {
+        manifestCache?.let { return it }
+        synchronized(this) {
+            manifestCache?.let { return it }
+            val parsed = runCatching {
+                val raw = context.assets.open("bezels/bezel_manifest.json").bufferedReader().use { it.readText() }
+                val root = JSONObject(raw)
+                val arr = root.optJSONArray("bezels") ?: return@runCatching emptyMap()
+                val map = LinkedHashMap<String, BezelManifestEntry>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optString("id").trim()
+                    if (id.isEmpty()) continue
+                    val entry = BezelManifestEntry(
+                        id = id,
+                        assetFile = obj.optString("assetFile", "${id}.webp"),
+                        portraitAssetFile = obj.optString("portraitAssetFile", "${id}_portrait.webp"),
+                        cutout = BezelCutoutSpec(
+                            left = obj.optDouble("cutoutLeft", 0.1589).toFloat().coerceIn(0.02f, 0.45f),
+                            top = obj.optDouble("cutoutTop", 0.0454).toFloat().coerceIn(0.0f, 0.30f),
+                            right = obj.optDouble("cutoutRight", 0.8411).toFloat().coerceIn(0.55f, 0.98f),
+                            bottom = obj.optDouble("cutoutBottom", 0.9546).toFloat().coerceIn(0.70f, 1.0f),
+                            portraitLeft = obj.optDouble("portraitCutoutLeft", 0.0602).toFloat().coerceIn(0.01f, 0.30f),
+                            portraitTop = obj.optDouble("portraitCutoutTop", 0.1917).toFloat().coerceIn(0.02f, 0.45f),
+                            portraitRight = obj.optDouble("portraitCutoutRight", 0.9398).toFloat().coerceIn(0.70f, 0.99f),
+                            portraitBottom = obj.optDouble("portraitCutoutBottom", 0.4883).toFloat().coerceIn(0.35f, 0.85f),
+                        ),
+                    )
+                    map[id.lowercase()] = entry
+                }
+                map.toMap()
+            }.getOrDefault(emptyMap())
+            manifestCache = parsed
+            return parsed
+        }
+    }
+
+    fun getCutoutSpec(
+        context: Context,
+        styleKey: String,
+        system: ConsoleSystem? = null,
+    ): BezelCutoutSpec? {
+        if (styleKey.isBlank() || styleKey == "none" || styleKey == "custom") return null
+        val map = getManifestMap(context)
+        val sysKey = system?.name?.lowercase()
+        val styleLower = styleKey.lowercase()
+        return (if (sysKey != null) map["${sysKey}__${styleLower}"] else null)?.cutout
+            ?: map[styleLower]?.cutout
+    }
+
     fun loadStudioBezelBitmap(
         context: Context,
+        system: ConsoleSystem,
         styleKey: String,
         isPortrait: Boolean,
         maxW: Int,
         maxH: Int,
     ): ImageBitmap? {
         if (styleKey.isBlank() || styleKey == "none" || styleKey == "custom") return null
+        val map = getManifestMap(context)
+        val systemKey = system.name.lowercase()
+        val styleLower = styleKey.lowercase()
+        val platformEntry = map["${systemKey}__${styleLower}"]
+        val baseEntry = map[styleLower]
         val suffix = if (isPortrait) "_portrait.webp" else ".webp"
-        val cacheKey = "${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
+        val cacheKey = "${systemKey}_${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
         studioCache.get(cacheKey)?.let { return it }
 
-        val candidates = if (isPortrait) listOf("bezels/${styleKey}_portrait.webp", "bezels/${styleKey}.webp") else listOf("bezels/${styleKey}.webp")
+        val candidates = if (isPortrait) {
+            listOfNotNull(
+                "bezels/${systemKey}/${styleKey}_portrait.webp",
+                platformEntry?.portraitAssetFile?.let { "bezels/$it" },
+                "bezels/${systemKey}/${styleKey}.webp",
+                platformEntry?.assetFile?.let { "bezels/$it" },
+                baseEntry?.portraitAssetFile?.let { "bezels/$it" },
+                "bezels/${styleKey}_portrait.webp",
+                baseEntry?.assetFile?.let { "bezels/$it" },
+                "bezels/${styleKey}.webp",
+            ).distinct()
+        } else {
+            listOfNotNull(
+                "bezels/${systemKey}/${styleKey}.webp",
+                platformEntry?.assetFile?.let { "bezels/$it" },
+                baseEntry?.assetFile?.let { "bezels/$it" },
+                "bezels/${styleKey}.webp",
+            ).distinct()
+        }
         for (rel in candidates) {
             val bmp = runCatching {
                 context.assets.open(rel).use { stream ->
@@ -193,95 +235,71 @@ object BezelRepository {
     }
 }
 
-private data class BezelSystemThemeColors(
-    val title: String,
-    @StringRes val subtitleRes: Int,
+internal data class BezelSystemThemeColors(
     val primary: Color,
     val secondary: Color,
     val accent: Color,
     val shellTint: Color,
     val stripeA: Color,
     val stripeB: Color,
-    @StringRes val chipCodeRes: Int,
 )
 
-private fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when (system) {
+internal fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when (system) {
     ConsoleSystem.NES -> BezelSystemThemeColors(
-        title = "NINTENDO ENTERTAINMENT SYSTEM",
-        subtitleRes = R.string.bezel_sub_nes,
         primary = Color(0xFFD5D4CE),
         secondary = Color(0xFF2B2D35),
         accent = Color(0xFFE11D48),
         shellTint = Color(0xFFB5B6BC),
         stripeA = Color(0xFFE11D48),
         stripeB = Color(0xFF2B2D35),
-        chipCodeRes = R.string.bezel_chip_nes,
     )
     ConsoleSystem.FAMICOM -> BezelSystemThemeColors(
-        title = "FAMILY COMPUTER",
-        subtitleRes = R.string.bezel_sub_famicom,
         primary = Color(0xFFF5F0E6),
         secondary = Color(0xFF991B1B),
         accent = Color(0xFFD4AF37),
         shellTint = Color(0xFFDC2626),
         stripeA = Color(0xFFDC2626),
         stripeB = Color(0xFFD4AF37),
-        chipCodeRes = R.string.bezel_chip_famicom,
     )
     ConsoleSystem.FDS -> BezelSystemThemeColors(
-        title = "FAMICOM DISK SYSTEM",
-        subtitleRes = R.string.bezel_sub_fds,
         primary = Color(0xFFB91C1C),
         secondary = Color(0xFF1E293B),
         accent = Color(0xFFFACC15),
         shellTint = Color(0xFF991B1B),
         stripeA = Color(0xFFFACC15),
         stripeB = Color(0xFFB91C1C),
-        chipCodeRes = R.string.bezel_chip_fds,
     )
     ConsoleSystem.DENDY -> BezelSystemThemeColors(
-        title = "STEEPLER DENDY",
-        subtitleRes = R.string.bezel_sub_dendy,
         primary = Color(0xFFDEDCD3),
         secondary = Color(0xFF334155),
         accent = Color(0xFFEF4444),
         shellTint = Color(0xFF94A3B8),
         stripeA = Color(0xFFEF4444),
         stripeB = Color(0xFF2563EB),
-        chipCodeRes = R.string.bezel_chip_dendy,
     )
     ConsoleSystem.VS_SYSTEM -> BezelSystemThemeColors(
-        title = "NINTENDO VS. SYSTEM",
-        subtitleRes = R.string.bezel_sub_vs,
         primary = Color(0xFFDC2626),
         secondary = Color(0xFF0F172A),
         accent = Color(0xFFFACC15),
         shellTint = Color(0xFF991B1B),
         stripeA = Color(0xFFFACC15),
         stripeB = Color(0xFF2563EB),
-        chipCodeRes = R.string.bezel_chip_vs,
     )
     ConsoleSystem.PLAYCHOICE10 -> BezelSystemThemeColors(
-        title = "PLAYCHOICE-10",
-        subtitleRes = R.string.bezel_sub_pc10,
         primary = Color(0xFF1E3A8A),
         secondary = Color(0xFF0F172A),
         accent = Color(0xFF38BDF8),
         shellTint = Color(0xFF1D4ED8),
         stripeA = Color(0xFF38BDF8),
         stripeB = Color(0xFF6366F1),
-        chipCodeRes = R.string.bezel_chip_pc10,
     )
     ConsoleSystem.NESMAKER -> BezelSystemThemeColors(
-        title = "NESMAKER",
-        subtitleRes = R.string.bezel_sub_nesmaker,
         primary = Color(0xFF18181B),
         secondary = Color(0xFF09090B),
         accent = Color(0xFF10B981),
         shellTint = Color(0xFF059669),
         stripeA = Color(0xFF10B981),
         stripeB = Color(0xFFA855F7),
-        chipCodeRes = R.string.bezel_chip_nesmaker,
     )
 }
 
@@ -305,24 +323,44 @@ fun ConsoleBezelOverlayView(
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
         val isPortraitLayout = hInt > wInt
-        val studioBmp = remember(style, isPortraitLayout, profile.customBezelPath, wInt, hInt) {
-            if (style == SystemBezelStyle.CUSTOM) {
-                BezelRepository.loadScaledBitmap(profile.customBezelPath, wInt, hInt)
-                    ?: BezelRepository.loadStudioBezelBitmap(context, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt)
-            } else {
-                BezelRepository.loadStudioBezelBitmap(context, style.key, isPortraitLayout, wInt, hInt)
+        val studioLoadResult by produceState<Pair<ImageBitmap?, BezelCutoutSpec?>?>(
+            initialValue = null,
+            system,
+            style,
+            isPortraitLayout,
+            profile.customBezelPath,
+            wInt,
+            hInt,
+        ) {
+            value = withContext(Dispatchers.IO) {
+                val bmp = if (style == SystemBezelStyle.CUSTOM) {
+                    BezelRepository.loadScaledBitmap(profile.customBezelPath, wInt, hInt)
+                        ?: BezelRepository.loadStudioBezelBitmap(context, system, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt)
+                } else {
+                    BezelRepository.loadStudioBezelBitmap(context, system, style.key, isPortraitLayout, wInt, hInt)
+                }
+                val cutout = if (style == SystemBezelStyle.CUSTOM) {
+                    if (profile.customBezelPath.isNotBlank()) null else BezelRepository.getCutoutSpec(context, SystemBezelStyle.HARDWARE_ART.key, system)
+                } else {
+                    BezelRepository.getCutoutSpec(context, style.key, system)
+                }
+                bmp to cutout
             }
         }
+        val loadReady = studioLoadResult != null
+        val studioBmp = studioLoadResult?.first
+        val manifestCutout = studioLoadResult?.second
 
         var cachedBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
         var renderedW by remember { mutableIntStateOf(0) }
         var renderedH by remember { mutableIntStateOf(0) }
 
-        LaunchedEffect(wInt, hInt, system, style, studioBmp, screenRect, dimFactor) {
+        LaunchedEffect(wInt, hInt, system, style, loadReady, studioBmp, manifestCutout, screenRect) {
+            if (!loadReady) return@LaunchedEffect
             if (renderedW != 0 && (renderedW != wInt || renderedH != hInt)) {
                 kotlinx.coroutines.delay(45L)
             }
-            val built = kotlinx.coroutines.withContext(Dispatchers.Default) {
+            val built = withContext(Dispatchers.Default) {
                 val imageBitmap = ImageBitmap(wInt, hInt, ImageBitmapConfig.Argb8888)
                 val offscreenCanvas = ComposeCanvas(imageBitmap)
                 val drawScope = CanvasDrawScope()
@@ -337,13 +375,13 @@ fun ConsoleBezelOverlayView(
                     }
                     clipPath(holePath, clipOp = ClipOp.Difference) {
                         if (studioBmp != null) {
-                            drawStudioImageBezelFrame(studioBmp, wInt, hInt, screenRect, dimFactor)
+                            drawStudioImageBezelFrame(studioBmp, wInt, hInt, screenRect, 1f, manifestCutout)
                         } else {
                             val effectiveStyle = if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style
-                            drawProceduralBezelArtwork(size.width, size.height, screenRect, system, effectiveStyle, dimFactor)
+                            drawProceduralBezelArtwork(size.width, size.height, screenRect, system, effectiveStyle, 1f)
                         }
                     }
-                    drawBezelInnerFrame(screenRect, bezelThemeFor(system), dimFactor)
+                    drawBezelInnerFrame(screenRect, bezelThemeFor(system), 1f)
                 }
                 imageBitmap.prepareToDraw()
                 imageBitmap
@@ -359,756 +397,9 @@ fun ConsoleBezelOverlayView(
                 val dw = size.width.roundToInt().coerceAtLeast(1)
                 val dh = size.height.roundToInt().coerceAtLeast(1)
                 if (activeBmp.width == dw && activeBmp.height == dh) {
-                    drawImage(activeBmp)
+                    drawImage(activeBmp, alpha = dimFactor)
                 } else {
-                    drawImage(activeBmp, dstSize = IntSize(dw, dh))
-                }
-            }
-        }
-    }
-}
-
-
-private fun DrawScope.drawStudioImageBezelFrame(
-    bmp: ImageBitmap,
-    cw: Int,
-    ch: Int,
-    screenRect: Rect,
-    dim: Float,
-) {
-    val bw = bmp.width.coerceAtLeast(4)
-    val bh = bmp.height.coerceAtLeast(4)
-    val isLandscape = cw >= ch
-    if (isLandscape && bw >= bh) {
-        // Align 1920x1080 studio bezel cleanly so its left/right wings frame the centered viewport
-        drawRect(color = Color(0xFF06080E).copy(alpha = dim), size = Size(cw.toFloat(), ch.toFloat()))
-        // Standard studio cutout is centered (~0.19..0.81 X, ~0.045..0.955 Y)
-        val srcCutLeft = (bw * 0.19f).roundToInt().coerceIn(8, bw / 2 - 4)
-        val srcCutRight = (bw * 0.81f).roundToInt().coerceIn(bw / 2 + 4, bw - 8)
-        val leftPillarDstW = screenRect.left.roundToInt().coerceAtLeast(0)
-        val rightPillarDstX = screenRect.right.roundToInt().coerceAtMost(cw)
-        val rightPillarDstW = (cw - rightPillarDstX).coerceAtLeast(0)
-        // Draw full background cover first so top/bottom & center rims align nicely, then sharp side wings
-        drawImage(
-            image = bmp,
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(cw, ch),
-            alpha = dim,
-        )
-        if (leftPillarDstW > 8) {
-            drawImage(
-                image = bmp,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(srcCutLeft, bh),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(leftPillarDstW, ch),
-                alpha = dim,
-            )
-        }
-        if (rightPillarDstW > 8) {
-            drawImage(
-                image = bmp,
-                srcOffset = IntOffset(srcCutRight, 0),
-                srcSize = IntSize((bw - srcCutRight).coerceAtLeast(1), bh),
-                dstOffset = IntOffset(rightPillarDstX, 0),
-                dstSize = IntSize(rightPillarDstW, ch),
-                alpha = dim,
-            )
-        }
-    } else if (!isLandscape && bh >= bw) {
-        // Portrait studio bezel: draw ONLY the 4 outer border bands around screenRect so game viewport is 100% unobstructed
-        val srcCutTop = (bh * 0.17f).roundToInt().coerceIn(8, bh / 2)
-        val srcCutBot = (bh * 0.54f).roundToInt().coerceIn(bh / 2, bh - 8)
-        val dstTopH = screenRect.top.roundToInt().coerceIn(0, ch)
-        val dstBotY = screenRect.bottom.roundToInt().coerceIn(dstTopH, ch)
-        val dstBotH = (ch - dstBotY).coerceAtLeast(0)
-        val dstLeftW = screenRect.left.roundToInt().coerceIn(0, cw)
-        val dstRightX = screenRect.right.roundToInt().coerceIn(dstLeftW, cw)
-        val dstRightW = (cw - dstRightX).coerceAtLeast(0)
-        val midH = (dstBotY - dstTopH).coerceAtLeast(0)
-        if (dstTopH > 0) {
-            drawImage(
-                image = bmp,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(bw, srcCutTop),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(cw, dstTopH),
-                alpha = dim,
-            )
-        }
-        if (dstBotH > 0) {
-            drawImage(
-                image = bmp,
-                srcOffset = IntOffset(0, srcCutBot),
-                srcSize = IntSize(bw, (bh - srcCutBot).coerceAtLeast(1)),
-                dstOffset = IntOffset(0, dstBotY),
-                dstSize = IntSize(cw, dstBotH),
-                alpha = dim,
-            )
-        }
-        if (midH > 0 && dstLeftW > 0) {
-            drawRect(Color(0xFF0A0D16).copy(alpha = dim), topLeft = Offset(0f, dstTopH.toFloat()), size = Size(dstLeftW.toFloat(), midH.toFloat()))
-        }
-        if (midH > 0 && dstRightW > 0) {
-            drawRect(Color(0xFF0A0D16).copy(alpha = dim), topLeft = Offset(dstRightX.toFloat(), dstTopH.toFloat()), size = Size(dstRightW.toFloat(), midH.toFloat()))
-        }
-    } else {
-        drawAdaptiveCustomPngBezel(bmp, cw, ch, screenRect, dim)
-    }
-}
-
-private fun DrawScope.drawAdaptiveCustomPngBezel(
-    bmp: ImageBitmap,
-    cw: Int,
-    ch: Int,
-    screenRect: Rect,
-    dim: Float,
-) {
-    val isLandscape = cw >= ch
-    if (isLandscape || bmp.height >= bmp.width) {
-        drawImage(
-            image = bmp,
-            srcOffset = IntOffset.Zero,
-            srcSize = IntSize(bmp.width, bmp.height),
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(cw, ch),
-            alpha = dim,
-        )
-    } else {
-        // Auto-adapt wide 16:9 RetroArch bezel PNG into Portrait top + bottom decorative banners!
-        val stripW = (bmp.width * 0.22f).roundToInt().coerceIn(32, bmp.width / 2)
-        val topH = screenRect.top.roundToInt().coerceAtLeast(32)
-        val botY = screenRect.bottom.roundToInt().coerceIn(topH, ch)
-        val botH = (ch - botY).coerceAtLeast(32)
-
-        drawRect(Color(0xFF0A0D16), size = Size(cw.toFloat(), ch.toFloat()), alpha = dim)
-        drawImage(
-            image = bmp,
-            srcOffset = IntOffset.Zero,
-            srcSize = IntSize(stripW, bmp.height),
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(cw, topH),
-            alpha = dim,
-        )
-        drawImage(
-            image = bmp,
-            srcOffset = IntOffset(bmp.width - stripW, 0),
-            srcSize = IntSize(stripW, bmp.height),
-            dstOffset = IntOffset(0, botY),
-            dstSize = IntSize(cw, botH),
-            alpha = dim,
-        )
-    }
-}
-
-private fun DrawScope.drawBezelInnerFrame(
-    screenRect: Rect,
-    theme: BezelSystemThemeColors,
-    dim: Float,
-) {
-    // Dark inner bezel trim (resembling classic RetroArch handheld overlay cutout border)
-    val rimPad = 6f
-    val outer = Rect(
-        left = (screenRect.left - rimPad).coerceAtLeast(0f),
-        top = (screenRect.top - rimPad).coerceAtLeast(0f),
-        right = (screenRect.right + rimPad).coerceAtMost(size.width),
-        bottom = (screenRect.bottom + rimPad).coerceAtMost(size.height),
-    )
-    drawRoundRect(
-        color = Color(0xFF07090F).copy(alpha = 0.94f * dim),
-        topLeft = Offset(outer.left, outer.top),
-        size = Size(outer.width, outer.height),
-        cornerRadius = CornerRadius(9f, 9f),
-        style = Stroke(width = 7f),
-    )
-    drawRoundRect(
-        color = theme.accent.copy(alpha = 0.35f * dim),
-        topLeft = Offset(screenRect.left - 1f, screenRect.top - 1f),
-        size = Size(screenRect.width + 2f, screenRect.height + 2f),
-        cornerRadius = CornerRadius(5f, 5f),
-        style = Stroke(width = 1.6f),
-    )
-}
-
-private fun DrawScope.drawProceduralBezelArtwork(
-    w: Float,
-    h: Float,
-    screenRect: Rect,
-    system: ConsoleSystem,
-    style: SystemBezelStyle,
-    dim: Float,
-) {
-    val theme = bezelThemeFor(system)
-    val isLandscape = w >= h
-
-    fun Color.d(a: Float = 1f): Color = copy(alpha = (alpha * a * dim).coerceIn(0f, 1f))
-
-    // Base studio backdrop
-    val bgTop = when (style) {
-        SystemBezelStyle.MUSEUM_DARK -> Color(0xFF11141C)
-        SystemBezelStyle.CYBER_ARCADE -> Color(0xFF060916)
-        SystemBezelStyle.RETRO_MAGAZINE -> theme.secondary.copy(alpha = 0.95f)
-        else -> Color(0xFF0B0E17)
-    }
-    val bgBot = when (style) {
-        SystemBezelStyle.MUSEUM_DARK -> Color(0xFF191E28)
-        SystemBezelStyle.CYBER_ARCADE -> Color(0xFF100A26)
-        else -> theme.secondary
-    }
-    drawRect(
-        brush = Brush.verticalGradient(listOf(bgTop.d(), bgBot.d())),
-        size = Size(w, h),
-    )
-
-    if (isLandscape) {
-        val leftW = screenRect.left.coerceAtLeast(0f)
-        val rightX = screenRect.right.coerceAtMost(w)
-        val rightW = (w - rightX).coerceAtLeast(0f)
-
-        // Subtle pillar separation glow + inner shadow edge
-        if (leftW > 8f) {
-            drawPillarDecor(Offset.Zero, Size(leftW, h), isLeft = true, theme = theme, style = style, dim = dim)
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    listOf(Color.Transparent, Color.Black.d(0.70f)),
-                    startX = (leftW - 18f).coerceAtLeast(0f),
-                    endX = leftW,
-                ),
-                topLeft = Offset((leftW - 18f).coerceAtLeast(0f), 0f),
-                size = Size(minOf(18f, leftW), h),
-            )
-        }
-        if (rightW > 8f) {
-            drawPillarDecor(Offset(rightX, 0f), Size(rightW, h), isLeft = false, theme = theme, style = style, dim = dim)
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    listOf(Color.Black.d(0.70f), Color.Transparent),
-                    startX = rightX,
-                    endX = (rightX + 18f).coerceAtMost(w),
-                ),
-                topLeft = Offset(rightX, 0f),
-                size = Size(minOf(18f, rightW), h),
-            )
-        }
-    } else {
-        // Portrait auto-adapted top header marquee + lower console console surface
-        val topH = screenRect.top.coerceAtLeast(0f)
-        val botY = screenRect.bottom.coerceAtMost(h)
-        val botH = (h - botY).coerceAtLeast(0f)
-        drawPortraitBezelDecor(w, h, topH, botY, botH, theme, style, dim)
-    }
-}
-
-private fun DrawScope.drawPillarDecor(
-    origin: Offset,
-    area: Size,
-    isLeft: Boolean,
-    theme: BezelSystemThemeColors,
-    style: SystemBezelStyle,
-    dim: Float,
-) {
-    fun Color.d(a: Float = 1f): Color = copy(alpha = (alpha * a * dim).coerceIn(0f, 1f))
-    val px = origin.x
-    val pw = area.width
-    val ph = area.height
-
-    when (style) {
-        SystemBezelStyle.HARDWARE_ART -> {
-            // Screenshot-1 inspired: metallic console body graphic + vertical silver strip badge near screen edge
-            drawRect(
-                brush = Brush.linearGradient(
-                    listOf(theme.shellTint.d(0.92f), theme.secondary.d(0.98f)),
-                    start = Offset(px, 0f),
-                    end = Offset(px + pw, ph),
-                ),
-                topLeft = origin,
-                size = area,
-            )
-
-            // Angled stylized handheld shell artwork in background of pillar
-            val artCx = px + pw * (if (isLeft) 0.34f else 0.66f)
-            val artCy = ph * 0.54f
-            val cardW = pw * 0.85f
-            val cardH = ph * 0.68f
-            rotate(degrees = if (isLeft) -16f else 14f, pivot = Offset(artCx, artCy)) {
-                drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(theme.primary.d(0.95f), theme.shellTint.d(0.85f))),
-                    topLeft = Offset(artCx - cardW / 2f, artCy - cardH / 2f),
-                    size = Size(cardW, cardH),
-                    cornerRadius = CornerRadius(24f, 24f),
-                )
-                drawRoundRect(
-                    color = Color.White.d(0.22f),
-                    topLeft = Offset(artCx - cardW / 2f, artCy - cardH / 2f),
-                    size = Size(cardW, cardH),
-                    cornerRadius = CornerRadius(24f, 24f),
-                    style = Stroke(width = 2.5f),
-                )
-                if (isLeft) {
-                    // Stylized Cross D-Pad + Start/Select + speaker/stripe accents
-                    val dpadSz = minOf(cardW, cardH) * 0.36f
-                    val dCx = artCx
-                    val dCy = artCy - cardH * 0.14f
-                    drawRoundRect(
-                        color = Color(0xFF151822).d(),
-                        topLeft = Offset(dCx - dpadSz * 0.5f, dCy - dpadSz * 0.16f),
-                        size = Size(dpadSz, dpadSz * 0.32f),
-                        cornerRadius = CornerRadius(5f, 5f),
-                    )
-                    drawRoundRect(
-                        color = Color(0xFF151822).d(),
-                        topLeft = Offset(dCx - dpadSz * 0.16f, dCy - dpadSz * 0.5f),
-                        size = Size(dpadSz * 0.32f, dpadSz),
-                        cornerRadius = CornerRadius(5f, 5f),
-                    )
-                    // Twin pill buttons
-                    val btnR = dpadSz * 0.24f
-                    drawCircle(theme.accent.d(), radius = btnR, center = Offset(artCx + cardW * 0.14f, artCy + cardH * 0.16f))
-                    drawCircle(theme.accent.d(), radius = btnR, center = Offset(artCx - cardW * 0.12f, artCy + cardH * 0.23f))
-                } else {
-                    // Right pillar: Stylized cartridge slot ribs, LCD grille, LED power dot
-                    for (i in 0..5) {
-                        val ry = artCy - cardH * 0.32f + i * 16f
-                        drawRoundRect(
-                            color = Color(0xFF0A0D14).d(0.75f),
-                            topLeft = Offset(artCx - cardW * 0.34f, ry),
-                            size = Size(cardW * 0.68f, 7f),
-                            cornerRadius = CornerRadius(3f, 3f),
-                        )
-                    }
-                    drawCircle(Color(0xFF22C55E).d(), radius = 7f, center = Offset(artCx - cardW * 0.26f, artCy + cardH * 0.18f))
-                    drawRoundRect(
-                        color = Color(0xFF0F172A).d(0.85f),
-                        topLeft = Offset(artCx - cardW * 0.32f, artCy + cardH * 0.04f),
-                        size = Size(cardW * 0.64f, cardH * 0.32f),
-                        cornerRadius = CornerRadius(12f, 12f),
-                    )
-                }
-            }
-
-            // Signature vertical plaque column hugging the LCD screen edge (like Screenshot 1!)
-            val stripW = (pw * 0.28f).coerceIn(22f, 54f)
-            val stripX = if (isLeft) px + pw - stripW else px
-            drawRect(
-                brush = Brush.verticalGradient(listOf(Color(0xFFE5E7EB).d(0.95f), Color(0xFF9CA3AF).d(0.90f))),
-                topLeft = Offset(stripX, 0f),
-                size = Size(stripW, ph),
-            )
-            // Vertical colored console pill crest inside the silver strip
-            val pillW = stripW * 0.56f
-            val pillH = (ph * 0.36f).coerceIn(72f, 175f)
-            drawRoundRect(
-                color = theme.accent.d(0.96f),
-                topLeft = Offset(stripX + (stripW - pillW) / 2f, ph * 0.14f),
-                size = Size(pillW, pillH),
-                cornerRadius = CornerRadius(pillW / 2f, pillW / 2f),
-                style = Stroke(width = 3f),
-            )
-            drawRoundRect(
-                color = theme.stripeB.d(0.85f),
-                topLeft = Offset(stripX + (stripW - pillW * 0.4f) / 2f, ph * 0.55f),
-                size = Size(pillW * 0.4f, ph * 0.24f),
-                cornerRadius = CornerRadius(4f, 4f),
-            )
-        }
-
-        SystemBezelStyle.CLASSIC_CARTRIDGE -> {
-            // Retro diagonal scan grid + cartridge art
-            val step = 28f
-            var y = 0f
-            while (y < ph) {
-                drawLine(theme.accent.d(0.08f), Offset(px, y), Offset(px + pw, y), strokeWidth = 1f)
-                y += step
-            }
-            val cartW = pw * 0.66f
-            val cartH = cartW * 1.18f
-            val cartX = px + (pw - cartW) / 2f
-            val cartY = ph * 0.28f
-            drawRoundRect(
-                color = theme.primary.d(0.90f),
-                topLeft = Offset(cartX, cartY),
-                size = Size(cartW, cartH),
-                cornerRadius = CornerRadius(12f, 12f),
-            )
-            // Cartridge notch & grip ribs
-            for (r in 0..3) {
-                drawRect(
-                    color = theme.secondary.d(0.55f),
-                    topLeft = Offset(cartX + 8f, cartY + 12f + r * 9f),
-                    size = Size(cartW - 16f, 4f),
-                )
-            }
-            // Inner artwork label
-            drawRoundRect(
-                brush = Brush.linearGradient(listOf(theme.stripeA.d(), theme.stripeB.d())),
-                topLeft = Offset(cartX + cartW * 0.12f, cartY + cartH * 0.34f),
-                size = Size(cartW * 0.76f, cartH * 0.50f),
-                cornerRadius = CornerRadius(8f, 8f),
-            )
-        }
-
-        SystemBezelStyle.SUPER_BORDER -> {
-            // Super Game Boy / Game Boy Player studio gallery frame
-            drawRect(color = theme.shellTint.d(0.92f), topLeft = origin, size = area)
-            val pad = pw * 0.14f
-            drawRoundRect(
-                color = theme.secondary.d(0.65f),
-                topLeft = Offset(px + pad, ph * 0.08f),
-                size = Size((pw - pad * 2f).coerceAtLeast(8f), ph * 0.84f),
-                cornerRadius = CornerRadius(14f, 14f),
-                style = Stroke(width = 3f),
-            )
-            // Classic corner screws/rivets
-            listOf(0.11f, 0.89f).forEach { yf ->
-                drawCircle(theme.accent.d(0.7f), radius = 5f, center = Offset(px + pw * 0.5f, ph * yf))
-            }
-        }
-
-        SystemBezelStyle.CYBER_ARCADE -> {
-            // Neon vertical light beams + synth perspective lines
-            val beamX = if (isLeft) px + pw - 10f else px + 10f
-            drawLine(theme.stripeA.d(0.95f), Offset(beamX, 0f), Offset(beamX, ph), strokeWidth = 5f)
-            drawLine(theme.stripeB.d(0.85f), Offset(beamX + (if (isLeft) -14f else 14f), 0f), Offset(beamX + (if (isLeft) -14f else 14f), ph), strokeWidth = 2.5f)
-            for (i in 0..8) {
-                val yy = ph * (0.1f + i * 0.1f)
-                drawLine(theme.accent.d(0.20f), Offset(px, yy), Offset(px + pw, yy + (if (isLeft) 28f else -28f)), strokeWidth = 1.5f)
-            }
-        }
-
-        SystemBezelStyle.MUSEUM_DARK -> {
-            // Minimalist brushed anodized aluminum lines
-            for (i in 0..16) {
-                val yy = ph * (i / 16f)
-                drawLine(Color.White.d(0.03f), Offset(px, yy), Offset(px + pw, yy), strokeWidth = 1f)
-            }
-            val lineX = if (isLeft) px + pw - 16f else px + 16f
-            drawLine(theme.accent.d(0.28f), Offset(lineX, ph * 0.15f), Offset(lineX, ph * 0.85f), strokeWidth = 2f)
-        }
-
-        SystemBezelStyle.RETRO_MAGAZINE -> {
-            // Bold 90s geometric blocks & stripes
-            drawRect(color = theme.stripeA.d(0.22f), topLeft = Offset(px, ph * 0.14f), size = Size(pw, ph * 0.16f))
-            drawRect(color = theme.stripeB.d(0.28f), topLeft = Offset(px, ph * 0.68f), size = Size(pw, ph * 0.16f))
-            drawCircle(theme.accent.d(0.85f), radius = minOf(pw, ph) * 0.24f, center = Offset(px + pw * 0.5f, ph * 0.48f), style = Stroke(width = 6f))
-            drawCircle(theme.primary.d(0.75f), radius = minOf(pw, ph) * 0.12f, center = Offset(px + pw * 0.5f, ph * 0.48f))
-        }
-
-        SystemBezelStyle.NONE, SystemBezelStyle.CUSTOM -> Unit
-    }
-}
-
-private fun DrawScope.drawPortraitBezelDecor(
-    w: Float,
-    h: Float,
-    topH: Float,
-    botY: Float,
-    botH: Float,
-    theme: BezelSystemThemeColors,
-    style: SystemBezelStyle,
-    dim: Float,
-) {
-    fun Color.d(a: Float = 1f): Color = copy(alpha = (alpha * a * dim).coerceIn(0f, 1f))
-
-    // Top console header banner auto-adapted for portrait mode
-    if (topH > 20f) {
-        drawRect(
-            brush = Brush.horizontalGradient(listOf(theme.secondary.d(), theme.shellTint.d(0.85f), theme.secondary.d())),
-            topLeft = Offset.Zero,
-            size = Size(w, topH),
-        )
-        drawRect(
-            brush = Brush.horizontalGradient(listOf(theme.stripeA.d(), theme.accent.d(), theme.stripeB.d())),
-            topLeft = Offset(0f, (topH - 5f).coerceAtLeast(0f)),
-            size = Size(w, 5f),
-        )
-    }
-
-    // Bottom textured console deck under portrait viewport
-    if (botH > 24f) {
-        drawRect(
-            brush = Brush.verticalGradient(listOf(theme.secondary.d(0.95f), Color(0xFF06080F).d())),
-            topLeft = Offset(0f, botY),
-            size = Size(w, botH),
-        )
-        if (style == SystemBezelStyle.CYBER_ARCADE || style == SystemBezelStyle.RETRO_MAGAZINE) {
-            drawLine(theme.accent.d(0.35f), Offset(0f, botY + 12f), Offset(w, botY + 12f), strokeWidth = 2f)
-        } else {
-            // Subtle speaker vents bottom corner
-            for (i in 0..4) {
-                val sx = w * 0.44f + i * 14f
-                drawLine(Color.Black.d(0.45f), Offset(sx, h - 28f), Offset(sx + 5f, h - 14f), strokeWidth = 3f)
-            }
-        }
-    }
-}
-
-@Composable
-fun BezelMiniPreview(
-    system: ConsoleSystem,
-    style: SystemBezelStyle,
-    customPath: String = "",
-    modifier: Modifier = Modifier,
-) {
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val ctx = LocalContext.current
-    val theme = bezelThemeFor(system)
-
-    BoxWithConstraints(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF060810)),
-    ) {
-        val wPx = with(density) { maxWidth.toPx() }.roundToInt().coerceAtLeast(80)
-        val hPx = with(density) { maxHeight.toPx() }.roundToInt().coerceAtLeast(45)
-
-        val previewBitmap = remember(wPx, hPx, system, style, customPath) {
-            val bmp = ImageBitmap(wPx, hPx, ImageBitmapConfig.Argb8888)
-            val canvas = ComposeCanvas(bmp)
-            val scope = CanvasDrawScope()
-            scope.draw(density, layoutDirection, canvas, Size(wPx.toFloat(), hPx.toFloat())) {
-                val rect = Rect(wPx * 0.21f, hPx * 0.08f, wPx * 0.79f, hPx * 0.92f)
-                if (style == SystemBezelStyle.NONE) {
-                    drawRect(Color(0xFF0A0D16), size = size)
-                } else {
-                    val previewBmp = if (style == SystemBezelStyle.CUSTOM) {
-                        BezelRepository.loadScaledBitmap(customPath, wPx, hPx)
-                            ?: BezelRepository.loadStudioBezelBitmap(ctx, SystemBezelStyle.HARDWARE_ART.key, false, wPx, hPx)
-                    } else {
-                        BezelRepository.loadStudioBezelBitmap(ctx, style.key, false, wPx, hPx)
-                    }
-                    val hole = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(4f, 4f))) }
-                    clipPath(hole, ClipOp.Difference) {
-                        if (previewBmp != null) {
-                            drawStudioImageBezelFrame(previewBmp, wPx, hPx, rect, 1f)
-                        } else {
-                            drawProceduralBezelArtwork(size.width, size.height, rect, system, if (style == SystemBezelStyle.CUSTOM) SystemBezelStyle.HARDWARE_ART else style, 1f)
-                        }
-                    }
-                    drawBezelInnerFrame(rect, theme, 1f)
-                }
-                // Mini LCD sample frame inside cutout
-                drawRect(
-                    brush = Brush.verticalGradient(listOf(Color(0xFF1E293B), Color(0xFF0F172A))),
-                    topLeft = Offset(rect.left, rect.top),
-                    size = Size(rect.width, rect.height),
-                )
-            }
-            bmp
-        }
-
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawImage(previewBitmap)
-        }
-        Text(
-            text = stringResource(theme.chipCodeRes),
-            color = Color.White.copy(alpha = 0.75f),
-            fontFamily = WatermelonMono,
-            fontSize = 8.sp,
-            modifier = Modifier.align(Alignment.Center),
-        )
-    }
-}
-
-@Composable
-fun BezelPickerDialog(
-    initialSystem: ConsoleSystem,
-    onDismiss: () -> Unit,
-    onImportCustomPng: (ConsoleSystem) -> Unit,
-) {
-    val colors = watermelon
-    var activeTab by remember { mutableStateOf(initialSystem) }
-    val profile = GbcaPrefs.overlayStateFor(activeTab).value
-    val activeStyle = SystemBezelStyle.fromKey(profile.bezelStyle)
-
-    StormDsDialogScaffold(
-        onDismiss = onDismiss,
-        title = stringResource(R.string.bezel_picker_title),
-        icon = Icons.Filled.Wallpaper,
-        maxWidth = 560.dp,
-        maxHeightFraction = 0.88f,
-        fillHeight = true,
-        showBottomBackButton = true,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.bezel_auto_adapt_hint),
-                color = colors.text2,
-                fontSize = 11.5.sp,
-            )
-
-            // Per-system tabs
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                ConsoleSystem.entries.forEach { sys ->
-                    val sel = sys == activeTab
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (sel) colors.green else colors.surface2)
-                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                            .clickable { activeTab = sys }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                    ) {
-                        Text(
-                            text = sys.label,
-                            color = if (sel) Color(0xFF05060A) else colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
-            }
-
-            // Custom PNG Bezel Import + Opacity Dimming Slider
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.greenDim)
-                    .border(1.dp, colors.green.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                    .clickable { onImportCustomPng(activeTab) }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.bezel_import_png),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.5.sp,
-                    )
-                    Text(
-                        text = stringResource(R.string.bezel_import_png_sub),
-                        color = colors.text2,
-                        fontSize = 10.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surface2)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.bezel_dimming_title), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${profile.bezelDimmingPercent}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                Slider(
-                    value = profile.bezelDimmingPercent.toFloat(),
-                    onValueChange = { v ->
-                        GbcaPrefs.updateOverlayProfile(activeTab) {
-                            it.copy(bezelDimmingPercent = v.roundToInt().coerceIn(30, 100))
-                        }
-                    },
-                    valueRange = 30f..100f,
-                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
-                    modifier = Modifier.height(32.dp),
-                )
-            }
-
-            // 2-column grid of per-system Bezel variants
-            val rows = remember(profile.customBezelPath) {
-                val base = SystemBezelStyle.entries.filter { it != SystemBezelStyle.CUSTOM || profile.customBezelPath.isNotBlank() }
-                base.chunked(2)
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                rows.forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        pair.forEach { style ->
-                            val selected = style == activeStyle
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (selected) colors.greenDim else colors.surface2)
-                                    .border(
-                                        width = if (selected) 1.5.dp else 1.dp,
-                                        color = if (selected) colors.green else colors.line,
-                                        shape = RoundedCornerShape(12.dp),
-                                    )
-                                    .clickable {
-                                        if (style != SystemBezelStyle.NONE) {
-                                            GbcaPrefs.setConsoleSkinEnabled(false)
-                                        }
-                                        GbcaPrefs.updateOverlayProfile(activeTab) {
-                                            it.copy(bezelStyle = style.key)
-                                        }
-                                    }
-                                    .padding(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Box(modifier = Modifier.fillMaxWidth()) {
-                                    BezelMiniPreview(
-                                        system = activeTab,
-                                        style = style,
-                                        customPath = profile.customBezelPath,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(16f / 9f),
-                                    )
-                                    if (selected) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .padding(4.dp)
-                                                .size(20.dp)
-                                                .clip(CircleShape)
-                                                .background(colors.green),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(Icons.Filled.Check, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(13.dp))
-                                        }
-                                    }
-                                }
-                                Text(
-                                    text = stringResource(style.labelRes),
-                                    color = if (selected) colors.green else colors.text,
-                                    fontFamily = Manrope,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = stringResource(style.descRes),
-                                    color = colors.text2,
-                                    fontSize = 10.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        if (pair.size == 1) {
-                            Spacer(Modifier.weight(1f))
-                        }
-                    }
+                    drawImage(activeBmp, dstSize = IntSize(dw, dh), alpha = dimFactor)
                 }
             }
         }

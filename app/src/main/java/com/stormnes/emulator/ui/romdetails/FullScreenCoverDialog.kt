@@ -61,7 +61,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.stormnes.emulator.R
 import com.stormnes.emulator.data.BoxArtRepository
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormnes.emulator.ui.common.stormBottomSystemBarPadding
@@ -76,6 +76,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import androidx.compose.ui.platform.LocalResources
 
 @Composable
 fun FullScreenCoverDialog(
@@ -87,9 +88,10 @@ fun FullScreenCoverDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     val colors = watermelon
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = NesPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
 
     var scale by remember { mutableFloatStateOf(1f) }
@@ -108,7 +110,7 @@ fun FullScreenCoverDialog(
                 val activePath = BoxArtRepository.getCustomCoverPath(context, rom) ?: boxArtPath
                 if (activePath.isNullOrBlank()) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, context.getString(R.string.v870_cover_load_failed), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.v870_cover_load_failed), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -120,7 +122,7 @@ fun FullScreenCoverDialog(
                 val bitmap = (result as? BitmapDrawable)?.bitmap
                 if (bitmap == null) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, context.getString(R.string.v870_cover_load_failed), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.v870_cover_load_failed), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -148,7 +150,7 @@ fun FullScreenCoverDialog(
 
                 if (outputStream == null) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, context.getString(R.string.v870_cover_open_file_failed), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.v870_cover_open_file_failed), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -158,18 +160,18 @@ fun FullScreenCoverDialog(
                 }
                 if (!compressed) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, context.getString(R.string.v870_cover_save_failed), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.v870_cover_save_failed), Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
 
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, context.getString(R.string.v870_cover_saved_toast, filename), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.v870_cover_saved_toast, filename), Toast.LENGTH_SHORT).show()
                     showFormatSelector = false
                 }
             } catch (e: Throwable) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, context.getString(R.string.v870_cover_save_error_detail, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.v870_cover_save_error_detail, e.message ?: ""), Toast.LENGTH_SHORT).show()
                 }
             }
         }

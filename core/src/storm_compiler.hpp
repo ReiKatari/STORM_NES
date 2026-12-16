@@ -10,20 +10,20 @@
 namespace storm {
 
 enum FastMemSlot {
-    FASTMEM_SLOT_0 = 0, // GBA IWRAM / GB WRAM
-    FASTMEM_SLOT_1 = 1, // GBA EWRAM / GB CART_RAM
-    FASTMEM_SLOT_2 = 2, // GBA SRAM / GB VRAM
-    FASTMEM_SLOT_3 = 3, // GBA VRAM
-    FASTMEM_SLOT_4 = 4, // GBA OAM
-    FASTMEM_SLOT_5 = 5, // GBA ROM Bank 0
-    FASTMEM_SLOT_6 = 6, // GBA ROM Bank 1
-    FASTMEM_SLOT_7 = 7, // GBA Palette / Mirror
-    FASTMEM_SLOT_8 = 8, // GB/GBC ROM0
-    FASTMEM_SLOT_9 = 9, // GB/GBC ROMX
-    FASTMEM_SLOT_10 = 10, // GB/GBC WRAMX
-    FASTMEM_SLOT_11 = 11, // BIOS / BootROM
-    FASTMEM_SLOT_12 = 12, // Flash / EEPROM backing
-    FASTMEM_SLOT_13 = 13, // SGB Border / Tile cache
+    FASTMEM_SLOT_0 = 0, // NES CPU RAM ($0000-$07FF)
+    FASTMEM_SLOT_1 = 1, // NES Cartridge WRAM/SRAM ($6000-$7FFF)
+    FASTMEM_SLOT_2 = 2, // FDS RAM / Expansion RAM
+    FASTMEM_SLOT_3 = 3, // Nametable / PPU RAM
+    FASTMEM_SLOT_4 = 4, // OAM / Sprite RAM
+    FASTMEM_SLOT_5 = 5, // PRG-ROM Bank 0
+    FASTMEM_SLOT_6 = 6, // PRG-ROM Bank 1
+    FASTMEM_SLOT_7 = 7, // Palette RAM
+    FASTMEM_SLOT_8 = 8, // CHR Bank 0
+    FASTMEM_SLOT_9 = 9, // CHR Bank 1
+    FASTMEM_SLOT_10 = 10, // Mapper Registers
+    FASTMEM_SLOT_11 = 11, // FDS BIOS
+    FASTMEM_SLOT_12 = 12, // Battery SRAM backing
+    FASTMEM_SLOT_13 = 13, // Tile / Cache scratch
     FASTMEM_SLOT_14 = 14, // Rewind ring scratch
     FASTMEM_SLOT_15 = 15, // Shader / LUT scratch
     FASTMEM_SLOT_COUNT = 16
@@ -77,23 +77,6 @@ public:
     void configure(bool enabled, int mode);
     bool enabled() const { return enabled_; }
     int mode() const { return mode_; }
-    bool jit_arena_ready() const { return jit_arena_ready_.load(std::memory_order_relaxed); }
-    bool jit_arena_memfd_wx() const { return jit_arena_memfd_wx_.load(std::memory_order_relaxed); }
-    uint64_t jit_blocks_compiled() const { return jit_blocks_compiled_.load(std::memory_order_relaxed); }
-    uint64_t jit_blocks_executed() const { return jit_blocks_executed_.load(std::memory_order_relaxed); }
-
-    struct ThumbRegs {
-        uint32_t r[16]{};
-        uint32_t cpsr = 0x1Fu;
-        uint32_t cycles = 0;
-    };
-    using ThumbBlockFn = uint32_t (*)(ThumbRegs* regs);
-
-    bool init_jit_arena(size_t capacity_bytes = 256u * 1024u);
-    void shutdown_jit_arena();
-    void reset_jit_arena();
-    ThumbBlockFn compile_thumb_alu_block(const uint16_t* insns, size_t count);
-    uint32_t run_thumb_alu_block(const uint16_t* insns, size_t count, ThumbRegs* regs);
     bool simd_active() const { return enabled_ && has_hw_simd_; }
     const char* idle_opt_policy() const;
 
@@ -141,15 +124,6 @@ private:
     int mode_ = STORM_COMPILER_MAXIMUM;
     bool has_hw_simd_ = false;
     FastMemCache fastmem_;
-    uint8_t* jit_rw_ = nullptr;
-    uint8_t* jit_rx_ = nullptr;
-    size_t jit_capacity_ = 0;
-    size_t jit_cursor_ = 0;
-    int jit_memfd_ = -1;
-    std::atomic<bool> jit_arena_ready_{false};
-    std::atomic<bool> jit_arena_memfd_wx_{false};
-    mutable std::atomic<uint64_t> jit_blocks_compiled_{0};
-    mutable std::atomic<uint64_t> jit_blocks_executed_{0};
     mutable std::atomic<uint64_t> simd_frames_{0};
     mutable std::atomic<uint64_t> zero_copy_frames_{0};
     mutable std::atomic<uint64_t> rewind_blocks_{0};

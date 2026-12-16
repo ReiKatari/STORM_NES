@@ -12,9 +12,20 @@ object SgwVersionMatcher {
     private val DATE_DD_MM_YYYY_REGEX = Regex("""\b\d{1,2}\.\d{1,2}\.\d{4}\b""")
     private val DATE_YYYY_MM_DD_REGEX = Regex("""\b\d{4}\.\d{2}\.\d{2}\b""")
     private val YEAR_4_DIGITS_REGEX = Regex("""^(?:19|20)\d{2}$""")
+    private val MINOR_TRAILING_ZEROS_REGEX = Regex("""^(\d+)\.00+$""")
+    private val ROM_EXT_REGEX = Regex("""(?i)\.(nes|fds|unif|unf|dendy|zip|7z|rar)$""")
+    private val PAREN_META_TUPLE_VERSION_REGEX = Regex("""\(([^()]+?)\s-\s[^()]+\)""")
+    private val TUPLE_VERSION_TOKEN_REGEX = Regex(
+        """^(?i)(?:(?:v|ver\.?)\s*[._-]?\s*)?(\d+(?:\.\d+)+[a-zA-Z]?|rev\.?\s*(?:[a-zA-Z]|\d+(?:\.\d+)*))$"""
+    )
+    private val TRANS_MOD_GROUP_MARKER_REGEX = Regex(
+        """(?i)(?:^|[\s._\-+,/])(?:mod|rus|ru|russian|rusub|t\+|t-|trans|перевод|русификатор|озвучка|storm|patch|hack|fix|trainer)(?:$|[\s._\-+,/0-9])"""
+    )
+    private val EXPLICIT_REV_GROUP_REGEX = Regex("""^(?i)\s*(rev\.?\s*(?:[a-zA-Z]|\d+(?:\.\d+)*))\s*$""")
+    private val STANDALONE_VERSION_GROUP_REGEX = Regex("""^(?i)\s*(?:(?:v|ver\.?)\s*[._-]?\s*)?(\d+(?:\.\d+)+[a-zA-Z]?)\s*$""")
     private val EXPLICIT_VERSION_REGEX = Regex("""(?i)(?:^|[\s._\-\[\(])(?:v|ver\.?|rev\.?|build)[\s._-]*\d+(?:\.\d+)*""")
     private val EXTRACT_TRANS_VERSION_REGEX = Regex(
-        """(?i)(?:^|[\s._\-\(\[])(?:rus|ru|russian|перевод|русификатор|storm[\s._-]*team)[^)\]]{0,24}?(?:v|ver\.?|rev\.?)?[\s._-]*(\d+\.\d+(?:\.\d+)?)(?=$|[\s._\-\]\)\+,a-zA-Z])"""
+        """(?i)(?:^|[\s._\-\(\[+])(?:rus|ru|russian|перевод|русификатор|storm[\s._-]*team)[^)\]]{0,24}?(?:v|ver\.?|rev\.?)?[\s._-]*(\d+\.\d+(?:\.\d+)?)(?=$|[\s._\-\]\)\+,a-zA-Z])"""
     )
     private val EXTRACT_BRACKETED_VERSION_REGEX = Regex(
         """(?i)[\(\[]\s*(?:v|ver\.?)?\s*(\d+\.\d+(?:\.\d+)?)\s*[\)\]]"""
@@ -26,7 +37,7 @@ object SgwVersionMatcher {
         """(?:^|[\s._\-\(\[])(\d+\.\d+(?:\.\d+)*)(?=$|[\s._\-\]\)\+,])"""
     )
     private val TRANSLATION_TAG_REGEX = Regex(
-        """(?i)(?:^|[\s._\-\[\(\{+,/])(?:rus|ru|russian|rusub|перевод|русификатор|storm[\s._-]*team)(?:$|[\s._\-\]\)\}+,/])"""
+        """(?i)(?:^|[\s._\-\[\(\{+,/])(?:rus|ru|russian|rusub|перевод|русификатор|storm[\s._-]*team)(?:$|[\s._\-\]\)\}+,/0-9])"""
     )
     private val MOD_RUS_TAG_REGEX = Regex(
         """(?i)[\[\(]\s*MOD\s*-\s*(?:M\.\s*)?RUS\b"""
@@ -70,6 +81,76 @@ object SgwVersionMatcher {
         if (raw.isNullOrBlank()) return ""
         val noDash = EM_EN_DASH_REGEX.replace(raw, "-")
         return noDash.trim().replaceFirst(LEADING_V_PREFIX_REGEX, "").trim()
+    }
+
+    fun normalizeBaseGameVersion(raw: String?): String {
+        val clean = stripVersionPrefix(raw)
+        if (clean.isBlank()) return ""
+        return MINOR_TRAILING_ZEROS_REGEX.replace(clean, "$1.0")
+    }
+
+    private fun normalizeRevToken(raw: String): String {
+        val normalized = Regex("""(?i)^rev\.?\s*""").replace(raw.trim(), "Rev ")
+        return if (normalized.length == 5 && normalized.startsWith("Rev ") && normalized[4].isLetter()) {
+            "Rev ${normalized[4].uppercaseChar()}"
+        } else {
+            normalized
+        }
+    }
+
+    fun extractBaseGameVersion(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val sanitized = EM_EN_DASH_REGEX.replace(raw, "-")
+            .let { ROM_EXT_REGEX.replace(it, "") }
+            .let { DATE_DD_MM_YYYY_REGEX.replace(it, " ") }
+            .let { DATE_YYYY_MM_DD_REGEX.replace(it, " ") }
+
+        // 1) STORM/SGW canonical metadata paren tuples like "(1.0 - NES-8E-USA - 4DE1C8F4)"
+        for (tupleMatch in PAREN_META_TUPLE_VERSION_REGEX.findAll(sanitized)) {
+            val firstSegment = tupleMatch.groupValues.getOrNull(1)?.trim().orEmpty()
+            val tokMatch = TUPLE_VERSION_TOKEN_REGEX.matchEntire(firstSegment) ?: continue
+            val token = tokMatch.groupValues.getOrNull(1)?.trim().orEmpty()
+            if (token.isNotBlank() && !YEAR_4_DIGITS_REGEX.matches(token)) {
+                return if (token.startsWith("rev", ignoreCase = true)) {
+                    normalizeRevToken(token)
+                } else {
+                    normalizeBaseGameVersion(token)
+                }
+            }
+        }
+
+        // 2) Strip ALL bracket/paren groups containing translation/mod/patch/team markers
+        var firstStrippedIdx = Int.MAX_VALUE
+        val keptGroups = ArrayList<Pair<Int, String>>()
+        for (match in PAREN_OR_BRACKET_CAPTURE.findAll(sanitized)) {
+            val inner = match.groupValues[1].ifBlank { match.groupValues[2] }.trim()
+            val isTransOrMod = TRANS_MOD_GROUP_MARKER_REGEX.containsMatchIn(inner) ||
+                KNOWN_THIRD_PARTY_TEAMS.any { (regex, _) -> regex.containsMatchIn("[$inner]") }
+            if (isTransOrMod) {
+                if (match.range.first < firstStrippedIdx) {
+                    firstStrippedIdx = match.range.first
+                }
+            } else {
+                keptGroups.add(match.range.first to inner)
+            }
+        }
+
+        // 3) Check explicit ROM revision/version tags in remaining bracket/paren groups ONLY
+        for ((_, inner) in keptGroups) {
+            val revMatch = EXPLICIT_REV_GROUP_REGEX.matchEntire(inner)
+            if (revMatch != null) {
+                return normalizeRevToken(revMatch.groupValues[1])
+            }
+        }
+        for ((startIdx, inner) in keptGroups) {
+            if (startIdx > firstStrippedIdx) continue
+            val verMatch = STANDALONE_VERSION_GROUP_REGEX.matchEntire(inner) ?: continue
+            val ver = verMatch.groupValues.getOrNull(1)?.trim().orEmpty()
+            if (ver.isNotBlank() && !YEAR_4_DIGITS_REGEX.matches(ver)) {
+                return normalizeBaseGameVersion(ver)
+            }
+        }
+        return null
     }
 
     fun normalizeTitle(rawTitle: String): String {
@@ -135,8 +216,8 @@ object SgwVersionMatcher {
     }
 
     fun baseGameVersion(entry: SgwGameEntry): String {
-        return stripVersionPrefix(entry.gameVersion)
-            .ifBlank { stripVersionPrefix(entry.version) }
+        return normalizeBaseGameVersion(entry.gameVersion)
+            .ifBlank { normalizeBaseGameVersion(entry.version) }
     }
 
     fun effectiveVersion(entry: SgwGameEntry): String {
@@ -157,6 +238,8 @@ object SgwVersionMatcher {
             u == "JP" || u == "JPN" || u == "JAPAN" || u == "J" || "JAPAN" in u -> "JP"
             u == "WW" || u == "WORLD" || u == "W" || u == "WLD" || "WORLD" in u -> "WW"
             u == "AU" || u == "AUS" || u == "AUSTRALIA" || "AUSTRALIA" in u -> "AU"
+            u == "BR" || u == "BRA" || u == "BRAZIL" || "BRAZIL" in u -> "BR"
+            u == "KR" || u == "KOR" || u == "KOREA" || "KOREA" in u -> "KR"
             u == "RU" || u == "RUS" || u == "RUSSIA" || "RUSSIA" in u -> "RU"
             else -> null
         }
@@ -319,7 +402,7 @@ object SgwVersionMatcher {
             val localRegions = resolveLocalRegions(rom, meta)
             if (!regionsCompatibleForExactMatch(localRegions, entryRegions)) continue
 
-            val localVer = localVersionForRom(rom, meta)
+            val localVer = localVersionForRom(rom, meta, localTranslated)
             if (isRemoteNewer(localVer, entryTargetVer)) continue
             if (compareVersions(localVer ?: "1.0", entryTargetVer.ifBlank { "1.0" }) != 0) continue
 
@@ -447,8 +530,8 @@ object SgwVersionMatcher {
             val localMeta = (exactMeta ?: metaByFileName[rom.fileName.lowercase(Locale.ROOT)])
                 ?.takeIf { it.platform == null || it.platform == platform }
 
-            val localVer = localVersionForRom(rom, localMeta)
             val localTranslated = isRomTranslated(rom, localMeta)
+            val localVer = localVersionForRom(rom, localMeta, localTranslated)
             val localRegions = resolveLocalRegions(rom, localMeta)
             val localCode = rom.gameCode.trim().uppercase(Locale.ROOT)
             val key = normalizeTitle(rom.fileName)
@@ -827,10 +910,15 @@ object SgwVersionMatcher {
             .ifBlank { stripVersionPrefix(meta.version) }
     }
 
-    private fun localVersionForRom(rom: RomEntry, meta: SgwInstalledMeta?): String? {
-        val fromMeta = meta?.let(::metaEffectiveVersion)?.takeIf { it.isNotBlank() }
-        if (fromMeta != null) return fromMeta
-        return extractVersion(rom.fileName) ?: extractVersion(rom.internalTitle)
+    private fun localVersionForRom(rom: RomEntry, meta: SgwInstalledMeta?, isTranslated: Boolean = isRomTranslated(rom, meta)): String? {
+        if (isTranslated) {
+            val fromMeta = meta?.let(::metaEffectiveVersion)?.takeIf { it.isNotBlank() }
+            if (fromMeta != null) return fromMeta
+            return extractVersion(rom.fileName) ?: extractVersion(rom.internalTitle)
+        }
+        val fromMetaBase = meta?.version?.let(::normalizeBaseGameVersion)?.takeIf { it.isNotBlank() }
+        if (fromMetaBase != null) return fromMetaBase
+        return extractBaseGameVersion(rom.fileName) ?: extractBaseGameVersion(rom.internalTitle)
     }
 
     private fun resolveLocalRegions(rom: RomEntry, meta: SgwInstalledMeta?): List<String> {
@@ -906,6 +994,8 @@ object SgwVersionMatcher {
             "JP", "JPN", "JAPAN", "J" -> "JP"
             "WW", "WORLD", "W", "WLD" -> "WW"
             "AU", "AUS", "AUSTRALIA" -> "AU"
+            "BR", "BRA", "BRAZIL" -> "BR"
+            "KR", "KOR", "KOREA" -> "KR"
             "RU", "RUS", "RUSSIA" -> "RU"
             else -> null
         }

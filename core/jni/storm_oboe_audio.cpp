@@ -34,15 +34,36 @@ public:
         StormNesContext* ctx = ctx_.load(std::memory_order_acquire);
         if (!running_.load(std::memory_order_acquire) || paused_.load(std::memory_order_acquire) || !ctx) {
             emit_fade_tail_and_zero(dst, 0, numFrames);
+            was_underrun_ = true;
             return oboe::DataCallbackResult::Continue;
         }
         int got = storm_nes_read_audio(ctx, dst, numFrames);
+        if (got > 0 && was_underrun_) {
+            const int32_t fade_in = std::min<int32_t>(got, 64);
+            for (int32_t i = 0; i < fade_in; ++i) {
+                const float g = static_cast<float>(i + 1) / static_cast<float>(fade_in);
+                dst[i * 2 + 0] = static_cast<int16_t>(dst[i * 2 + 0] * g);
+                dst[i * 2 + 1] = static_cast<int16_t>(dst[i * 2 + 1] * g);
+            }
+            was_underrun_ = false;
+        }
         if (got > 0) {
             last_out_l_ = dst[(got - 1) * 2];
             last_out_r_ = dst[(got - 1) * 2 + 1];
         }
         if (got < numFrames) {
             emit_fade_tail_and_zero(dst, got, numFrames);
+            was_underrun_ = true;
+        }
+        if (stream) {
+            auto avail = stream->getAvailableFrames();
+            const int32_t cap = stream->getBufferSizeInFrames();
+            if (avail && cap > 0) {
+                const float ratio = std::clamp(
+                    static_cast<float>(avail.value()) / static_cast<float>(cap),
+                    0.0f, 1.0f);
+                storm_nes_set_audio_buffer_level(ctx, ratio);
+            }
         }
         return oboe::DataCallbackResult::Continue;
     }
@@ -105,13 +126,14 @@ private:
     std::atomic<bool> paused_{false};
     int16_t last_out_l_ = 0;
     int16_t last_out_r_ = 0;
+    bool was_underrun_ = false;
 
     void emit_fade_tail_and_zero(int16_t* dst, int32_t offset_frames, int32_t total_frames) {
         const int32_t remain = total_frames - offset_frames;
         if (remain <= 0) return;
         int16_t* out = dst + offset_frames * 2;
         if (last_out_l_ != 0 || last_out_r_ != 0) {
-            const int32_t ramp = std::min<int32_t>(remain, 128);
+            const int32_t ramp = std::min<int32_t>(remain, 64);
             for (int32_t i = 0; i < ramp; ++i) {
                 const float g = static_cast<float>(ramp - 1 - i) / static_cast<float>(ramp);
                 out[i * 2 + 0] = static_cast<int16_t>(last_out_l_ * g);

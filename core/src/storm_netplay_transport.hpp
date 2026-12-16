@@ -121,6 +121,7 @@ public:
 
     bool send_packet(const StormMpPacket& pkt);
     bool poll_packet(StormMpPacket& out_pkt);
+    bool poll_packet_channel(uint16_t channel, StormMpPacket& out_pkt);
 
     // Convenience helper for deterministic 32-bit pad exchange per frame
     bool send_input_state(uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
@@ -128,6 +129,7 @@ public:
 
     // Inject incoming packet fetched from HTTP/JSON Internet Relay (stormgamesworld.ru)
     void push_incoming_relay_packet(const StormMpPacket& pkt);
+    bool poll_outbound_relay_packet(StormMpPacket& out_pkt);
     void set_relay_player_count(int count, int ping_ms);
 
     StormMpStatus get_status() const;
@@ -170,6 +172,8 @@ private:
 
     std::mutex rx_mu_;
     std::deque<StormMpPacket> rx_queue_;
+    std::mutex tx_relay_mu_;
+    std::deque<StormMpPacket> tx_relay_queue_;
 
     std::thread net_thread_;
     std::thread beacon_thread_;

@@ -2129,6 +2129,45 @@ void retro_reset(void)
 #endif
 }
 
+static float storm_ch_vols[6] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+static int storm_base_exp_vol[6] = {256, 256, 256, 256, 256, 256};
+
+static int storm_clamp_vol(float scale, int base)
+{
+   int v = (int)((float)base * scale + 0.5f);
+   if (v < 0) return 0;
+   if (v > 512) return 512;
+   return v;
+}
+
+static int storm_last_apu_mask = 0x1F;
+
+static void apply_storm_channel_volumes(int chan)
+{
+   size_t j;
+   FSettings.SquareVolume[0] = (chan & 0x01) ? storm_clamp_vol(storm_ch_vols[0], 256) : 0;
+   FSettings.SquareVolume[1] = (chan & 0x02) ? storm_clamp_vol(storm_ch_vols[1], 256) : 0;
+   FSettings.TriangleVolume  = (chan & 0x04) ? storm_clamp_vol(storm_ch_vols[2], 256) : 0;
+   FSettings.NoiseVolume     = (chan & 0x08) ? storm_clamp_vol(storm_ch_vols[3], 256) : 0;
+   FSettings.PCMVolume       = (chan & 0x10) ? storm_clamp_vol(storm_ch_vols[4], 256) : 0;
+   for (j = 0; j < 6; j++)
+      FSettings.ExpVolume[j] = storm_clamp_vol(storm_ch_vols[5], storm_base_exp_vol[j]);
+}
+
+void fceumm_storm_set_channel_volumes(const float vols[6])
+{
+   int i;
+   if (!vols) return;
+   for (i = 0; i < 6; i++)
+   {
+      float v = vols[i];
+      if (v < 0.0f) v = 0.0f;
+      if (v > 2.0f) v = 2.0f;
+      storm_ch_vols[i] = v;
+   }
+   apply_storm_channel_volumes(storm_last_apu_mask);
+}
+
 static void set_apu_channels(int chan)
 {
    /* Bitmask layout (set up by check_variables): bit i = fceumm_apu_(i+1)
@@ -2143,11 +2182,8 @@ static void set_apu_channels(int chan)
     * two values for the remaining channels, which silently broke the
     * apu_3..apu_5 toggles entirely (any combination of bits 0/1/2 left
     * those channels audible) and made apu_1 mute SQ2 and vice versa. */
-   FSettings.SquareVolume[0] = (chan & 0x01) ? 256 : 0;
-   FSettings.SquareVolume[1] = (chan & 0x02) ? 256 : 0;
-   FSettings.TriangleVolume  = (chan & 0x04) ? 256 : 0;
-   FSettings.NoiseVolume     = (chan & 0x08) ? 256 : 0;
-   FSettings.PCMVolume       = (chan & 0x10) ? 256 : 0;
+   storm_last_apu_mask = chan;
+   apply_storm_channel_volumes(chan);
 }
 
 /* Resolve the user's samplerate hint into an actual output rate in Hz.
@@ -2381,7 +2417,7 @@ static void check_variables(bool startup)
          zappermode = RetroMouse;
          switchZapper = 0;
       }
-      else if (!strcmp(var.value, "touchscreen")) {
+      else if (!strcmp(var.value, "touchscreen") || !strcmp(var.value, "pointer")) {
          zappermode = RetroPointer;
          switchZapper = 0;
       }
@@ -2766,8 +2802,8 @@ static void check_variables(bool startup)
             if (pct < 0)   pct = 0;
             if (pct > 100) pct = 100;
             newval = (256 * pct) / 100;
-            if (FSettings.ExpVolume[expvol_opts[j].channel] != newval)
-               FSettings.ExpVolume[expvol_opts[j].channel] = newval;
+            storm_base_exp_vol[expvol_opts[j].channel] = newval;
+            FSettings.ExpVolume[expvol_opts[j].channel] = storm_clamp_vol(storm_ch_vols[5], newval);
          }
       }
    }
@@ -2863,20 +2899,32 @@ static void get_mouse_input(unsigned port, uint32_t variant, uint32_t *mousedata
       int offset_x = (crop_overscan_h_left * 0x120) - 1;
       int offset_y = (crop_overscan_v_top * 0x133) + 1;
 
+      int offscreen = input_cb(port, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN);
+      int reload    = input_cb(port, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_RELOAD);
       int _x = input_cb(port, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_X);
       int _y = input_cb(port, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_Y);
+      int pressed = input_cb(port, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED);
 
-      if (_x == 0 && _y == 0)
+      if (offscreen || reload || _x < -0x7FFF || _y < -0x7FFF)
       {
          mousedata[0] = 0;
+         mousedata[1] = 0;
+         if (reload || offscreen)
+            mousedata[2] |= 0x2;
       }
       else
       {
-         mousedata[0] = (_x + (0x7FFF + offset_x)) * max_width  / ((0x7FFF + offset_x) * 2);
-         mousedata[1] = (_y + (0x7FFF + offset_y)) * max_height  / ((0x7FFF + offset_y) * 2);
+         int32_t sx = (_x + (0x7FFF + offset_x)) * max_width  / ((0x7FFF + offset_x) * 2);
+         int32_t sy = (_y + (0x7FFF + offset_y)) * max_height / ((0x7FFF + offset_y) * 2);
+         if (sx < 0) sx = 0;
+         if (sx >= max_width) sx = max_width - 1;
+         if (sy < 0) sy = 0;
+         if (sy >= max_height) sy = max_height - 1;
+         mousedata[0] = (uint32_t)sx;
+         mousedata[1] = (uint32_t)sy;
       }
 
-      if (input_cb(port, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED))
+      if (pressed || reload)
          mousedata[2] |= 0x1;
    }
    else if (variant == RETRO_DEVICE_ARKANOID && (arkanoidmode == RetroArkanoidAbsMouse || arkanoidmode == RetroArkanoidPointer)) {

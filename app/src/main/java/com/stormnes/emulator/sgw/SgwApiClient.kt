@@ -1,5 +1,6 @@
 package com.stormnes.emulator.sgw
 
+import com.stormnes.emulator.BuildConfig
 import com.stormnes.emulator.R
 import com.stormnes.emulator.StormNesApplication
 import kotlinx.coroutines.CancellationException
@@ -25,7 +26,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-NES/1.1.1 (Android)"
+    private val USER_AGENT: String
+        get() = "STORM-NES/${BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")} (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -444,10 +446,13 @@ object SgwApiClient {
                 val bestVersion = stripVersionPrefix(best.version)
                 val resolvedTranslator = best.translatorTeam.ifBlank { baseGame.translatorTeam.orEmpty() }
                     .takeIf { it.isNotBlank() }
-                val preservedGameVersion = baseGame.gameVersion?.takeIf { it.isNotBlank() }
-                    ?: baseGame.version.takeIf { it.isNotBlank() }
+                val preservedGameVersion = baseGame.gameVersion
+                    ?.let(SgwVersionMatcher::normalizeBaseGameVersion)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: SgwVersionMatcher.normalizeBaseGameVersion(baseGame.version).takeIf { it.isNotBlank() }
+                    ?: "1.0"
                 baseGame.copy(
-                    version = preservedGameVersion ?: baseGame.version,
+                    version = preservedGameVersion,
                     gameVersion = preservedGameVersion,
                     fileSizeBytes = if (best.fileSizeBytes > 0L) best.fileSizeBytes else baseGame.fileSizeBytes,
                     downloadUrl = primaryDl,
@@ -829,15 +834,6 @@ object SgwApiClient {
             .takeIf { it.isNotBlank() }
             ?.let(::resolveUrl)
 
-        val version = stripVersionPrefix(o.optCleanString("version"))
-        val gameVersion = stripVersionPrefix(o.optCleanString("gameVersion"))
-            .ifBlank { version }
-            .takeIf { it.isNotBlank() }
-
-        val size = o.optLong("fileSize", 0L).takeIf { it > 0L }
-            ?: o.optLong("sizeBytes", 0L).takeIf { it > 0L }
-            ?: o.optLong("fileSizeBytes", 0L)
-
         val modsArray = o.optJSONArray("mods")
         val hasMods = modsArray != null && modsArray.length() > 0
         val modTranslation = parseModsTranslationInfo(modsArray)
@@ -852,6 +848,28 @@ object SgwApiClient {
             .ifBlank { stripVersionPrefix(o.optCleanString("rusVersion")) }
             .takeIf { it.isNotBlank() }
             ?: modTranslation.version
+
+        val rawApiVersion = SgwVersionMatcher.normalizeBaseGameVersion(o.optCleanString("version"))
+        val rawApiGameVersion = SgwVersionMatcher.normalizeBaseGameVersion(o.optCleanString("gameVersion"))
+        val titleBaseVer = SgwVersionMatcher.extractBaseGameVersion(finalTitle)
+        val resolvedBaseVersion = if (sourceKind == SgwSourceKind.TRANSLATION && rawApiGameVersion.isBlank()) {
+            when {
+                !titleBaseVer.isNullOrBlank() -> titleBaseVer
+                rawApiVersion.isNotBlank() &&
+                    translationVersion != null &&
+                    rawApiVersion.equals(SgwVersionMatcher.normalizeBaseGameVersion(translationVersion), ignoreCase = true) -> "1.0"
+                rawApiVersion.isNotBlank() -> rawApiVersion
+                else -> "1.0"
+            }
+        } else {
+            rawApiGameVersion.ifBlank { rawApiVersion }.ifBlank { titleBaseVer.orEmpty() }
+        }
+        val version = resolvedBaseVersion.ifBlank { "1.0" }
+        val gameVersion = resolvedBaseVersion.takeIf { it.isNotBlank() }
+
+        val size = o.optLong("fileSize", 0L).takeIf { it > 0L }
+            ?: o.optLong("sizeBytes", 0L).takeIf { it > 0L }
+            ?: o.optLong("fileSizeBytes", 0L)
 
         val hasRusTextLang = hasRussianTextLang(o.optJSONArray("textLangs"))
         val hasModTranslation = modTranslation.translator != null ||

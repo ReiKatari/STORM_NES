@@ -912,7 +912,7 @@ namespace Nes
 			NST_ASSERT( (stream && settings.audible) && (cycles.rate && cycles.fixed) );
 
 			// Everything this frame produced has to be in the ring first.
-			Update( cpu.GetCycles() );
+			Update( cpu.GetApuCycles() );
 
 			for (uint i=0; i < 2; ++i)
 			{
@@ -958,9 +958,9 @@ namespace Nes
 					Resync( rate );
 			}
 
-			Update( cpu.GetCycles() );
+			Update( cpu.GetApuCycles() );
 
-			Cycle frame = cpu.GetFrameCycles();
+			Cycle frame = cpu.GetApuFrameCycles();
 
 			/* The DMC halt is dispatched two cycles after the output clock,
 			 * so a clock due in the last cycles of a frame is still pending

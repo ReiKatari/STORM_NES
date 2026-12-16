@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions
 
-This project (version **1.0.2**) incorporates open-source emulation cores and libraries distributed under permissive and copyleft OSI-approved licenses (**GPL-2.0**, **MPL-2.0**, **MIT**, **Apache-2.0**, **zlib**, and **0BSD**).
+This project (version **1.0.2**) incorporates open-source emulation cores, libraries, and hardware bezel artwork distributed under permissive and copyleft OSI-approved licenses (**GPL-3.0**, **GPL-2.0**, **MPL-2.0**, **MIT**, **Apache-2.0**, **zlib**, and **0BSD**).
 
 ---
 
@@ -69,7 +69,16 @@ In compliance with **GPL-2.0** and **MPL-2.0 Section 3.2**:
 
 ---
 
-## 4. Reference & Public Standards
+## 4. Hardware Bezel Artwork & Shader Frame Assets (`app/src/main/assets/bezels/`)
+
+| Component | License | Copyright Holder | Upstream Repository |
+| --- | --- | --- | --- |
+| **Duimon-Mega-Bezel** | **GPL-3.0** | Duimon | https://github.com/Duimon/Duimon-Mega-Bezel |
+| **HSM Mega Bezel** | **GPL-3.0** | HyperspaceMadness | https://github.com/HyperspaceMadness/Mega_Bezel |
+
+---
+
+## 5. Reference & Public Standards
 
 - **RetroArch GLSL/SLANG Shaders** - Public community display shaders and CRT/LCD presets.
 - **Libretro Thumbnails** (https://github.com/libretro-thumbnails) - Optional public boxart and title snapshot index (`Nintendo - Nintendo Entertainment System` and `Nintendo - Family Computer Disk System`).

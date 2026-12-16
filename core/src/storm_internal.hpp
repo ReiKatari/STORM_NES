@@ -13,6 +13,15 @@
 
 namespace storm {
 
+struct ColorCorrectionProfile {
+    float matrix[9]; // row-major 3x3 RGB -> RGB
+    float gamma;
+    float contrast;
+    float brightness;
+};
+
+const ColorCorrectionProfile& get_color_correction_profile(int cc_mode);
+
 // Color LUT (cached 128 KiB RGB555 LUT) + single-pass software video post-processing
 struct VideoPostProcessor {
     std::vector<uint32_t> prev_frame;
@@ -42,7 +51,7 @@ struct AudioDsp {
     static constexpr size_t kWsolaOverlap = 512;
     static constexpr size_t kWsolaHopOut = 512;
     static constexpr size_t kWsolaSeek = 256;
-    static constexpr int kFadeFrames = 128;
+    static constexpr int kFadeFrames = 64;
 
     float hp_prev_in_l = 0.0f;
     float hp_prev_in_r = 0.0f;
@@ -54,6 +63,9 @@ struct AudioDsp {
     float hist_l[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float hist_r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float frac_pos = 0.0f;
+    double drc_integral_ = 0.0;
+    double drc_smooth_adj_ = 1.0;
+    double fill_ema_ = 0.5;
 
     std::atomic<float> ext_fill_ratio_{-1.0f};
     std::atomic<bool> rewind_active_{false};

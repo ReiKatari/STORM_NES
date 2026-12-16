@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormnes.emulator.R
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.ui.common.StormBottomBackBar
 import com.stormnes.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormnes.emulator.ui.common.StormDsDialogScaffold
@@ -63,6 +63,7 @@ fun parseLinkStatus(raw: String): LinkStatusInfo {
 
 @Composable
 fun MultiplayerHubOverlay(
+    nativeHandle: Long = 0L,
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
@@ -134,7 +135,7 @@ fun MultiplayerHubOverlay(
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    MultiplayerPanelContent(nativeHandle = 0L)
+                    MultiplayerPanelContent(nativeHandle = nativeHandle)
                 }
 
                 StormBottomBackBar(onBack = onDismiss)
@@ -145,14 +146,14 @@ fun MultiplayerHubOverlay(
 
 @Composable
 fun MultiplayerPanelContent(
-    @Suppress("UNUSED_PARAMETER") nativeHandle: Long = 0L,
+    nativeHandle: Long = 0L,
     romTitle: String? = null,
     onConfigChanged: (() -> Unit)? = null,
 ) {
     val colors = watermelon
     val accent = colors.green
     val onAccent = if (accent.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = NesPrefs.coreConfigState.value
 
     val fourScoreModes = listOf(
         0 to R.string.nes_four_score_auto,
@@ -232,7 +233,7 @@ fun MultiplayerPanelContent(
                             .background(if (sel) accent else colors.bg)
                             .border(1.dp, if (sel) accent else colors.line, RoundedCornerShape(10.dp))
                             .clickable {
-                                GbcaPrefs.updateCoreConfig { it.copy(fourScoreMode = modeId) }
+                                NesPrefs.updateCoreConfig { it.copy(fourScoreMode = modeId) }
                                 onConfigChanged?.invoke()
                             }
                             .padding(vertical = 9.dp, horizontal = 6.dp),
@@ -278,7 +279,7 @@ fun MultiplayerPanelContent(
                             .background(if (sel) accent else colors.bg)
                             .border(1.dp, if (sel) accent else colors.line, RoundedCornerShape(10.dp))
                             .clickable {
-                                GbcaPrefs.updateCoreConfig { it.copy(zapperMode = modeId) }
+                                NesPrefs.updateCoreConfig { it.copy(zapperMode = modeId) }
                                 onConfigChanged?.invoke()
                             }
                             .padding(vertical = 9.dp, horizontal = 6.dp),
@@ -306,7 +307,7 @@ fun MultiplayerPanelContent(
                 .background(colors.surface2)
                 .border(1.dp, colors.line, RoundedCornerShape(14.dp))
                 .clickable {
-                    GbcaPrefs.updateCoreConfig { it.copy(fdsAutoInsert = !it.fdsAutoInsert) }
+                    NesPrefs.updateCoreConfig { it.copy(fdsAutoInsert = !it.fdsAutoInsert) }
                     onConfigChanged?.invoke()
                 }
                 .padding(14.dp),
@@ -328,7 +329,7 @@ fun MultiplayerPanelContent(
             StormDsSwitch(
                 checked = cfg.fdsAutoInsert,
                 onCheckedChange = { c ->
-                    GbcaPrefs.updateCoreConfig { it.copy(fdsAutoInsert = c) }
+                    NesPrefs.updateCoreConfig { it.copy(fdsAutoInsert = c) }
                     onConfigChanged?.invoke()
                 },
             )

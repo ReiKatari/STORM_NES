@@ -78,7 +78,7 @@ public class CustomTitleBar : Grid
 
         _versionLabel = new TextBlock
         {
-            Text = GbcaLoc.AppVersion,
+            Text = NesLoc.AppVersion,
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.SecondaryText,
@@ -109,7 +109,7 @@ public class CustomTitleBar : Grid
 
         _fpsText = new TextBlock
         {
-            Text = GbcaLoc.T("StatusReady"),
+            Text = NesLoc.T("StatusReady"),
             FontSize = 10.5,
             FontWeight = FontWeight.Medium,
             VerticalAlignment = VerticalAlignment.Center
@@ -207,8 +207,8 @@ public class CustomTitleBar : Grid
         {
             AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
             AuroraThemeManager.Instance.ThemeChanged += OnThemeChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
-            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            NesLoc.LanguageChanged -= OnLanguageChanged;
+            NesLoc.LanguageChanged += OnLanguageChanged;
             StormNesUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormNesUiState.Instance.Emulator.FrameCompleted += OnFrameCompleted;
             StormNesUiState.Instance.EmulationStarted -= OnEmulationStarted;
@@ -226,7 +226,7 @@ public class CustomTitleBar : Grid
         DetachedFromVisualTree += (_, _) =>
         {
             AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
-            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            NesLoc.LanguageChanged -= OnLanguageChanged;
             StormNesUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormNesUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormNesUiState.Instance.EmulationStopped -= OnEmulationStopped;
@@ -348,7 +348,7 @@ public class CustomTitleBar : Grid
         btn.Resources["ButtonBackgroundPressed"] = pressed;
     }
 
-    private void OnEmulationStarted(GbcaRomRecord _)
+    private void OnEmulationStarted(NesRomRecord _)
     {
         Dispatcher.UIThread.Post(RefreshEmulationStatus);
     }
@@ -358,7 +358,7 @@ public class CustomTitleBar : Grid
         Dispatcher.UIThread.Post(RefreshEmulationStatus);
     }
 
-    private void OnFrameCompleted(GbcaFrameMetrics metrics)
+    private void OnFrameCompleted(NesFrameMetrics metrics)
     {
         long now = Environment.TickCount64;
         long prev = Interlocked.Read(ref _lastFpsPostTickMs);
@@ -390,7 +390,7 @@ public class CustomTitleBar : Grid
         {
             1 => "4-Player",
             2 => "NES 2P",
-            _ => GbcaLoc.T("TitleLinkIdle"),
+            _ => NesLoc.T("TitleLinkIdle"),
         };
     }
 
@@ -407,7 +407,7 @@ public class CustomTitleBar : Grid
         else
         {
             _isIdleReady = true;
-            _fpsText.Text = GbcaLoc.T("StatusReady");
+            _fpsText.Text = NesLoc.T("StatusReady");
             _coreText.Text = "STORM CORE";
         }
     }

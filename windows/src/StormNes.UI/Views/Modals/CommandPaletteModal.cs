@@ -37,8 +37,8 @@ public class CommandPaletteModal : AuroraGlassCard
         var mainGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), RowSpacing = 10 };
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("CmdSearchHint"),
-            HotkeyHint = GbcaLoc.T("CmdEscHint"),
+            PlaceholderText = NesLoc.T("CmdSearchHint"),
+            HotkeyHint = NesLoc.T("CmdEscHint"),
             Height = 40
         };
         _searchBox.TextChanged += (_, _) => FilterActions(_searchBox.Text ?? string.Empty);
@@ -52,10 +52,10 @@ public class CommandPaletteModal : AuroraGlassCard
         Content = mainGrid;
 
         RegisterActions();
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        NesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
-            _searchBox.PlaceholderText = GbcaLoc.T("CmdSearchHint");
-            _searchBox.HotkeyHint = GbcaLoc.T("CmdEscHint");
+            _searchBox.PlaceholderText = NesLoc.T("CmdSearchHint");
+            _searchBox.HotkeyHint = NesLoc.T("CmdEscHint");
             RegisterActions();
             FilterActions(_searchBox.Text ?? string.Empty);
         });
@@ -66,37 +66,37 @@ public class CommandPaletteModal : AuroraGlassCard
     private void RegisterActions()
     {
         _actions.Clear();
-        _actions.Add((AuroraIconKind.PlayPrism, GbcaLoc.T("CmdLaunchTitle"), GbcaLoc.T("CmdLaunchSub"), () =>
+        _actions.Add((AuroraIconKind.PlayPrism, NesLoc.T("CmdLaunchTitle"), NesLoc.T("CmdLaunchSub"), () =>
         {
             CloseRequested?.Invoke();
             StormNesUiState.Instance.StartEmulation();
         }));
-        _actions.Add((AuroraIconKind.WifiGlobe, GbcaLoc.T("NavNetplay"), GbcaLoc.T("MpTabSubtitle"), () =>
+        _actions.Add((AuroraIconKind.WifiGlobe, NesLoc.T("NavNetplay"), NesLoc.T("MpTabSubtitle"), () =>
         {
             CloseRequested?.Invoke();
             StormNesUiState.Instance.SetNavSection(NavSectionKind.Netplay);
         }));
-        _actions.Add((AuroraIconKind.ShaderPrism, GbcaLoc.T("CmdSkinsTitle"), GbcaLoc.T("CmdSkinsSub"), () =>
+        _actions.Add((AuroraIconKind.ShaderPrism, NesLoc.T("CmdSkinsTitle"), NesLoc.T("CmdSkinsSub"), () =>
         {
             CloseRequested?.Invoke();
             StormNesUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
         }));
-        _actions.Add((AuroraIconKind.SettingsCore, GbcaLoc.T("CmdSettingsTitle"), GbcaLoc.T("CmdSettingsSub"), () =>
+        _actions.Add((AuroraIconKind.SettingsCore, NesLoc.T("CmdSettingsTitle"), NesLoc.T("CmdSettingsSub"), () =>
         {
             CloseRequested?.Invoke();
             StormNesUiState.Instance.SetNavSection(NavSectionKind.Settings);
         }));
-        _actions.Add((AuroraIconKind.FolderVault, GbcaLoc.T("CmdRescanTitle"), GbcaLoc.T("CmdRescanSub"), async () =>
+        _actions.Add((AuroraIconKind.FolderVault, NesLoc.T("CmdRescanTitle"), NesLoc.T("CmdRescanSub"), async () =>
         {
             CloseRequested?.Invoke();
             await StormNesUiState.Instance.Library.ScanDirectoriesAsync(StormNesUiState.Instance.Settings.RomDirectories);
         }));
-        _actions.Add((AuroraIconKind.ThemePalette, GbcaLoc.T("CmdCycleThemeTitle"), GbcaLoc.T("CmdCycleThemeSub"), () =>
+        _actions.Add((AuroraIconKind.ThemePalette, NesLoc.T("CmdCycleThemeTitle"), NesLoc.T("CmdCycleThemeSub"), () =>
         {
             CloseRequested?.Invoke();
             CycleTheme();
         }));
-        _actions.Add((AuroraIconKind.UpdateRocket, GbcaLoc.T("CmdCheckUpdatesTitle"), GbcaLoc.T("CmdCheckUpdatesSub"), () =>
+        _actions.Add((AuroraIconKind.UpdateRocket, NesLoc.T("CmdCheckUpdatesTitle"), NesLoc.T("CmdCheckUpdatesSub"), () =>
         {
             CloseRequested?.Invoke();
             StormNesUiState.Instance.RequestUpdateCheck(true);

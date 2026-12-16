@@ -15,6 +15,7 @@ using StormNes.Core.Configuration;
 using StormNes.Core.Library;
 using StormNes.Core.Localization;
 using StormNes.Core.Native;
+using StormNes.Core.Subsystems;
 using StormNes.UI.Common;
 using StormNes.UI.Views.Bento;
 using StormNes.UI.Views.Emulation;
@@ -26,6 +27,7 @@ using StormNes.UI.Views.Settings;
 using StormNes.UI.Views.Skins;
 using StormNes.UI.Views.StatusBar;
 using StormNes.UI.Views.TitleBar;
+using StormNes.UI.Windows;
 
 namespace StormNes.UI.Views;
 
@@ -39,7 +41,7 @@ public class StormNesMainView : Grid
     private readonly NavDockView _navDock;
     private readonly BentoWorkspaceView _bentoWorkspace;
     private readonly CatalogView _catalogView;
-    private readonly GbcaSkinAndOverlayViews _skinsView;
+    private readonly NesSkinAndOverlayViews _skinsView;
     private readonly AchievementsView _achievementsView;
     private readonly NetplayView _netplayView;
     private readonly PlayerStatsView _statsView;
@@ -50,6 +52,7 @@ public class StormNesMainView : Grid
     private readonly DropImportOverlay _dropOverlay;
     private readonly AuroraModalHost _modalHost;
 
+    private SettingsWindow? _settingsWindow;
     private AuroraSearchBox? _searchBox;
     private Button? _fileMenuBtn;
     private Button? _emuMenuBtn;
@@ -92,7 +95,7 @@ public class StormNesMainView : Grid
         _centerGrid = new Grid();
         _bentoWorkspace = new BentoWorkspaceView();
         _catalogView = new CatalogView { IsVisible = false };
-        _skinsView = new GbcaSkinAndOverlayViews { IsVisible = false };
+        _skinsView = new NesSkinAndOverlayViews { IsVisible = false };
         _achievementsView = new AchievementsView { IsVisible = false };
         _netplayView = new NetplayView { IsVisible = false };
         _statsView = new PlayerStatsView { IsVisible = false };
@@ -147,11 +150,8 @@ public class StormNesMainView : Grid
 
         KeyDown += OnRootKeyDown;
         StormNesUiState.Instance.NavSectionChanged += OnNavSectionChanged;
-        StormNesUiState.Instance.SettingsTabRequested += tabIdx =>
-        {
-            StormNesUiState.Instance.SetNavSection(NavSectionKind.Settings);
-            _settingsView.OpenTab(tabIdx);
-        };
+        StormNesUiState.Instance.OpenSettingsWindowRequested += OpenSettingsWindow;
+        StormNesUiState.Instance.SettingsTabRequested += tabIdx => OpenSettingsWindow(tabIdx);
         StormNesUiState.Instance.CatalogUpdatesRequested += () => _catalogView.OpenUpdatesTab();
         StormNesUiState.Instance.EmulationStarted += _ => SwitchToEmulation(true);
         StormNesUiState.Instance.EmulationStopped += () => SwitchToEmulation(false);
@@ -159,7 +159,9 @@ public class StormNesMainView : Grid
         StormNesUiState.Instance.UpdateCheckRequested += manual => _ = CheckAndShowUpdateModalAsync(manual);
         StormNesUiState.Instance.RomModalRequested += ShowRomModal;
         StormNesUiState.Instance.CoverViewerRequested += ShowCoverViewer;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
+        StormNesUiState.Instance.DeleteRomRequested += ShowDeleteConfirmModal;
+        StormNesUiState.Instance.CloudLaunchRequested += ShowCloudLaunchModal;
+        NesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
         StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
 
         _ = ScanLibraryAndCheckGameUpdatesAsync();
@@ -194,12 +196,12 @@ public class StormNesMainView : Grid
         };
 
         var menuStrip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(14, 2, 14, 2) };
-        _fileMenuBtn = CreateMenuButton(GbcaLoc.T("MenuFile"), ShowFileMenu);
-        _emuMenuBtn = CreateMenuButton(GbcaLoc.T("MenuEmulation"), ShowEmulationMenu);
-        _toolsMenuBtn = CreateMenuButton(GbcaLoc.T("MenuTools"), ShowToolsMenu);
-        _skinsMenuBtn = CreateMenuButton(GbcaLoc.T("MenuSkins"), _ => StormNesUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
-        _configMenuBtn = CreateMenuButton(GbcaLoc.T("MenuSettings"), _ => StormNesUiState.Instance.SetNavSection(NavSectionKind.Settings));
-        _helpMenuBtn = CreateMenuButton(GbcaLoc.T("MenuHelp"), ShowHelpMenu);
+        _fileMenuBtn = CreateMenuButton(NesLoc.T("MenuFile"), ShowFileMenu);
+        _emuMenuBtn = CreateMenuButton(NesLoc.T("MenuEmulation"), ShowEmulationMenu);
+        _toolsMenuBtn = CreateMenuButton(NesLoc.T("MenuTools"), ShowToolsMenu);
+        _skinsMenuBtn = CreateMenuButton(NesLoc.T("MenuSkins"), _ => StormNesUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
+        _configMenuBtn = CreateMenuButton(NesLoc.T("MenuSettings"), _ => OpenSettingsWindow(null));
+        _helpMenuBtn = CreateMenuButton(NesLoc.T("MenuHelp"), ShowHelpMenu);
 
         menuStrip.Children.Add(_fileMenuBtn);
         menuStrip.Children.Add(_emuMenuBtn);
@@ -217,7 +219,7 @@ public class StormNesMainView : Grid
         var brandStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         _stormTitleText = new TextBlock { Text = "STORM", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
         _gbcaTitleText = new TextBlock { Text = "NES", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
-        _subTitleText = new TextBlock { Text = "- " + GbcaLoc.T("AppSubtitle"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
+        _subTitleText = new TextBlock { Text = "- " + NesLoc.T("AppSubtitle"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         brandStack.Children.Add(_stormTitleText);
         brandStack.Children.Add(_gbcaTitleText);
         brandStack.Children.Add(_subTitleText);
@@ -225,7 +227,7 @@ public class StormNesMainView : Grid
 
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = GbcaLoc.T("SearchLibraryPlaceholder"),
+            PlaceholderText = NesLoc.T("SearchLibraryPlaceholder"),
             HotkeyHint = "Ctrl+K",
             MinWidth = 200,
             MaxWidth = 320,
@@ -262,18 +264,18 @@ public class StormNesMainView : Grid
         if (_subTitleText != null)
         {
             _subTitleText.Foreground = StormThemeBrushes.SecondaryText;
-            _subTitleText.Text = "- " + GbcaLoc.T("AppSubtitle");
+            _subTitleText.Text = "- " + NesLoc.T("AppSubtitle");
         }
         if (_searchBox != null)
         {
-            _searchBox.PlaceholderText = GbcaLoc.T("SearchLibraryPlaceholder");
+            _searchBox.PlaceholderText = NesLoc.T("SearchLibraryPlaceholder");
         }
-        SetMenuText(_fileMenuBtn, GbcaLoc.T("MenuFile"));
-        SetMenuText(_emuMenuBtn, GbcaLoc.T("MenuEmulation"));
-        SetMenuText(_toolsMenuBtn, GbcaLoc.T("MenuTools"));
-        SetMenuText(_skinsMenuBtn, GbcaLoc.T("MenuSkins"));
-        SetMenuText(_configMenuBtn, GbcaLoc.T("MenuSettings"));
-        SetMenuText(_helpMenuBtn, GbcaLoc.T("MenuHelp"));
+        SetMenuText(_fileMenuBtn, NesLoc.T("MenuFile"));
+        SetMenuText(_emuMenuBtn, NesLoc.T("MenuEmulation"));
+        SetMenuText(_toolsMenuBtn, NesLoc.T("MenuTools"));
+        SetMenuText(_skinsMenuBtn, NesLoc.T("MenuSkins"));
+        SetMenuText(_configMenuBtn, NesLoc.T("MenuSettings"));
+        SetMenuText(_helpMenuBtn, NesLoc.T("MenuHelp"));
     }
 
     private static void SetMenuText(Button? btn, string text)
@@ -326,11 +328,11 @@ public class StormNesMainView : Grid
     private void ShowFileMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuOpenRom"), () => _ = PickAndOpenRomAsync()));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuScanFolder"), () => _ = PickAndScanFolderAsync()));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuRescanLibrary"), () => _ = StormNesUiState.Instance.Library.ScanDirectoriesAsync(StormNesUiState.Instance.Settings.RomDirectories)));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuOpenRom"), () => _ = PickAndOpenRomAsync()));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuScanFolder"), () => _ = PickAndScanFolderAsync()));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuRescanLibrary"), () => _ = StormNesUiState.Instance.Library.ScanDirectoriesAsync(StormNesUiState.Instance.Settings.RomDirectories)));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuExit"), () => AuroraTrayManager.Instance.RequestExit()));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuExit"), () => AuroraTrayManager.Instance.RequestExit()));
         flyout.ShowAt(anchor, true);
     }
 
@@ -339,15 +341,15 @@ public class StormNesMainView : Grid
         bool active = StormNesUiState.Instance.IsEmulationActive;
         bool paused = StormNesUiState.Instance.IsPaused;
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(active ? (paused ? GbcaLoc.T("MenuResume") : GbcaLoc.T("MenuPause")) : GbcaLoc.T("LaunchGame"), () =>
+        flyout.Items.Add(CreateMenuItem(active ? (paused ? NesLoc.T("MenuResume") : NesLoc.T("MenuPause")) : NesLoc.T("LaunchGame"), () =>
         {
             if (active) StormNesUiState.Instance.TogglePause();
             else StormNesUiState.Instance.StartEmulation();
         }));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuReset"), () => StormNesUiState.Instance.Emulator.Reset(), active));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuQuickSave"), () => StormNesUiState.Instance.Emulator.SaveState(0), active));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuQuickLoad"), () =>
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuReset"), () => StormNesUiState.Instance.Emulator.Reset(), active));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuQuickSave"), () => StormNesUiState.Instance.Emulator.SaveState(0), active));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuQuickLoad"), () =>
         {
             if (StormNesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
             {
@@ -360,20 +362,20 @@ public class StormNesMainView : Grid
     private void ShowToolsMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavAchievements"), () => StormNesUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavNetplay"), () => StormNesUiState.Instance.SetNavSection(NavSectionKind.Netplay)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavCatalog"), () => StormNesUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuSkins"), () => StormNesUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("NavAchievements"), () => StormNesUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("NavNetplay"), () => StormNesUiState.Instance.SetNavSection(NavSectionKind.Netplay)));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("NavCatalog"), () => StormNesUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuSkins"), () => StormNesUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuCommandPalette"), ShowCommandPalette));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuCommandPalette"), ShowCommandPalette));
         flyout.ShowAt(anchor, true);
     }
 
     private void ShowHelpMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuCheckUpdates"), () => StormNesUiState.Instance.RequestUpdateCheck(true)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuAbout"), ShowAboutModal));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuCheckUpdates"), () => StormNesUiState.Instance.RequestUpdateCheck(true)));
+        flyout.Items.Add(CreateMenuItem(NesLoc.T("MenuAbout"), ShowAboutModal));
         flyout.ShowAt(anchor, true);
     }
 
@@ -381,15 +383,15 @@ public class StormNesMainView : Grid
     {
         var card = new AuroraGlassCard { Width = 520, Padding = new Thickness(22), SpotlightEnabled = true };
         var sp = new StackPanel { Spacing = 10 };
-        sp.Children.Add(new TextBlock { Text = $"STORM NES {GbcaLoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = $"{GbcaLoc.T("StatusGpuDeviceLabel")}: {SkiaLcdViewportControl.ActiveRendererInfo}", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = $"STORM NES {NesLoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
+        sp.Children.Add(new TextBlock { Text = NesLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = NesLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = $"{NesLoc.T("StatusGpuDeviceLabel")}: {SkiaLcdViewportControl.ActiveRendererInfo}", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = NesLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
 
         sp.Children.Add(new TextBlock
         {
-            Text = GbcaLoc.T("AboutCreditsTitle"),
+            Text = NesLoc.T("AboutCreditsTitle"),
             FontSize = 13,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -400,7 +402,7 @@ public class StormNesMainView : Grid
             MaxHeight = 160,
             Content = new TextBlock
             {
-                Text = GbcaLoc.T("AboutCreditsBody"),
+                Text = NesLoc.T("AboutCreditsBody"),
                 FontSize = 11,
                 LineHeight = 16,
                 Foreground = StormThemeBrushes.SecondaryText,
@@ -417,12 +419,12 @@ public class StormNesMainView : Grid
             lb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { } };
             linkRow.Children.Add(lb);
         }
-        AddLink(GbcaLoc.T("PrivacyPolicyLink"), "https://github.com/ReiKatari/STORM_NES/blob/main/PRIVACY_POLICY.md");
-        AddLink(GbcaLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_NES/blob/main/THIRD_PARTY_LICENSES.md");
+        AddLink(NesLoc.T("PrivacyPolicyLink"), "https://github.com/ReiKatari/STORM_NES/blob/main/PRIVACY_POLICY.md");
+        AddLink(NesLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_NES/blob/main/THIRD_PARTY_LICENSES.md");
         sp.Children.Add(linkRow);
 
         var closeBtn = new AuroraVolumetricButton { Height = 32, Width = 140, HorizontalAlignment = HorizontalAlignment.Right };
-        closeBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        closeBtn.Content = new TextBlock { Text = NesLoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         closeBtn.Click += (_, _) => _modalHost.Dismiss();
         sp.Children.Add(closeBtn);
         card.Content = sp;
@@ -435,11 +437,11 @@ public class StormNesMainView : Grid
         if (top?.StorageProvider == null) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = GbcaLoc.T("MenuOpenRom"),
+            Title = NesLoc.T("MenuOpenRom"),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType(GbcaLoc.T("DialogRomFilterName")) { Patterns = ["*.nes", "*.fds", "*.unif", "*.unf", "*.dendy", "*.zip", "*.7z"] },
+                new FilePickerFileType(NesLoc.T("DialogRomFilterName")) { Patterns = ["*.nes", "*.fds", "*.unif", "*.unf", "*.dendy", "*.zip", "*.7z"] },
                 FilePickerFileTypes.All
             ]
         });
@@ -454,7 +456,7 @@ public class StormNesMainView : Grid
     {
         var top = TopLevel.GetTopLevel(this);
         if (top?.StorageProvider == null) return;
-        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = GbcaLoc.T("MenuScanFolder"), AllowMultiple = false });
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = NesLoc.T("MenuScanFolder"), AllowMultiple = false });
         string? folder = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
         if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
         {
@@ -479,7 +481,7 @@ public class StormNesMainView : Grid
 
         try
         {
-            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 3);
+            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(NesLoc.AppVersion, out var parsed) ? parsed : new Version(1, 4, 0);
             var updater = new AuroraDualMirrorUpdater();
             var res = await updater.CheckStormNesUpdateAsync(curVer, StormNesUiState.Instance.Settings.DefaultUpdateSource);
 
@@ -513,7 +515,7 @@ public class StormNesMainView : Grid
         {
             if (manual && modal != null)
             {
-                var curVer = new Version(1, 9, 3);
+                var curVer = new Version(1, 4, 0);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     modal.UpdateState(StormUpdateModal.UpdateModalMode.Error, new AuroraUpdateCheckResult(false, curVer, curVer, string.Empty, string.Empty, null, "None", CheckSucceeded: false, ErrorMessage: ex.Message));
@@ -529,18 +531,183 @@ public class StormNesMainView : Grid
         _modalHost.Show(palette);
     }
 
-    private void ShowRomModal(GbcaRomRecord rom, int tabIdx)
+    private void ShowRomModal(NesRomRecord rom, int tabIdx)
     {
         var modal = new RomDetailsModal(rom, tabIdx);
         modal.CloseRequested += () => _modalHost.Dismiss();
         _modalHost.Show(modal);
     }
 
-    private void ShowCoverViewer(GbcaRomRecord rom)
+    private void ShowCoverViewer(NesRomRecord rom)
     {
         var viewer = new CoverViewerModal(rom);
         viewer.CloseRequested += () => _modalHost.Dismiss();
         _modalHost.Show(viewer);
+    }
+
+    private void ShowDeleteConfirmModal(NesRomRecord rom)
+    {
+        if (rom.IsCloudSgw || rom.FilePath.StartsWith("sgw://", StringComparison.OrdinalIgnoreCase)) return;
+        var card = new AuroraGlassCard { Width = 440, Padding = new Thickness(22), SpotlightEnabled = true };
+        var sp = new StackPanel { Spacing = 12 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = NesLoc.T("ConfirmDeleteTitle"),
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = NesLoc.Format("ConfirmDeleteMsgFmt", rom.GetDisplayTitle(), rom.FileName),
+            FontSize = 12.5,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+
+        var btnRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 10,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+        var cancelBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(16, 0) };
+        cancelBtn.Content = new TextBlock
+        {
+            Text = NesLoc.T("CatalogCancelBtn"),
+            FontSize = 12,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        cancelBtn.Click += (_, _) => _modalHost.Dismiss();
+        btnRow.Children.Add(cancelBtn);
+
+        var deleteBtn = new AuroraVolumetricButton
+        {
+            Height = 34,
+            Padding = new Thickness(16, 0),
+            Background = new SolidColorBrush(Color.Parse("#EF4444")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#DC2626"))
+        };
+        deleteBtn.Content = new TextBlock
+        {
+            Text = NesLoc.T("BtnDelete"),
+            FontSize = 12,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.White,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        deleteBtn.Click += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            _modalHost.Dismiss();
+            StormNesUiState.Instance.DeleteLocalRom(rom);
+        };
+        btnRow.Children.Add(deleteBtn);
+        sp.Children.Add(btnRow);
+        card.Content = sp;
+        _modalHost.Show(card);
+    }
+
+    private void ShowCloudLaunchModal(NesRomRecord cloudRom)
+    {
+        var cts = new CancellationTokenSource();
+        var card = new AuroraGlassCard { Width = 440, Padding = new Thickness(22), SpotlightEnabled = true };
+        var sp = new StackPanel { Spacing = 10 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = NesLoc.T("SgwStreamLaunchingTitle"),
+            FontSize = 15,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.Accent,
+            TextWrapping = TextWrapping.Wrap
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = cloudRom.GetDisplayTitle(),
+            FontSize = 13,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        var bar = new ProgressBar { Minimum = 0, Maximum = 100, IsIndeterminate = true, Height = 8 };
+        sp.Children.Add(bar);
+        var statsText = new TextBlock
+        {
+            Text = NesLoc.T("CatalogLoadingMsg"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap
+        };
+        sp.Children.Add(statsText);
+
+        var cancelBtn = new AuroraVolumetricButton
+        {
+            Height = 32,
+            Padding = new Thickness(16, 0),
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        cancelBtn.Content = new TextBlock
+        {
+            Text = NesLoc.T("CatalogCancelBtn"),
+            FontSize = 12,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        cancelBtn.Click += (_, _) =>
+        {
+            cts.Cancel();
+            _modalHost.Dismiss();
+        };
+        sp.Children.Add(cancelBtn);
+        card.Content = sp;
+        _modalHost.Show(card);
+
+        var progress = new Progress<SgwDownloadProgress>(p =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (p.TotalBytes > 0)
+                {
+                    bar.IsIndeterminate = false;
+                    bar.Value = Math.Clamp(p.DownloadedBytes * 100.0 / p.TotalBytes, 0.0, 100.0);
+                    double dlMb = p.DownloadedBytes / (1024.0 * 1024.0);
+                    double totMb = p.TotalBytes / (1024.0 * 1024.0);
+                    statsText.Text = $"{dlMb:0.1} / {totMb:0.1} MB ({bar.Value:0}%)";
+                }
+                else if (!string.IsNullOrWhiteSpace(p.StatusText))
+                {
+                    statsText.Text = p.StatusText;
+                }
+            });
+        });
+
+        _ = Task.Run(async () =>
+        {
+            var res = await SgwDirectPlayService.StreamAndMaterializeCloudRomAsync(
+                cloudRom,
+                StormNesUiState.Instance.CatalogService,
+                StormNesUiState.Instance.Library,
+                progress,
+                cts.Token).ConfigureAwait(false);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                if (cts.IsCancellationRequested) return;
+                _modalHost.Dismiss();
+                if (res.Success && !string.IsNullOrWhiteSpace(res.FinalFilePath))
+                {
+                    StormNesUiState.Instance.StartStreamedEmulation(cloudRom, res.FinalFilePath);
+                }
+                else if (!string.IsNullOrWhiteSpace(res.ErrorMessage))
+                {
+                    StormNesUiState.Instance.NotifyStatus(res.ErrorMessage);
+                }
+            });
+        });
     }
 
     private void OnNavSectionChanged(NavSectionKind section)
@@ -601,6 +768,22 @@ public class StormNesMainView : Grid
         _centerGrid.Margin = _navDock.IsVisible ? new Thickness(0, 0, 0, 76) : new Thickness(0);
     }
 
+    private void OpenSettingsWindow(int? tabIndex)
+    {
+        if (_settingsWindow != null)
+        {
+            if (tabIndex.HasValue) _settingsWindow.OpenTab(tabIndex.Value);
+            _settingsWindow.Activate();
+            return;
+        }
+        var win = new SettingsWindow(tabIndex ?? 0);
+        _settingsWindow = win;
+        win.Closed += (_, _) => { if (ReferenceEquals(_settingsWindow, win)) _settingsWindow = null; };
+        var owner = _hostWindow ?? TopLevel.GetTopLevel(this) as Window;
+        if (owner != null) win.Show(owner);
+        else win.Show();
+    }
+
     public bool TryDismissOpenModal()
     {
         if (!_modalHost.IsOpen) return false;
@@ -617,6 +800,12 @@ public class StormNesMainView : Grid
 
     private void OnRootKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.OemComma && (e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
+            OpenSettingsWindow(null);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.K && (e.KeyModifiers & KeyModifiers.Control) != 0)
         {
             ShowCommandPalette();
@@ -662,7 +851,7 @@ public class StormNesMainView : Grid
                 _ = StormNesUiState.Instance.Library.ScanDirectoriesAsync([path]);
                 AuroraTactileFeedbackService.Instance.PlayAchievementChime();
             }
-            else if (File.Exists(path) && GbcaRomLibrary.IsSupportedRomExtension(path))
+            else if (File.Exists(path) && NesRomLibrary.IsSupportedRomExtension(path))
             {
                 StormNesUiState.Instance.StartRomFromPath(path);
                 AuroraTactileFeedbackService.Instance.PlayLaunchChord();

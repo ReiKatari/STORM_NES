@@ -441,6 +441,9 @@ namespace Nes
 			Nmt nmt;
 			int scanline;
 			int scanline_sleep;
+			int overclockMode;
+			int ocSleepTarget;
+			Cycle ocFrameClocks;
 
 		private:
 			PpuModel model;
@@ -570,6 +573,16 @@ namespace Nes
 			uint GetBurstPhase() const
 			{
 				return output.burstPhase;
+			}
+
+			void SetOverclockMode(int mode)
+			{
+				overclockMode = (mode >= 0 && mode <= 2) ? mode : 0;
+			}
+
+			int GetOverclockMode() const
+			{
+				return overclockMode;
 			}
 
 			void EnableSpriteLimit(bool enable)

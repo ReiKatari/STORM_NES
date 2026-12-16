@@ -6,7 +6,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import com.stormnes.emulator.R
 import com.stormnes.emulator.StormNesApplication
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -135,15 +135,15 @@ object VulkanDriverManager {
 
     fun selectDriver(driver: InstalledVulkanDriver) {
         if (!File(driver.soPath).isFile) return
-        GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = driver.soPath) }
+        NesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = driver.soPath) }
     }
 
     fun setSystemDriver() {
-        GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+        NesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
     }
 
     fun deleteDriver(context: Context, driverId: String) {
-        val currentList = GbcaPrefs.getInstalledVulkanDrivers()
+        val currentList = NesPrefs.getInstalledVulkanDrivers()
         val target = currentList.firstOrNull { it.id == driverId } ?: return
         val rootCanonical = driversRoot(context).canonicalFile
 
@@ -160,10 +160,10 @@ object VulkanDriverManager {
         }
 
         val updatedList = currentList.filterNot { it.id == driverId }
-        GbcaPrefs.saveInstalledVulkanDrivers(updatedList)
+        NesPrefs.saveInstalledVulkanDrivers(updatedList)
 
-        if (GbcaPrefs.coreConfigState.value.customVulkanDriverPath == target.soPath) {
-            GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
+        if (NesPrefs.coreConfigState.value.customVulkanDriverPath == target.soPath) {
+            NesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
         }
     }
 
@@ -356,7 +356,7 @@ object VulkanDriverManager {
                 else -> StormNesApplication.appString(R.string.vk_custom_driver_fallback)
             }
 
-            val existingDrivers = GbcaPrefs.getInstalledVulkanDrivers()
+            val existingDrivers = NesPrefs.getInstalledVulkanDrivers()
             val duplicate = existingDrivers.firstOrNull { existing ->
                 (sourceRepo != null && assetFileName != null &&
                     existing.sourceRepo == sourceRepo && existing.assetFileName == assetFileName) ||
@@ -409,8 +409,8 @@ object VulkanDriverManager {
             )
 
             val nextList = existingDrivers.filterNot { it.id == finalId } + installedDriver
-            GbcaPrefs.saveInstalledVulkanDrivers(nextList)
-            GbcaPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = installedDriver.soPath) }
+            NesPrefs.saveInstalledVulkanDrivers(nextList)
+            NesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = installedDriver.soPath) }
             return installedDriver
         } catch (de: DriverException) {
             pendingRoot.deleteRecursively()

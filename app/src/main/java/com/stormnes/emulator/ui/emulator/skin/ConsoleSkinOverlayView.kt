@@ -1,8 +1,6 @@
 package com.stormnes.emulator.ui.emulator.skin
 
 import android.content.Context
-import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,9 +31,6 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -43,8 +38,10 @@ import com.stormnes.emulator.R
 import com.stormnes.emulator.StormNesApplication
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.model.ScreenRectConfig
+import com.stormnes.emulator.ui.emulator.overlay.BezelCutoutSpec
+import com.stormnes.emulator.ui.emulator.overlay.PlayfieldLayoutSolver
 
-enum class GbcaSkinId(
+enum class NesSkinId(
     val key: String,
     val system: ConsoleSystem?,
     @StringRes val labelRes: Int,
@@ -142,10 +139,10 @@ enum class GbcaSkinId(
     fun localizedLabel(): String = stringResource(labelRes)
 
     companion object {
-        fun forSystem(system: ConsoleSystem): List<GbcaSkinId> =
+        fun forSystem(system: ConsoleSystem): List<NesSkinId> =
             entries.filter { it.system == system } + listOf(NONE)
 
-        fun fromKey(key: String?, system: ConsoleSystem): GbcaSkinId {
+        fun fromKey(key: String?, system: ConsoleSystem): NesSkinId {
             val found = entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
             if (found == NONE) return NONE
             if (found != null && found.system == system) return found
@@ -171,100 +168,98 @@ private data class SkinColors(
     val bezelInner: Color,
     val accent: Color,
     val secondaryTrim: Color,
-    val brandText: Color,
     val powerLed: Color,
     val form: HardwareShellForm,
     val translucent: Boolean = false,
     val metallic: Boolean = false,
-    val title: String,
 )
 
-private fun resolvePalette(id: GbcaSkinId): SkinColors = when (id) {
+private fun resolvePalette(id: NesSkinId): SkinColors = when (id) {
     // 1. NES
-    GbcaSkinId.NES_FRONT_LOADER -> SkinColors(Color(0xFFD5D4CE), Color(0xFF9EA0A6), Color(0xFF2B2D35), Color(0xFF16181F), Color(0xFFE11D48), Color(0xFF3A3D48), Color(0xFFF1F5F9), Color(0xFFFF2442), HardwareShellForm.NES_CONSOLE, false, false, "NINTENDO ENTERTAINMENT SYSTEM")
-    GbcaSkinId.NES_TOP_LOADER -> SkinColors(Color(0xFFDCDAD4), Color(0xFFA9ABB2), Color(0xFF474B57), Color(0xFF1D2029), Color(0xFFDC2626), Color(0xFF64748B), Color(0xFFF8FAFC), Color(0xFFEF4444), HardwareShellForm.NES_CONSOLE, false, false, "NES-101 TOP LOADER")
-    GbcaSkinId.NES_ACTION_SET -> SkinColors(Color(0xFFCFCED4), Color(0xFF8C8E98), Color(0xFF262933), Color(0xFF12141A), Color(0xFFF97316), Color(0xFFE11D48), Color(0xFFF8FAFC), Color(0xFFFF3B30), HardwareShellForm.NES_CONSOLE, false, false, "NES ACTION SET")
-    GbcaSkinId.NES_CHALLENGE_SET -> SkinColors(Color(0xFFC4C5CC), Color(0xFF7B7D88), Color(0xFF1E222B), Color(0xFF101218), Color(0xFF38BDF8), Color(0xFFE11D48), Color(0xFFE2E8F0), Color(0xFFFF2442), HardwareShellForm.NES_CONSOLE, false, false, "NES CHALLENGE SET")
-    GbcaSkinId.NES_GOLD_EDITION -> SkinColors(Color(0xFFF6D365), Color(0xFFB48119), Color(0xFFD97706), Color(0xFF231D0F), Color(0xFFFEF08A), Color(0xFFB45309), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.NES_CONSOLE, false, true, "NES GOLD EDITION")
-    GbcaSkinId.NES_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF93C5FD), Color(0xFF3B82F6), Color(0xFF60A5FA), Color(0xFF0F172A), Color(0xFFBAE6FD), Color(0xFF1D4ED8), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.NES_CONSOLE, true, false, "NES CRYSTAL EDITION")
-    GbcaSkinId.NES_MATTE_BLACK -> SkinColors(Color(0xFF23262F), Color(0xFF101218), Color(0xFF3E4352), Color(0xFF0E1015), Color(0xFFEF4444), Color(0xFF334155), Color(0xFFE2E8F0), Color(0xFFEF4444), HardwareShellForm.NES_CONSOLE, false, false, "NES MATTE BLACK")
-    GbcaSkinId.NES_ZAPPER_ORANGE -> SkinColors(Color(0xFFFB923C), Color(0xFFC2410C), Color(0xFF334155), Color(0xFF141820), Color(0xFFFDBA74), Color(0xFF7C2D12), Color(0xFFFFF7ED), Color(0xFFEF4444), HardwareShellForm.NES_CONSOLE, false, false, "NES ZAPPER EDITION")
-    GbcaSkinId.NES_STORM_AURORA -> SkinColors(Color(0xFF0E1526), Color(0xFF050810), Color(0xFF00E5FF), Color(0xFF070A12), Color(0xFF00E5FF), Color(0xFF22C55E), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM NES AURORA")
-    GbcaSkinId.NES_STORM_STYLE -> SkinColors(Color(0xFF18102C), Color(0xFF090612), Color(0xFFA855F7), Color(0xFF0B0714), Color(0xFFEC4899), Color(0xFF38BDF8), Color(0xFFFDF4FF), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false, "STORM STYLE NES")
+    NesSkinId.NES_FRONT_LOADER -> SkinColors(Color(0xFFD5D4CE), Color(0xFF9EA0A6), Color(0xFF2B2D35), Color(0xFF16181F), Color(0xFFE11D48), Color(0xFF3A3D48), Color(0xFFFF2442), HardwareShellForm.NES_CONSOLE, false, false)
+    NesSkinId.NES_TOP_LOADER -> SkinColors(Color(0xFFDCDAD4), Color(0xFFA9ABB2), Color(0xFF474B57), Color(0xFF1D2029), Color(0xFFDC2626), Color(0xFF64748B), Color(0xFFEF4444), HardwareShellForm.NES_CONSOLE, false, false)
+    NesSkinId.NES_ACTION_SET -> SkinColors(Color(0xFFCFCED4), Color(0xFF8C8E98), Color(0xFF262933), Color(0xFF12141A), Color(0xFFF97316), Color(0xFFE11D48), Color(0xFFFF3B30), HardwareShellForm.NES_CONSOLE, false, false)
+    NesSkinId.NES_CHALLENGE_SET -> SkinColors(Color(0xFFC4C5CC), Color(0xFF7B7D88), Color(0xFF1E222B), Color(0xFF101218), Color(0xFF38BDF8), Color(0xFFE11D48), Color(0xFFFF2442), HardwareShellForm.NES_CONSOLE, false, false)
+    NesSkinId.NES_GOLD_EDITION -> SkinColors(Color(0xFFF6D365), Color(0xFFB48119), Color(0xFFD97706), Color(0xFF231D0F), Color(0xFFFEF08A), Color(0xFFB45309), Color(0xFF22C55E), HardwareShellForm.NES_CONSOLE, false, true)
+    NesSkinId.NES_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF93C5FD), Color(0xFF3B82F6), Color(0xFF60A5FA), Color(0xFF0F172A), Color(0xFFBAE6FD), Color(0xFF1D4ED8), Color(0xFF38BDF8), HardwareShellForm.NES_CONSOLE, true, false)
+    NesSkinId.NES_MATTE_BLACK -> SkinColors(Color(0xFF23262F), Color(0xFF101218), Color(0xFF3E4352), Color(0xFF0E1015), Color(0xFFEF4444), Color(0xFF334155), Color(0xFFEF4444), HardwareShellForm.NES_CONSOLE, false, false)
+    NesSkinId.NES_ZAPPER_ORANGE -> SkinColors(Color(0xFFFB923C), Color(0xFFC2410C), Color(0xFF334155), Color(0xFF141820), Color(0xFFFDBA74), Color(0xFF7C2D12), Color(0xFFEF4444), HardwareShellForm.NES_CONSOLE, false, false)
+    NesSkinId.NES_STORM_AURORA -> SkinColors(Color(0xFF0E1526), Color(0xFF050810), Color(0xFF00E5FF), Color(0xFF070A12), Color(0xFF00E5FF), Color(0xFF22C55E), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false)
+    NesSkinId.NES_STORM_STYLE -> SkinColors(Color(0xFF18102C), Color(0xFF090612), Color(0xFFA855F7), Color(0xFF0B0714), Color(0xFFEC4899), Color(0xFF38BDF8), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false)
 
     // 2. FAMICOM
-    GbcaSkinId.FC_HVC001 -> SkinColors(Color(0xFFF8F4EB), Color(0xFFD6CEC0), Color(0xFF991B1B), Color(0xFF2B1014), Color(0xFFDC2626), Color(0xFFD4AF37), Color(0xFFFEF3C7), Color(0xFFEF4444), HardwareShellForm.FAMICOM, false, false, "FAMILY COMPUTER HVC-001")
-    GbcaSkinId.FC_AV_HVC101 -> SkinColors(Color(0xFFD9D8D2), Color(0xFF9E9EA6), Color(0xFF475569), Color(0xFF1A1C23), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFFF8FAFC), Color(0xFFEF4444), HardwareShellForm.FAMICOM, false, false, "AV FAMICOM HVC-101")
-    GbcaSkinId.FC_TWIN_RED -> SkinColors(Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFF1E293B), Color(0xFF111318), Color(0xFFFCA5A5), Color(0xFF450A0A), Color(0xFFFEF2F2), Color(0xFF22C55E), HardwareShellForm.FAMICOM, false, false, "TWIN FAMICOM RED")
-    GbcaSkinId.FC_TWIN_BLACK -> SkinColors(Color(0xFF1F242D), Color(0xFF0E1015), Color(0xFF334155), Color(0xFF0B0D12), Color(0xFF10B981), Color(0xFFEF4444), Color(0xFFF1F5F9), Color(0xFF10B981), HardwareShellForm.FAMICOM, false, false, "TWIN FAMICOM BLACK")
-    GbcaSkinId.FC_SHARP_C1 -> SkinColors(Color(0xFF991B1B), Color(0xFF450A0A), Color(0xFF334155), Color(0xFF11141B), Color(0xFFF87171), Color(0xFF1E293B), Color(0xFFF8FAFC), Color(0xFFEF4444), HardwareShellForm.FAMICOM, false, false, "SHARP C1 FAMICOM")
-    GbcaSkinId.FC_TITLER -> SkinColors(Color(0xFF2B303A), Color(0xFF141820), Color(0xFF64748B), Color(0xFF111318), Color(0xFF38BDF8), Color(0xFF475569), Color(0xFFE2E8F0), Color(0xFF38BDF8), HardwareShellForm.FAMICOM, false, true, "FAMICOM TITLER")
-    GbcaSkinId.FC_GOLD_EDITION -> SkinColors(Color(0xFFFDE047), Color(0xFFB45309), Color(0xFF92400E), Color(0xFF241606), Color(0xFFFEF08A), Color(0xFFDC2626), Color(0xFFFEF9C3), Color(0xFFEF4444), HardwareShellForm.FAMICOM, false, true, "FAMICOM GOLD EDITION")
-    GbcaSkinId.FC_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFFFCA5A5), Color(0xFFDC2626), Color(0xFFF87171), Color(0xFF1B0C10), Color(0xFFFECACA), Color(0xFF991B1B), Color(0xFFFFF1F2), Color(0xFFFB7185), HardwareShellForm.FAMICOM, true, false, "FAMICOM CRYSTAL")
-    GbcaSkinId.FC_STORM_AURORA -> SkinColors(Color(0xFF1E1024), Color(0xFF0A050E), Color(0xFFF43F5E), Color(0xFF0D0610), Color(0xFFF43F5E), Color(0xFFFACC15), Color(0xFFFFE4E6), Color(0xFFF43F5E), HardwareShellForm.AURORA, false, false, "STORM FC AURORA")
-    GbcaSkinId.FC_STORM_STYLE -> SkinColors(Color(0xFF280B18), Color(0xFF10040A), Color(0xFFFB7185), Color(0xFF12060B), Color(0xFFF43F5E), Color(0xFF38BDF8), Color(0xFFFFF1F2), Color(0xFFFB7185), HardwareShellForm.AURORA, false, false, "STORM STYLE FAMICOM")
+    NesSkinId.FC_HVC001 -> SkinColors(Color(0xFFF8F4EB), Color(0xFFD6CEC0), Color(0xFF991B1B), Color(0xFF2B1014), Color(0xFFDC2626), Color(0xFFD4AF37), Color(0xFFEF4444), HardwareShellForm.FAMICOM, false, false)
+    NesSkinId.FC_AV_HVC101 -> SkinColors(Color(0xFFD9D8D2), Color(0xFF9E9EA6), Color(0xFF475569), Color(0xFF1A1C23), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFFEF4444), HardwareShellForm.FAMICOM, false, false)
+    NesSkinId.FC_TWIN_RED -> SkinColors(Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFF1E293B), Color(0xFF111318), Color(0xFFFCA5A5), Color(0xFF450A0A), Color(0xFF22C55E), HardwareShellForm.FAMICOM, false, false)
+    NesSkinId.FC_TWIN_BLACK -> SkinColors(Color(0xFF1F242D), Color(0xFF0E1015), Color(0xFF334155), Color(0xFF0B0D12), Color(0xFF10B981), Color(0xFFEF4444), Color(0xFF10B981), HardwareShellForm.FAMICOM, false, false)
+    NesSkinId.FC_SHARP_C1 -> SkinColors(Color(0xFF991B1B), Color(0xFF450A0A), Color(0xFF334155), Color(0xFF11141B), Color(0xFFF87171), Color(0xFF1E293B), Color(0xFFEF4444), HardwareShellForm.FAMICOM, false, false)
+    NesSkinId.FC_TITLER -> SkinColors(Color(0xFF2B303A), Color(0xFF141820), Color(0xFF64748B), Color(0xFF111318), Color(0xFF38BDF8), Color(0xFF475569), Color(0xFF38BDF8), HardwareShellForm.FAMICOM, false, true)
+    NesSkinId.FC_GOLD_EDITION -> SkinColors(Color(0xFFFDE047), Color(0xFFB45309), Color(0xFF92400E), Color(0xFF241606), Color(0xFFFEF08A), Color(0xFFDC2626), Color(0xFFEF4444), HardwareShellForm.FAMICOM, false, true)
+    NesSkinId.FC_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFFFCA5A5), Color(0xFFDC2626), Color(0xFFF87171), Color(0xFF1B0C10), Color(0xFFFECACA), Color(0xFF991B1B), Color(0xFFFB7185), HardwareShellForm.FAMICOM, true, false)
+    NesSkinId.FC_STORM_AURORA -> SkinColors(Color(0xFF1E1024), Color(0xFF0A050E), Color(0xFFF43F5E), Color(0xFF0D0610), Color(0xFFF43F5E), Color(0xFFFACC15), Color(0xFFF43F5E), HardwareShellForm.AURORA, false, false)
+    NesSkinId.FC_STORM_STYLE -> SkinColors(Color(0xFF280B18), Color(0xFF10040A), Color(0xFFFB7185), Color(0xFF12060B), Color(0xFFF43F5E), Color(0xFF38BDF8), Color(0xFFFB7185), HardwareShellForm.AURORA, false, false)
 
     // 3. FDS
-    GbcaSkinId.FDS_RED_TWIN -> SkinColors(Color(0xFFB91C1C), Color(0xFF7F1D1D), Color(0xFFF5F0E6), Color(0xFF1B1014), Color(0xFFFACC15), Color(0xFFD97706), Color(0xFFFEF3C7), Color(0xFF22C55E), HardwareShellForm.FDS_DISK, false, false, "FAMICOM DISK SYSTEM")
-    GbcaSkinId.FDS_YELLOW_DISK -> SkinColors(Color(0xFFFACC15), Color(0xFFCA8A04), Color(0xFF991B1B), Color(0xFF1F160A), Color(0xFFEF4444), Color(0xFF854D0E), Color(0xFFFEF9C3), Color(0xFFEF4444), HardwareShellForm.FDS_DISK, false, false, "FDS YELLOW DISK")
-    GbcaSkinId.FDS_TWIN_AN500R -> SkinColors(Color(0xFFDC2626), Color(0xFF991B1B), Color(0xFF1E293B), Color(0xFF0F131A), Color(0xFFFCA5A5), Color(0xFF334155), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.FDS_DISK, false, false, "TWIN FAMICOM AN-500R")
-    GbcaSkinId.FDS_TWIN_AN500B -> SkinColors(Color(0xFF262A34), Color(0xFF111319), Color(0xFF475569), Color(0xFF0C0E13), Color(0xFFE11D48), Color(0xFF334155), Color(0xFFF1F5F9), Color(0xFFEF4444), HardwareShellForm.FDS_DISK, false, false, "TWIN FAMICOM AN-500B")
-    GbcaSkinId.FDS_TWIN_AN505BK -> SkinColors(Color(0xFF181C24), Color(0xFF090B10), Color(0xFF10B981), Color(0xFF0A0D12), Color(0xFF34D399), Color(0xFF059669), Color(0xFFECFDF5), Color(0xFF10B981), HardwareShellForm.FDS_DISK, false, false, "TWIN FAMICOM AN-505-BK")
-    GbcaSkinId.FDS_DISK_WRITER -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFFDC2626), Color(0xFF181A22), Color(0xFFEF4444), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.FDS_DISK, false, true, "FDS DISK WRITER")
-    GbcaSkinId.FDS_GOLD_EDITION -> SkinColors(Color(0xFFFCD34D), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1E1408), Color(0xFFFEF08A), Color(0xFF92400E), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.FDS_DISK, false, true, "FDS GOLD EDITION")
-    GbcaSkinId.FDS_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFFFDE047), Color(0xFFD97706), Color(0xFFFACC15), Color(0xFF1C1406), Color(0xFFFEF08A), Color(0xFF92400E), Color(0xFFFEFCE8), Color(0xFFFACC15), HardwareShellForm.FDS_DISK, true, false, "FDS CRYSTAL EDITION")
-    GbcaSkinId.FDS_STORM_AURORA -> SkinColors(Color(0xFF1F120A), Color(0xFF0B0603), Color(0xFFF59E0B), Color(0xFF100A05), Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFFFEF3C7), Color(0xFFF59E0B), HardwareShellForm.AURORA, false, false, "STORM FDS AURORA")
-    GbcaSkinId.FDS_STORM_STYLE -> SkinColors(Color(0xFF250D14), Color(0xFF0F0508), Color(0xFFE11D48), Color(0xFF12060A), Color(0xFFFACC15), Color(0xFFE11D48), Color(0xFFFFF1F2), Color(0xFFFACC15), HardwareShellForm.AURORA, false, false, "STORM STYLE FDS")
+    NesSkinId.FDS_RED_TWIN -> SkinColors(Color(0xFFB91C1C), Color(0xFF7F1D1D), Color(0xFFF5F0E6), Color(0xFF1B1014), Color(0xFFFACC15), Color(0xFFD97706), Color(0xFF22C55E), HardwareShellForm.FDS_DISK, false, false)
+    NesSkinId.FDS_YELLOW_DISK -> SkinColors(Color(0xFFFACC15), Color(0xFFCA8A04), Color(0xFF991B1B), Color(0xFF1F160A), Color(0xFFEF4444), Color(0xFF854D0E), Color(0xFFEF4444), HardwareShellForm.FDS_DISK, false, false)
+    NesSkinId.FDS_TWIN_AN500R -> SkinColors(Color(0xFFDC2626), Color(0xFF991B1B), Color(0xFF1E293B), Color(0xFF0F131A), Color(0xFFFCA5A5), Color(0xFF334155), Color(0xFF22C55E), HardwareShellForm.FDS_DISK, false, false)
+    NesSkinId.FDS_TWIN_AN500B -> SkinColors(Color(0xFF262A34), Color(0xFF111319), Color(0xFF475569), Color(0xFF0C0E13), Color(0xFFE11D48), Color(0xFF334155), Color(0xFFEF4444), HardwareShellForm.FDS_DISK, false, false)
+    NesSkinId.FDS_TWIN_AN505BK -> SkinColors(Color(0xFF181C24), Color(0xFF090B10), Color(0xFF10B981), Color(0xFF0A0D12), Color(0xFF34D399), Color(0xFF059669), Color(0xFF10B981), HardwareShellForm.FDS_DISK, false, false)
+    NesSkinId.FDS_DISK_WRITER -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFFDC2626), Color(0xFF181A22), Color(0xFFEF4444), Color(0xFF475569), Color(0xFF22C55E), HardwareShellForm.FDS_DISK, false, true)
+    NesSkinId.FDS_GOLD_EDITION -> SkinColors(Color(0xFFFCD34D), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1E1408), Color(0xFFFEF08A), Color(0xFF92400E), Color(0xFF22C55E), HardwareShellForm.FDS_DISK, false, true)
+    NesSkinId.FDS_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFFFDE047), Color(0xFFD97706), Color(0xFFFACC15), Color(0xFF1C1406), Color(0xFFFEF08A), Color(0xFF92400E), Color(0xFFFACC15), HardwareShellForm.FDS_DISK, true, false)
+    NesSkinId.FDS_STORM_AURORA -> SkinColors(Color(0xFF1F120A), Color(0xFF0B0603), Color(0xFFF59E0B), Color(0xFF100A05), Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFFF59E0B), HardwareShellForm.AURORA, false, false)
+    NesSkinId.FDS_STORM_STYLE -> SkinColors(Color(0xFF250D14), Color(0xFF0F0508), Color(0xFFE11D48), Color(0xFF12060A), Color(0xFFFACC15), Color(0xFFE11D48), Color(0xFFFACC15), HardwareShellForm.AURORA, false, false)
 
     // 4. DENDY
-    GbcaSkinId.DENDY_CLASSIC -> SkinColors(Color(0xFFDEDCD3), Color(0xFFB4B0A4), Color(0xFF475569), Color(0xFF1E222A), Color(0xFFDC2626), Color(0xFF2563EB), Color(0xFFF8FAFC), Color(0xFFFF2442), HardwareShellForm.DENDY, false, false, "STEEPLER DENDY CLASSIC")
-    GbcaSkinId.DENDY_JUNIOR -> SkinColors(Color(0xFFECEAE2), Color(0xFFC2BEB2), Color(0xFF3B4252), Color(0xFF191D24), Color(0xFFEF4444), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFFEF4444), HardwareShellForm.DENDY, false, false, "DENDY JUNIOR")
-    GbcaSkinId.DENDY_JUNIOR_II -> SkinColors(Color(0xFF272B36), Color(0xFF13161D), Color(0xFF64748B), Color(0xFF101218), Color(0xFFFACC15), Color(0xFFEF4444), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.DENDY, false, false, "DENDY JUNIOR II")
-    GbcaSkinId.DENDY_JUNIOR_IVP -> SkinColors(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF94A3B8), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF2563EB), Color(0xFFF1F5F9), Color(0xFF38BDF8), HardwareShellForm.DENDY, false, false, "DENDY JUNIOR IVP")
-    GbcaSkinId.DENDY_SUBOR_PRO -> SkinColors(Color(0xFFCBD5E1), Color(0xFF94A3B8), Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF2563EB), Color(0xFFDC2626), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.DENDY, false, true, "DENDY PRO 1994")
-    GbcaSkinId.DENDY_ELEPHANT -> SkinColors(Color(0xFF9CA3AF), Color(0xFF6B7280), Color(0xFF374151), Color(0xFF111827), Color(0xFFF59E0B), Color(0xFF4B5563), Color(0xFFF9FAFB), Color(0xFFEF4444), HardwareShellForm.DENDY, false, false, "DENDY ELEPHANT GREY")
-    GbcaSkinId.DENDY_GOLD_EDITION -> SkinColors(Color(0xFFF6D365), Color(0xFFB48119), Color(0xFF92400E), Color(0xFF201809), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.DENDY, false, true, "DENDY GOLD EDITION")
-    GbcaSkinId.DENDY_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF86EFAC), Color(0xFF16A34A), Color(0xFF4ADE80), Color(0xFF0D2114), Color(0xFFBBF7D0), Color(0xFF15803D), Color(0xFFECFDF5), Color(0xFF4ADE80), HardwareShellForm.DENDY, true, false, "DENDY CRYSTAL")
-    GbcaSkinId.DENDY_STORM_AURORA -> SkinColors(Color(0xFF10192D), Color(0xFF060A14), Color(0xFF38BDF8), Color(0xFF080D18), Color(0xFF38BDF8), Color(0xFFEF4444), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.AURORA, false, false, "STORM DENDY AURORA")
-    GbcaSkinId.DENDY_STORM_STYLE -> SkinColors(Color(0xFF1E142B), Color(0xFF0B0712), Color(0xFFF97316), Color(0xFF100A16), Color(0xFFFACC15), Color(0xFFF97316), Color(0xFFFFF7ED), Color(0xFFFACC15), HardwareShellForm.AURORA, false, false, "STORM STYLE DENDY")
+    NesSkinId.DENDY_CLASSIC -> SkinColors(Color(0xFFDEDCD3), Color(0xFFB4B0A4), Color(0xFF475569), Color(0xFF1E222A), Color(0xFFDC2626), Color(0xFF2563EB), Color(0xFFFF2442), HardwareShellForm.DENDY, false, false)
+    NesSkinId.DENDY_JUNIOR -> SkinColors(Color(0xFFECEAE2), Color(0xFFC2BEB2), Color(0xFF3B4252), Color(0xFF191D24), Color(0xFFEF4444), Color(0xFF475569), Color(0xFFEF4444), HardwareShellForm.DENDY, false, false)
+    NesSkinId.DENDY_JUNIOR_II -> SkinColors(Color(0xFF272B36), Color(0xFF13161D), Color(0xFF64748B), Color(0xFF101218), Color(0xFFFACC15), Color(0xFFEF4444), Color(0xFF22C55E), HardwareShellForm.DENDY, false, false)
+    NesSkinId.DENDY_JUNIOR_IVP -> SkinColors(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF94A3B8), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF2563EB), Color(0xFF38BDF8), HardwareShellForm.DENDY, false, false)
+    NesSkinId.DENDY_SUBOR_PRO -> SkinColors(Color(0xFFCBD5E1), Color(0xFF94A3B8), Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF2563EB), Color(0xFFDC2626), Color(0xFF22C55E), HardwareShellForm.DENDY, false, true)
+    NesSkinId.DENDY_ELEPHANT -> SkinColors(Color(0xFF9CA3AF), Color(0xFF6B7280), Color(0xFF374151), Color(0xFF111827), Color(0xFFF59E0B), Color(0xFF4B5563), Color(0xFFEF4444), HardwareShellForm.DENDY, false, false)
+    NesSkinId.DENDY_GOLD_EDITION -> SkinColors(Color(0xFFF6D365), Color(0xFFB48119), Color(0xFF92400E), Color(0xFF201809), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFF22C55E), HardwareShellForm.DENDY, false, true)
+    NesSkinId.DENDY_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF86EFAC), Color(0xFF16A34A), Color(0xFF4ADE80), Color(0xFF0D2114), Color(0xFFBBF7D0), Color(0xFF15803D), Color(0xFF4ADE80), HardwareShellForm.DENDY, true, false)
+    NesSkinId.DENDY_STORM_AURORA -> SkinColors(Color(0xFF10192D), Color(0xFF060A14), Color(0xFF38BDF8), Color(0xFF080D18), Color(0xFF38BDF8), Color(0xFFEF4444), Color(0xFF38BDF8), HardwareShellForm.AURORA, false, false)
+    NesSkinId.DENDY_STORM_STYLE -> SkinColors(Color(0xFF1E142B), Color(0xFF0B0712), Color(0xFFF97316), Color(0xFF100A16), Color(0xFFFACC15), Color(0xFFF97316), Color(0xFFFACC15), HardwareShellForm.AURORA, false, false)
 
     // 5. VS. SYSTEM
-    GbcaSkinId.VS_RED_TENT -> SkinColors(Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFF1E293B), Color(0xFF0F1318), Color(0xFFFACC15), Color(0xFF991B1B), Color(0xFFFEF2F2), Color(0xFFFACC15), HardwareShellForm.ARCADE_CAB, false, false, "NINTENDO VS. RED TENT")
-    GbcaSkinId.VS_UNISYSTEM -> SkinColors(Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF090D16), Color(0xFF60A5FA), Color(0xFF1D4ED8), Color(0xFFEFF6FF), Color(0xFF38BDF8), HardwareShellForm.ARCADE_CAB, false, false, "VS. UNISYSTEM")
-    GbcaSkinId.VS_DUALSYSTEM -> SkinColors(Color(0xFF334155), Color(0xFF0F172A), Color(0xFFEF4444), Color(0xFF0B0F19), Color(0xFFF87171), Color(0xFF38BDF8), Color(0xFFF8FAFC), Color(0xFFEF4444), HardwareShellForm.ARCADE_CAB, false, true, "VS. DUALSYSTEM")
-    GbcaSkinId.VS_SKY_BLUE -> SkinColors(Color(0xFF0284C7), Color(0xFF0369A1), Color(0xFF1E293B), Color(0xFF0B141E), Color(0xFF7DD3FC), Color(0xFF075985), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.ARCADE_CAB, false, false, "VS. SKY CABINET")
-    GbcaSkinId.VS_CRIMSON_ARCADE -> SkinColors(Color(0xFF991B1B), Color(0xFF450A0A), Color(0xFF374151), Color(0xFF111827), Color(0xFFFCA5A5), Color(0xFF7F1D1D), Color(0xFFFFF1F2), Color(0xFFEF4444), HardwareShellForm.ARCADE_CAB, false, false, "VS. CRIMSON ARCADE")
-    GbcaSkinId.VS_STEEL_CABINET -> SkinColors(Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFFE2E8F0), Color(0xFF334155), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.ARCADE_CAB, false, true, "VS. STEEL CABINET")
-    GbcaSkinId.VS_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFA16207), Color(0xFF422006), Color(0xFF1C1004), Color(0xFFFEF08A), Color(0xFF854D0E), Color(0xFFFEF9C3), Color(0xFFFACC15), HardwareShellForm.ARCADE_CAB, false, true, "VS. GOLD EDITION")
-    GbcaSkinId.VS_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF67E8F9), Color(0xFF0891B2), Color(0xFF22D3EE), Color(0xFF082026), Color(0xFFA5F3FC), Color(0xFF0E7490), Color(0xFFECFEFF), Color(0xFF22D3EE), HardwareShellForm.ARCADE_CAB, true, false, "VS. CRYSTAL")
-    GbcaSkinId.VS_STORM_AURORA -> SkinColors(Color(0xFF1A0E1E), Color(0xFF08040A), Color(0xFFEC4899), Color(0xFF0B050E), Color(0xFFEC4899), Color(0xFF00E5FF), Color(0xFFFDF2F8), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false, "STORM VS. AURORA")
-    GbcaSkinId.VS_STORM_STYLE -> SkinColors(Color(0xFF13182B), Color(0xFF060810), Color(0xFFEF4444), Color(0xFF0A0D18), Color(0xFFEF4444), Color(0xFFFACC15), Color(0xFFFEF2F2), Color(0xFFEF4444), HardwareShellForm.AURORA, false, false, "STORM STYLE VS.")
+    NesSkinId.VS_RED_TENT -> SkinColors(Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFF1E293B), Color(0xFF0F1318), Color(0xFFFACC15), Color(0xFF991B1B), Color(0xFFFACC15), HardwareShellForm.ARCADE_CAB, false, false)
+    NesSkinId.VS_UNISYSTEM -> SkinColors(Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF090D16), Color(0xFF60A5FA), Color(0xFF1D4ED8), Color(0xFF38BDF8), HardwareShellForm.ARCADE_CAB, false, false)
+    NesSkinId.VS_DUALSYSTEM -> SkinColors(Color(0xFF334155), Color(0xFF0F172A), Color(0xFFEF4444), Color(0xFF0B0F19), Color(0xFFF87171), Color(0xFF38BDF8), Color(0xFFEF4444), HardwareShellForm.ARCADE_CAB, false, true)
+    NesSkinId.VS_SKY_BLUE -> SkinColors(Color(0xFF0284C7), Color(0xFF0369A1), Color(0xFF1E293B), Color(0xFF0B141E), Color(0xFF7DD3FC), Color(0xFF075985), Color(0xFF38BDF8), HardwareShellForm.ARCADE_CAB, false, false)
+    NesSkinId.VS_CRIMSON_ARCADE -> SkinColors(Color(0xFF991B1B), Color(0xFF450A0A), Color(0xFF374151), Color(0xFF111827), Color(0xFFFCA5A5), Color(0xFF7F1D1D), Color(0xFFEF4444), HardwareShellForm.ARCADE_CAB, false, false)
+    NesSkinId.VS_STEEL_CABINET -> SkinColors(Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFFE2E8F0), Color(0xFF334155), Color(0xFF22C55E), HardwareShellForm.ARCADE_CAB, false, true)
+    NesSkinId.VS_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFA16207), Color(0xFF422006), Color(0xFF1C1004), Color(0xFFFEF08A), Color(0xFF854D0E), Color(0xFFFACC15), HardwareShellForm.ARCADE_CAB, false, true)
+    NesSkinId.VS_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF67E8F9), Color(0xFF0891B2), Color(0xFF22D3EE), Color(0xFF082026), Color(0xFFA5F3FC), Color(0xFF0E7490), Color(0xFF22D3EE), HardwareShellForm.ARCADE_CAB, true, false)
+    NesSkinId.VS_STORM_AURORA -> SkinColors(Color(0xFF1A0E1E), Color(0xFF08040A), Color(0xFFEC4899), Color(0xFF0B050E), Color(0xFFEC4899), Color(0xFF00E5FF), Color(0xFFEC4899), HardwareShellForm.AURORA, false, false)
+    NesSkinId.VS_STORM_STYLE -> SkinColors(Color(0xFF13182B), Color(0xFF060810), Color(0xFFEF4444), Color(0xFF0A0D18), Color(0xFFEF4444), Color(0xFFFACC15), Color(0xFFEF4444), HardwareShellForm.AURORA, false, false)
 
     // 6. PLAYCHOICE-10
-    GbcaSkinId.PC10_ARCADE_CAB -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF0B101D), Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFFE0F2FE), Color(0xFF38BDF8), HardwareShellForm.ARCADE_CAB, false, false, "PLAYCHOICE-10 CABINET")
-    GbcaSkinId.PC10_DUAL_MONITOR -> SkinColors(Color(0xFF312E81), Color(0xFF1E1B4B), Color(0xFFA5B4FC), Color(0xFF0E0D24), Color(0xFF818CF8), Color(0xFF4338CA), Color(0xFFEEF2FF), Color(0xFF818CF8), HardwareShellForm.ARCADE_CAB, false, false, "PLAYCHOICE-10 DUAL")
-    GbcaSkinId.PC10_COUNTERTOP -> SkinColors(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF64748B), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF475569), Color(0xFFF1F5F9), Color(0xFF22C55E), HardwareShellForm.ARCADE_CAB, false, true, "PC10 COUNTERTOP")
-    GbcaSkinId.PC10_WOODGRAIN -> SkinColors(Color(0xFF92400E), Color(0xFF451A03), Color(0xFFD97706), Color(0xFF1A0B04), Color(0xFFFBBF24), Color(0xFF78350F), Color(0xFFFEF3C7), Color(0xFFF59E0B), HardwareShellForm.ARCADE_CAB, false, false, "PC10 WOODGRAIN")
-    GbcaSkinId.PC10_MIDNIGHT_BLUE -> SkinColors(Color(0xFF0F172A), Color(0xFF020617), Color(0xFF2563EB), Color(0xFF050A14), Color(0xFF60A5FA), Color(0xFF1E40AF), Color(0xFFEFF6FF), Color(0xFF3B82F6), HardwareShellForm.ARCADE_CAB, false, false, "PC10 MIDNIGHT")
-    GbcaSkinId.PC10_SILVER_STEEL -> SkinColors(Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFFF8FAFC), Color(0xFF22C55E), HardwareShellForm.ARCADE_CAB, false, true, "PC10 SILVER STEEL")
-    GbcaSkinId.PC10_GOLD_EDITION -> SkinColors(Color(0xFFFDE047), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1F1607), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.ARCADE_CAB, false, true, "PC10 GOLD EDITION")
-    GbcaSkinId.PC10_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFFA5B4FC), Color(0xFF4F46E5), Color(0xFF818CF8), Color(0xFF11102B), Color(0xFFC7D2FE), Color(0xFF4338CA), Color(0xFFEEF2FF), Color(0xFF818CF8), HardwareShellForm.ARCADE_CAB, true, false, "PC10 CRYSTAL")
-    GbcaSkinId.PC10_STORM_AURORA -> SkinColors(Color(0xFF0A1628), Color(0xFF040912), Color(0xFF00E5FF), Color(0xFF060E1A), Color(0xFF00E5FF), Color(0xFF6366F1), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM PC10 AURORA")
-    GbcaSkinId.PC10_STORM_STYLE -> SkinColors(Color(0xFF0D1422), Color(0xFF05080F), Color(0xFF38BDF8), Color(0xFF070B14), Color(0xFF38BDF8), Color(0xFF22C55E), Color(0xFFF0F9FF), Color(0xFF22C55E), HardwareShellForm.AURORA, false, false, "STORM STYLE PC10")
+    NesSkinId.PC10_ARCADE_CAB -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF0B101D), Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFF38BDF8), HardwareShellForm.ARCADE_CAB, false, false)
+    NesSkinId.PC10_DUAL_MONITOR -> SkinColors(Color(0xFF312E81), Color(0xFF1E1B4B), Color(0xFFA5B4FC), Color(0xFF0E0D24), Color(0xFF818CF8), Color(0xFF4338CA), Color(0xFF818CF8), HardwareShellForm.ARCADE_CAB, false, false)
+    NesSkinId.PC10_COUNTERTOP -> SkinColors(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF64748B), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF475569), Color(0xFF22C55E), HardwareShellForm.ARCADE_CAB, false, true)
+    NesSkinId.PC10_WOODGRAIN -> SkinColors(Color(0xFF92400E), Color(0xFF451A03), Color(0xFFD97706), Color(0xFF1A0B04), Color(0xFFFBBF24), Color(0xFF78350F), Color(0xFFF59E0B), HardwareShellForm.ARCADE_CAB, false, false)
+    NesSkinId.PC10_MIDNIGHT_BLUE -> SkinColors(Color(0xFF0F172A), Color(0xFF020617), Color(0xFF2563EB), Color(0xFF050A14), Color(0xFF60A5FA), Color(0xFF1E40AF), Color(0xFF3B82F6), HardwareShellForm.ARCADE_CAB, false, false)
+    NesSkinId.PC10_SILVER_STEEL -> SkinColors(Color(0xFFCBD5E1), Color(0xFF64748B), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFF22C55E), HardwareShellForm.ARCADE_CAB, false, true)
+    NesSkinId.PC10_GOLD_EDITION -> SkinColors(Color(0xFFFDE047), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1F1607), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFF22C55E), HardwareShellForm.ARCADE_CAB, false, true)
+    NesSkinId.PC10_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFFA5B4FC), Color(0xFF4F46E5), Color(0xFF818CF8), Color(0xFF11102B), Color(0xFFC7D2FE), Color(0xFF4338CA), Color(0xFF818CF8), HardwareShellForm.ARCADE_CAB, true, false)
+    NesSkinId.PC10_STORM_AURORA -> SkinColors(Color(0xFF0A1628), Color(0xFF040912), Color(0xFF00E5FF), Color(0xFF060E1A), Color(0xFF00E5FF), Color(0xFF6366F1), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false)
+    NesSkinId.PC10_STORM_STYLE -> SkinColors(Color(0xFF0D1422), Color(0xFF05080F), Color(0xFF38BDF8), Color(0xFF070B14), Color(0xFF38BDF8), Color(0xFF22C55E), Color(0xFF22C55E), HardwareShellForm.AURORA, false, false)
 
     // 7. NESMAKER
-    GbcaSkinId.NESMAKER_DEVKIT -> SkinColors(Color(0xFF18181B), Color(0xFF09090B), Color(0xFF10B981), Color(0xFF090D0C), Color(0xFF34D399), Color(0xFF059669), Color(0xFFECFDF5), Color(0xFF10B981), HardwareShellForm.DEVKIT, false, false, "NESMAKER DEV KIT")
-    GbcaSkinId.NESMAKER_KAZZO_BLUE -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF09101E), Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFFF0F9FF), Color(0xFF38BDF8), HardwareShellForm.DEVKIT, false, false, "KAZZO DEV BLUE")
-    GbcaSkinId.NESMAKER_PIXEL_GREEN -> SkinColors(Color(0xFF14532D), Color(0xFF052E16), Color(0xFF22C55E), Color(0xFF071A0E), Color(0xFF86EFAC), Color(0xFF16A34A), Color(0xFFF0FDF4), Color(0xFF22C55E), HardwareShellForm.DEVKIT, false, false, "PIXEL GREEN DEV")
-    GbcaSkinId.NESMAKER_SYNTH_PURPLE -> SkinColors(Color(0xFF4C1D95), Color(0xFF2E1065), Color(0xFFA855F7), Color(0xFF16082E), Color(0xFFD8B4FE), Color(0xFF7E22CE), Color(0xFFFAF5FF), Color(0xFFA855F7), HardwareShellForm.DEVKIT, false, false, "SYNTH PURPLE DEV")
-    GbcaSkinId.NESMAKER_INDIE_ORANGE -> SkinColors(Color(0xFFEA580C), Color(0xFF9A3412), Color(0xFFFDBA74), Color(0xFF240F05), Color(0xFFFED7AA), Color(0xFFC2410C), Color(0xFFFFF7ED), Color(0xFFFB923C), HardwareShellForm.DEVKIT, false, false, "INDIE ORANGE DEV")
-    GbcaSkinId.NESMAKER_CARBON_PRO -> SkinColors(Color(0xFF27272A), Color(0xFF18181B), Color(0xFF52525B), Color(0xFF09090B), Color(0xFFA1A1AA), Color(0xFF3F3F46), Color(0xFFFAFAFA), Color(0xFF22C55E), HardwareShellForm.DEVKIT, false, true, "CARBON PRO DEV")
-    GbcaSkinId.NESMAKER_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1D1305), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFFFEF9C3), Color(0xFF22C55E), HardwareShellForm.DEVKIT, false, true, "NESMAKER GOLD")
-    GbcaSkinId.NESMAKER_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF34D399), Color(0xFF062018), Color(0xFFA7F3D0), Color(0xFF047857), Color(0xFFECFDF5), Color(0xFF34D399), HardwareShellForm.DEVKIT, true, false, "NESMAKER CRYSTAL")
-    GbcaSkinId.NESMAKER_STORM_AURORA -> SkinColors(Color(0xFF0A1D18), Color(0xFF040B09), Color(0xFF00E5FF), Color(0xFF06100E), Color(0xFF10B981), Color(0xFF00E5FF), Color(0xFFECFDF5), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM DEV AURORA")
-    GbcaSkinId.NESMAKER_STORM_STYLE -> SkinColors(Color(0xFF121526), Color(0xFF060810), Color(0xFF22C55E), Color(0xFF090B14), Color(0xFF22C55E), Color(0xFFA855F7), Color(0xFFF0FDF4), Color(0xFF22C55E), HardwareShellForm.AURORA, false, false, "STORM STYLE DEV")
+    NesSkinId.NESMAKER_DEVKIT -> SkinColors(Color(0xFF18181B), Color(0xFF09090B), Color(0xFF10B981), Color(0xFF090D0C), Color(0xFF34D399), Color(0xFF059669), Color(0xFF10B981), HardwareShellForm.DEVKIT, false, false)
+    NesSkinId.NESMAKER_KAZZO_BLUE -> SkinColors(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF38BDF8), Color(0xFF09101E), Color(0xFF7DD3FC), Color(0xFF0284C7), Color(0xFF38BDF8), HardwareShellForm.DEVKIT, false, false)
+    NesSkinId.NESMAKER_PIXEL_GREEN -> SkinColors(Color(0xFF14532D), Color(0xFF052E16), Color(0xFF22C55E), Color(0xFF071A0E), Color(0xFF86EFAC), Color(0xFF16A34A), Color(0xFF22C55E), HardwareShellForm.DEVKIT, false, false)
+    NesSkinId.NESMAKER_SYNTH_PURPLE -> SkinColors(Color(0xFF4C1D95), Color(0xFF2E1065), Color(0xFFA855F7), Color(0xFF16082E), Color(0xFFD8B4FE), Color(0xFF7E22CE), Color(0xFFA855F7), HardwareShellForm.DEVKIT, false, false)
+    NesSkinId.NESMAKER_INDIE_ORANGE -> SkinColors(Color(0xFFEA580C), Color(0xFF9A3412), Color(0xFFFDBA74), Color(0xFF240F05), Color(0xFFFED7AA), Color(0xFFC2410C), Color(0xFFFB923C), HardwareShellForm.DEVKIT, false, false)
+    NesSkinId.NESMAKER_CARBON_PRO -> SkinColors(Color(0xFF27272A), Color(0xFF18181B), Color(0xFF52525B), Color(0xFF09090B), Color(0xFFA1A1AA), Color(0xFF3F3F46), Color(0xFF22C55E), HardwareShellForm.DEVKIT, false, true)
+    NesSkinId.NESMAKER_GOLD_EDITION -> SkinColors(Color(0xFFFACC15), Color(0xFFB45309), Color(0xFF78350F), Color(0xFF1D1305), Color(0xFFFEF08A), Color(0xFFD97706), Color(0xFF22C55E), HardwareShellForm.DEVKIT, false, true)
+    NesSkinId.NESMAKER_TRANSPARENT_CRYSTAL -> SkinColors(Color(0xFF6EE7B7), Color(0xFF059669), Color(0xFF34D399), Color(0xFF062018), Color(0xFFA7F3D0), Color(0xFF047857), Color(0xFF34D399), HardwareShellForm.DEVKIT, true, false)
+    NesSkinId.NESMAKER_STORM_AURORA -> SkinColors(Color(0xFF0A1D18), Color(0xFF040B09), Color(0xFF00E5FF), Color(0xFF06100E), Color(0xFF10B981), Color(0xFF00E5FF), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false)
+    NesSkinId.NESMAKER_STORM_STYLE -> SkinColors(Color(0xFF121526), Color(0xFF060810), Color(0xFF22C55E), Color(0xFF090B14), Color(0xFF22C55E), Color(0xFFA855F7), Color(0xFF22C55E), HardwareShellForm.AURORA, false, false)
 
-    GbcaSkinId.NONE -> SkinColors(Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.White, Color.Green, HardwareShellForm.NES_CONSOLE, false, false, "")
+    NesSkinId.NONE -> SkinColors(Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.Black, Color.Green, HardwareShellForm.NES_CONSOLE, false, false)
 }
 
 fun computeGameViewportRect(
@@ -272,148 +267,39 @@ fun computeGameViewportRect(
     containerH: Int,
     nativeW: Int,
     nativeH: Int,
-    skinId: GbcaSkinId,
+    skinId: NesSkinId,
     aspectMode: Int,
     customScreen: ScreenRectConfig? = null,
     safeLeftPx: Float = 0f,
     safeTopPx: Float = 0f,
     safeRightPx: Float = 0f,
     safeBottomPx: Float = 0f,
-): Rect {
-    val rotated = customScreen != null && (customScreen.rotationDeg == 90 || customScreen.rotationDeg == 270)
-    val srcW = (if (rotated) nativeH else nativeW).coerceAtLeast(64).toFloat()
-    val srcH = (if (rotated) nativeW else nativeH).coerceAtLeast(64).toFloat()
-    // Authentic NES 4:3 DAR when aspectMode == 0
-    val srcAspect = if ((customScreen?.aspectMode ?: aspectMode) == 0) (4f / 3f) else (srcW / srcH)
-    val cw = (containerW.toFloat() - safeLeftPx - safeRightPx).coerceAtLeast(64f)
-    val ch = (containerH.toFloat() - safeTopPx - safeBottomPx).coerceAtLeast(64f)
-    val originX = safeLeftPx
-    val originY = safeTopPx
-    val isLandscape = containerW > containerH
-
-    if (customScreen != null && (customScreen.useCustom || customScreen.screenPreset == 4)) {
-        val boxW = cw * customScreen.widthFraction.coerceIn(0.20f, 1.0f)
-        val boxH = ch * customScreen.heightFraction.coerceIn(0.20f, 1.0f)
-        var targetW: Float
-        var targetH: Float
-        when (customScreen.aspectMode) {
-            2, 3 -> {
-                targetW = boxW
-                targetH = boxH
-            }
-            1 -> {
-                val intScale = minOf((boxW / srcW).toInt(), (boxH / srcH).toInt()).coerceAtLeast(1)
-                targetW = srcW * intScale
-                targetH = srcH * intScale
-            }
-            else -> {
-                if (boxW / boxH > srcAspect) {
-                    targetH = boxH
-                    targetW = targetH * srcAspect
-                } else {
-                    targetW = boxW
-                    targetH = targetW / srcAspect
-                }
-            }
-        }
-        val cx = cw * customScreen.centerX.coerceIn(0.05f, 0.95f)
-        val cy = ch * customScreen.centerY.coerceIn(0.05f, 0.95f)
-        val left = originX + (cx - targetW / 2f).coerceIn(0f, (cw - targetW).coerceAtLeast(0f))
-        val top = originY + (cy - targetH / 2f).coerceIn(0f, (ch - targetH).coerceAtLeast(0f))
-        return Rect(left, top, left + targetW, top + targetH)
-    }
-
-    val preset = customScreen?.screenPreset ?: 0
-    val effAspect = customScreen?.aspectMode ?: aspectMode
-
-    if (preset == 2 || (skinId == GbcaSkinId.NONE && effAspect == 2)) {
-        return Rect(0f, 0f, containerW.toFloat().coerceAtLeast(1f), containerH.toFloat().coerceAtLeast(1f))
-    }
-
-    if (preset == 1) {
-        val maxFitW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.96f
-        val maxFitH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.44f
-        var targetW: Float
-        var targetH: Float
-        if (maxFitW / maxFitH > srcAspect) {
-            targetH = maxFitH
-            targetW = targetH * srcAspect
-        } else {
-            targetW = maxFitW
-            targetH = targetW / srcAspect
-        }
-        if (effAspect == 1) {
-            val intScale = minOf((targetW / srcW).toInt(), (targetH / srcH).toInt()).coerceAtLeast(1)
-            targetW = srcW * intScale
-            targetH = srcH * intScale
-        }
-        val left = if (isLandscape) (containerW.toFloat() - targetW) / 2f else originX + (cw - targetW) / 2f
-        val top = if (isLandscape) (containerH.toFloat() - targetH) / 2f else originY + (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
-        return Rect(left, top, left + targetW, top + targetH)
-    }
-
-    if (skinId == GbcaSkinId.NONE) {
-        val availW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.94f
-        val availH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.43f
-        var targetW: Float
-        var targetH: Float
-        if (availW / availH > srcAspect) {
-            targetH = availH
-            targetW = targetH * srcAspect
-        } else {
-            targetW = availW
-            targetH = targetW / srcAspect
-        }
-        if (effAspect == 1) {
-            val intScale = minOf((targetW / srcW).toInt(), (targetH / srcH).toInt()).coerceAtLeast(1)
-            targetW = srcW * intScale
-            targetH = srcH * intScale
-        }
-        val left = if (isLandscape) (containerW.toFloat() - targetW) / 2f else originX + (cw - targetW) / 2f
-        val top = if (isLandscape) (containerH.toFloat() - targetH) / 2f else originY + (ch * 0.095f).coerceAtLeast(24f)
-        return Rect(left, top, left + targetW, top + targetH)
-    }
-
-    if (preset == 3) {
-        val maxIntW = cw * (if (isLandscape) 0.64f else 0.94f)
-        val maxIntH = ch * (if (isLandscape) 0.88f else 0.45f)
-        val intScale = minOf((maxIntW / srcW).toInt(), (maxIntH / srcH).toInt()).coerceAtLeast(1)
-        val targetW = srcW * intScale
-        val targetH = srcH * intScale
-        val left = originX + (cw - targetW) / 2f
-        val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.115f).coerceAtLeast(24f)
-        return Rect(left, top, left + targetW, top + targetH)
-    }
-
-    val availW = cw * (if (isLandscape) 0.74f else 0.86f)
-    val availH = ch * (if (isLandscape) 0.88f else 0.40f)
-    var targetW: Float
-    var targetH: Float
-    if (availW / availH > srcAspect) {
-        targetH = availH
-        targetW = targetH * srcAspect
-    } else {
-        targetW = availW
-        targetH = targetW / srcAspect
-    }
-    if (effAspect == 1) {
-        val intScale = minOf((targetW / srcW).toInt(), (targetH / srcH).toInt()).coerceAtLeast(1)
-        targetW = srcW * intScale
-        targetH = srcH * intScale
-    }
-    val left = originX + (cw - targetW) / 2f
-    val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.125f).coerceAtLeast(28f)
-    return Rect(left, top, left + targetW, top + targetH)
-}
+    densityPx: Float = 3.0f,
+    bezelCutout: BezelCutoutSpec? = null,
+): Rect = PlayfieldLayoutSolver.solve(
+    containerW = containerW,
+    containerH = containerH,
+    nativeW = nativeW,
+    nativeH = nativeH,
+    skinId = skinId,
+    aspectMode = aspectMode,
+    customScreen = customScreen,
+    safeLeftPx = safeLeftPx,
+    safeTopPx = safeTopPx,
+    safeRightPx = safeRightPx,
+    safeBottomPx = safeBottomPx,
+    densityPx = densityPx,
+    bezelCutout = bezelCutout,
+).gameRect
 
 @Composable
 fun ConsoleSkinOverlayView(
-    skinId: GbcaSkinId,
+    skinId: NesSkinId,
     screenRect: Rect,
     dimmingPercent: Int = 100,
     modifier: Modifier = Modifier,
 ) {
-    if (skinId == GbcaSkinId.NONE) return
+    if (skinId == NesSkinId.NONE) return
     val palette = remember(skinId) { resolvePalette(skinId) }
     val dimFactor = (dimmingPercent.coerceIn(30, 100) / 100f)
     val density = LocalDensity.current
@@ -647,20 +533,16 @@ private fun DrawScope.drawNesHardwareChassis(
     drawCircle(p.powerLed, 4.2f, ledCenter)
     drawCircle(Color.White.copy(alpha = 0.65f), 1.4f, Offset(ledCenter.x - 1f, ledCenter.y - 1f))
 
-    // Bottom bezel title
-    drawIntoCanvas { canvas ->
-        val fontSize = (padBot * 0.40f).coerceIn(9f, 20f)
-        val baseY = screenRect.bottom + padBot * 0.68f
-        val paint = Paint().apply {
-            isAntiAlias = true
-            color = p.brandText.copy(alpha = 0.90f * dim).toArgb()
-            textAlign = Paint.Align.CENTER
-            textSize = fontSize
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
-            letterSpacing = 0.08f
-        }
-        canvas.nativeCanvas.drawText(p.title, bezelRect.center.x, baseY, paint)
-    }
+    // Bottom bezel recessed hardware accent trim (pure geometry, zero text)
+    val trimW = (bezelRect.width * 0.36f).coerceAtLeast(24f)
+    val trimH = (padBot * 0.14f).coerceIn(2.5f, 4.5f)
+    val trimY = screenRect.bottom + (padBot - trimH) * 0.52f
+    drawRoundRect(
+        color = p.accent.copy(alpha = 0.45f * dim),
+        topLeft = Offset(bezelRect.center.x - trimW * 0.5f, trimY),
+        size = Size(trimW, trimH),
+        cornerRadius = CornerRadius(trimH * 0.5f, trimH * 0.5f),
+    )
 }
 
 private fun Color.scaleRgb(factor: Float): Color {

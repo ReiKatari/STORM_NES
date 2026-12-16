@@ -78,9 +78,9 @@
     <string name="sec_badges">Card Badges</string>
     <string name="toggle_libretro_covers">Libretro BoxArt Covers</string>
     <string name="toggle_libretro_covers_sub">Official NES &amp; FDS boxart index (GitHub + jsDelivr)</string>
-    <string name="toggle_ra_covers">RetroAchievements Covers</string>
-    <string name="toggle_ra_covers_sub">Download official game boxart from RetroAchievements by ROM hash</string>
-    <string name="toggle_platform_badge">Platform Badge (NES / FC / FDS / Dendy / VS / PC10)</string>
+    <string name="toggle_ra_covers">RetroAchievements Badges</string>
+    <string name="toggle_ra_covers_sub">Download official game badges from RetroAchievements by ROM hash</string>
+    <string name="toggle_platform_badge">Platform Badge</string>
     <string name="toggle_region_badge">Region Badge (USA / EUR / JPN / RUS)</string>
     <string name="toggle_hw_badges">Hardware Badges (RTC / SOLAR / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">RetroAchievements Trophy Badge</string>
@@ -253,6 +253,10 @@
     <string name="shader_desc_pocket">High-contrast monochrome studio monitor look</string>
     <string name="toast_open_rom_fail">Failed to open ROM</string>
     <string name="toast_ff_on_fmt">Fast-Forward x%d</string>
+    <string name="toast_ff_on_label_fmt">Fast-Forward %s</string>
+    <string name="ff_speed_menu_title">SPEED</string>
+    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_title">Fast-Forward speed</string>
     <string name="toast_ff_off">Normal speed</string>
     <string name="toast_vulkan_fallback">Vulkan unavailable on this device - switched to OpenGL ES</string>
     <string name="toast_rom_read_error">ROM read error</string>
@@ -580,8 +584,6 @@
     <string name="app_orientation_auto">Follow system</string>
     <string name="app_orientation_portrait">Portrait</string>
     <string name="app_orientation_landscape">Landscape</string>
-
-    <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">Text</string>
     <string name="sgw_catalog_count_summary">%1$d games (Nintendo Entertainment System: %2$d, Nintendo Family Computer: %3$d, Nintendo Famicom Disk System: %4$d)</string>
     <string name="sgw_filter_all">All</string>
@@ -632,8 +634,6 @@
     <string name="rom_info_play_time_label">Play time</string>
     <string name="rom_info_last_played_label">Last played</string>
     <string name="rom_info_never_played">Never</string>
-
-    <!-- 1:1 STORM DS Parity UI Strings -->
     <string name="custom_cover_error">Failed to load image</string>
     <string name="custom_cover_pick">Choose custom cover</string>
     <string name="custom_cover_removed">Custom cover removed</string>
@@ -766,8 +766,8 @@
     <string name="vk_mgr_series_840">Recommended: Turnip Gen 8 (Kimchi / MrPurple for Adreno 840) or System driver</string>
     <string name="vk_mgr_series_8xx">Recommended: Kimchi / K11MCH1 (Adreno 8xx), MrPurple v32+ or Qualcomm 8 Elite</string>
     <string name="vk_mgr_series_710">Recommended: K11MCH1 A710/A720 Fix, Vauzi Adreno 710 or Weab-chan</string>
-    <string name="vk_mgr_series_7xx">Recommended: STORM DRIVER 12.0.0, Kimchi Turnip or Mesa Turnip</string>
-    <string name="vk_mgr_series_6xx">Recommended: STORM DRIVER 12.0.0, Kimchi Turnip or Weab-chan</string>
+    <string name="vk_mgr_series_7xx">Recommended: STORM DRIVER 13.0.0, Kimchi Turnip or Mesa Turnip</string>
+    <string name="vk_mgr_series_6xx">Recommended: STORM DRIVER 13.0.0, Kimchi Turnip or Weab-chan</string>
     <string name="vk_mgr_cat_8xx">Adreno 8xx</string>
     <string name="vk_mgr_cat_710">Adreno 710/720</string>
     <string name="vk_mgr_offline_mirror">Offline mirror</string>
@@ -964,7 +964,6 @@
     <string name="err_ra_conn_failed">Connection failed</string>
     <string name="err_dns_resolve_fmt">Unable to resolve host: %s</string>
     <string name="sgw_http_status_fmt">HTTP %d</string>
-    <!-- 2.0.0 Localization & Multi-System Parity -->
     <string name="about_copy_diagnostics">Copy device and renderer summary</string>
     <string name="about_copy_diagnostics_sub">Copy app, device, GPU and renderer diagnostics to clipboard</string>
     <string name="about_credits_title">Credits &amp; Open Source Licenses</string>
@@ -1065,7 +1064,6 @@
     <string name="stats_total_playtime">Total Play Time</string>
     <string name="update_source_github">GitHub Releases</string>
     <string name="use_global_setting">Use Global Setting</string>
-    <!-- 2.1.0 STORM DS 1:1 Parity -->
     <string name="about_app_desc">Flagship NES / Famicom / FDS / Dendy / Vs. System / PlayChoice-10 / NESmaker emulator</string>
     <string name="about_cat_credits">Credits and acknowledgements</string>
     <string name="about_device_info_title">Device &amp; Hardware</string>
@@ -1107,7 +1105,6 @@
     <string name="stats_tab_analytics">Analytics</string>
     <string name="stats_tab_by_game">By Game</string>
     <string name="use_global_with_value_fmt">Global (%s)</string>
-    <!-- 2.2.0 STORM DS Unified Canonical Keys -->
     <string name="aud_cat_output">Audio output and quality</string>
     <string name="aud_enable">Enable sound</string>
     <string name="gen_cat_appearance">Appearance and themes</string>
@@ -1137,8 +1134,6 @@
     <string name="cc_low_contrast">Low Contrast</string>
     <string name="cc_modern_accurate">Modern Accurate</string>
     <string name="ctrl_select_console">Select Console System</string>
-
-    <!-- 2.3.0 STORM DS Home Screen Canonical Keys -->
     <string name="rom_filter_all">All</string>
     <string name="rom_filter_favorites">Favorites</string>
     <string name="rom_no_favorites">No favorites yet - long-press a ROM to mark one</string>
@@ -1146,10 +1141,10 @@
     <string name="v870_favorites_star_label">★ Favorites</string>
     <string name="pref_cat_core_compiler">STORM CORE &amp; STORM COMPILER</string>
     <string name="enable_storm_compiler">Enable STORM COMPILER</string>
-    <string name="enable_storm_compiler_summary">SIMD NEON/SSE2 graphics &amp; rewind pipeline, FastMem cache, and ARM7TDMI idle-loop optimizer</string>
+    <string name="enable_storm_compiler_summary">SIMD NEON/SSE2 graphics &amp; rewind pipeline, FastMem cache, and 6502 idle-loop optimizer</string>
     <string name="storm_compiler_mode_title">STORM COMPILER Mode</string>
-        <string name="storm_compiler_mode_balanced">Balanced</string>
-        <string name="storm_compiler_mode_performance">Performance (Turbo)</string>
+    <string name="storm_compiler_mode_balanced">Balanced</string>
+    <string name="storm_compiler_mode_performance">Performance (Turbo)</string>
     <string name="storm_compiler_mode_maximum">Maximum - Recommended</string>
     <string name="storm_core_status_fmt">Unified Engine: %1$s | RAM: %2$d MB</string>
     <string name="vid_cat_color_effects">Color, Palettes &amp; LCD Effects</string>
@@ -1171,8 +1166,8 @@
     <string name="opt_balanced_desc">Optimal balance of 60 FPS speed, rewind buffer (16 MB), and clean LCD visuals</string>
     <string name="opt_performance_desc">Maximum throughput with 1-frame Run-Ahead and full GPU upscaling on modern hardware</string>
     <string name="opt_accuracy_desc">Hermite audio interpolation and expanded 24 MB rewind buffer for maximum fidelity</string>
-        <string name="storm_compiler_mode_balanced_desc">SIMD NEON/SSE2 pipeline + safe idle-loop detection without speculative skips</string>
-        <string name="storm_compiler_mode_performance_desc">Enables FastMem 64-byte segment cache and aggressive ARM7TDMI idle-loop skipping</string>
+    <string name="storm_compiler_mode_balanced_desc">SIMD NEON/SSE2 pipeline + safe idle-loop detection without speculative skips</string>
+    <string name="storm_compiler_mode_performance_desc">Enables FastMem 64-byte segment cache and aggressive 6502 idle-loop skipping</string>
     <string name="storm_compiler_mode_maximum_desc">Full STORM COMPILER pipeline: FastMem + SIMD NEON/SSE2 + XOR dirty-row &amp; idle optimization</string>
     <string name="vid_aspect_orig_desc">Preserves original handheld screen aspect ratio without distortion</string>
     <string name="vid_aspect_int_desc">Strict integer pixel scaling (1x, 2x, 3x...) for zero shimmer and razor-sharp pixels</string>
@@ -1191,7 +1186,7 @@
     <string name="filter_rgb_subpixel_desc">Authentic RGB subpixel triad layout of backlit color LCDs</string>
     <string name="filter_crt_scanlines_desc">Retro CRT horizontal scanline mask and phosphor glow</string>
     <string name="filter_xbrz_lite_desc">Lightweight diagonal edge-smoothing shader for pixel art</string>
-    <string name="filter_sharp_bilinear_desc">Crisp AGS-101 integer-aware bilinear scaling with minimal blur</string>
+    <string name="filter_sharp_bilinear_desc">Crisp integer-aware bilinear scaling for 256x240 pixel art with minimal blur</string>
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (12-tap EASU + RCAS sharpening)</string>
     <string name="filter_fsr3_desc">AMD FSR 3.1 with Reactive Mask, 16-phase jitter, YCoCg clipping and RCAS</string>
     <string name="ctrl_skin_enabled">3D console shell</string>
@@ -1208,17 +1203,17 @@
     <string name="bezel_picker_title">Screen Bezels &amp; Side Art</string>
     <string name="bezel_choose_btn">Choose</string>
     <string name="bezel_auto_adapt_hint">Bezels automatically adapt between landscape side-art pillars and portrait console banners</string>
-    <string name="bezel_import_png">Import PNG Bezel (RetroArch / Bezel Project)</string>
+    <string name="bezel_import_png">Import PNG Bezel</string>
     <string name="bezel_import_png_sub">Auto-fits landscape &amp; portrait cutouts from PNG, JPG or WebP</string>
     <string name="bezel_dimming_title">Bezel Brightness</string>
     <string name="bezel_style_none">None (Clean)</string>
     <string name="bezel_style_none_desc">Pure black borders without side artwork</string>
     <string name="bezel_style_hardware_art">Hardware Art</string>
-    <string name="bezel_style_hardware_art_desc">Console &amp; controller side artwork inspired by RetroArch</string>
+    <string name="bezel_style_hardware_art_desc">Console &amp; controller side artwork panel</string>
     <string name="bezel_style_cartridge">Cartridge Art</string>
     <string name="bezel_style_cartridge_desc">System cartridge &amp; retro grid side panels</string>
     <string name="bezel_style_super_border">Studio Frame</string>
-    <string name="bezel_style_super_border_desc">Architectural handheld studio bezel frame</string>
+    <string name="bezel_style_super_border_desc">Architectural console studio bezel frame</string>
     <string name="bezel_style_cyber_arcade">Cyber Arcade</string>
     <string name="bezel_style_cyber_arcade_desc">STORM NEON laser side pillars</string>
     <string name="bezel_style_museum_dark">Museum Dark</string>
@@ -1226,7 +1221,7 @@
     <string name="bezel_style_retro_magazine">Retro 90s</string>
     <string name="bezel_style_retro_magazine_desc">Geometric 90s handheld console print</string>
     <string name="bezel_style_custom">Custom PNG</string>
-    <string name="bezel_style_custom_desc">Imported custom RetroArch / Bezel Project overlay</string>
+    <string name="bezel_style_custom_desc">Imported custom PNG bezel overlay</string>
     <string name="shader_name_dot_glsl">dot.glsl (Dot Matrix LCD)</string>
     <string name="shader_desc_dot_glsl">Classic RetroArch dot.glsl handheld pixel grid shader</string>
     <string name="shader_name_lcd_grid_v2">LCD Grid v2 (RetroArch)</string>
@@ -1281,11 +1276,11 @@
     <string name="cc_low_contrast_desc">Authentic reflective handheld screen contrast profile</string>
     <string name="cc_modern_accurate_desc">Reference color matrix calibrated to NTSC CRT phosphors</string>
     <string name="bezel_sub_gb">DOT MATRIX 1989</string>
-    <string name="bezel_sub_gbc">ATOMIC CHROMA 1998</string>
-    <string name="bezel_sub_gba">32-BIT PORTABLE</string>
+    <string name="bezel_sub_gbc">NTSC 2C02 PPU</string>
+    <string name="bezel_sub_gba">8-BIT CONSOLE</string>
     <string name="bezel_sub_pm">ULTRA POCKET SYSTEM</string>
-    <string name="bezel_chip_gbc">COLOR 8MHz</string>
-    <string name="bezel_chip_gba">32-BIT ARM7</string>
+    <string name="bezel_chip_gbc">8-BIT PPU</string>
+    <string name="bezel_chip_gba">2A03 6502</string>
     <string name="bezel_chip_pm">S1C88 4MHz</string>
     <string name="storm_compiler_mode_auto">Auto (Adaptive)</string>
     <string name="storm_compiler_mode_auto_desc">Automatically selects the optimal STORM COMPILER profile for this device and hardware</string>
@@ -1294,8 +1289,6 @@
     <string name="storm_compiler_mode_ultra">Ultra (STORM COMPILER Max)</string>
     <string name="storm_compiler_mode_ultra_desc">Maximum STORM COMPILER pipeline: FastMem + SIMD NEON/SSE2 + XOR dirty-row and idle optimization</string>
     <string name="qbtn_screenshot">Screenshot</string>
-
-    <!-- STORM NES Localized Resources -->
     <string name="action_coin">Insert Coin</string>
     <string name="action_fds_eject">FDS Disk Eject/Insert</string>
     <string name="action_fds_flip">FDS Flip Side (A/B)</string>
@@ -1353,7 +1346,7 @@
     <string name="ctrl_section_vs">Nintendo Vs. System</string>
     <string name="ctrl_section_pc10">Nintendo PlayChoice-10</string>
     <string name="ctrl_section_nesmaker">NESmaker</string>
-    <string name="bezel_chip_nes">8-BIT NES</string>
+    <string name="bezel_chip_nes">8-BIT</string>
     <string name="bezel_chip_famicom">FAMICOM</string>
     <string name="bezel_chip_fds">DISK SYSTEM</string>
     <string name="bezel_chip_dendy">DENDY 50HZ</string>
@@ -1452,8 +1445,6 @@
     <string name="video_interlock_locked_by_depth3d">Locked while Depth 3D stereo mode is active</string>
     <string name="video_interlock_disable_skin">Disable 3D Skin</string>
     <string name="video_interlock_disable_bezel">Disable Bezel</string>
-
-    <!-- Step 1.3 Part B: 4-Mode Unified Multiplayer -->
     <string name="np4_hub_title">4-Mode Multiplayer</string>
     <string name="np4_mode_local">Local</string>
     <string name="np4_mode_lan">LAN</string>
@@ -1486,5 +1477,18 @@
     <string name="np4_error_fmt">Relay error: %1$s</string>
     <string name="np4_packets_fmt">TX %1$d / RX %2$d</string>
     <string name="np4_local_started">Local multiplayer active</string>
-</resources>
 
+    <!-- SGW Direct Play & Safe Delete -->
+    <string name="ctx_delete_game">Delete Game</string>
+    <string name="ctx_delete_game_sub">Remove ROM file from device storage</string>
+    <string name="delete">Delete</string>
+    <string name="delete_game_confirm_title">Delete game?</string>
+    <string name="delete_game_confirm_message">Permanently delete %1$s (%2$s) from device storage? This action cannot be undone.</string>
+    <string name="err_delete_cloud_blocked">Cloud STORM GAMES WORLD entries cannot be deleted from device storage</string>
+    <string name="err_delete_failed">Failed to delete game file</string>
+    <string name="err_delete_no_write_permission">No write permission for this folder. Re-add the folder in Settings to allow deletion.</string>
+    <string name="sgw_direct_play_title">Launch games directly from STORM GAMES WORLD</string>
+    <string name="sgw_direct_play_sub">Show catalog games in the main library and launch via temporary stream cache without manual download</string>
+    <string name="sgw_stream_launching_title">Launching from STORM GAMES WORLD...</string>
+    <string name="toast_game_deleted_fmt">Deleted: %1$s</string>
+</resources>

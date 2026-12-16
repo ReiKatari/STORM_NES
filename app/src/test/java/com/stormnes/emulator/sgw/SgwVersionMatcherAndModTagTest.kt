@@ -3,6 +3,7 @@ package com.stormnes.emulator.sgw
 import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.model.RomModFilter
 import com.stormnes.emulator.model.RomModTagExtractor
+import com.stormnes.emulator.ui.library.resolveRomVersionLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -542,5 +543,69 @@ class SgwVersionMatcherAndModTagTest {
             SgwEntryStatus.NOT_INSTALLED,
             SgwVersionMatcher.evaluateEntryStatus(remote, emptyList(), emptyMap(), afterUpdates),
         )
+    }
+
+    @Test
+    fun `base game version is separated from translation version for 8 Eyes and other games`() {
+        assertEquals("1.0", SgwVersionMatcher.normalizeBaseGameVersion("1.00"))
+        assertEquals("2.0", SgwVersionMatcher.normalizeBaseGameVersion("v2.00"))
+        assertEquals("1.10", SgwVersionMatcher.normalizeBaseGameVersion("1.10"))
+        assertEquals("1.0.3", SgwVersionMatcher.normalizeBaseGameVersion("1.0.3"))
+        assertEquals("Rev 1", SgwVersionMatcher.normalizeBaseGameVersion("Rev 1"))
+
+        assertNull(SgwVersionMatcher.extractBaseGameVersion("8 Eyes (USA) [T+Rus1.00_Chief-NET].nes"))
+        assertNull(SgwVersionMatcher.extractBaseGameVersion("8 Eyes (1988) [US] [MOD - RUS 1.00].nes"))
+        assertEquals("Rev 1", SgwVersionMatcher.extractBaseGameVersion("8 Eyes (USA) (Rev 1) [T+Rus1.00_Chief-NET].nes"))
+        assertEquals("1.1", SgwVersionMatcher.extractBaseGameVersion("8 Eyes (1.1 - NES-XX-USA).nes"))
+
+        val romChief = makeRom("8 Eyes (USA) [T+Rus1.00_Chief-NET].nes")
+        val romMod = makeRom("8 Eyes (1988) [US] [MOD - RUS 1.00].nes")
+        val romRev = makeRom("8 Eyes (USA) (Rev 1) [T+Rus1.00_Chief-NET].nes")
+        val romTuple = makeRom("8 Eyes (1.1 - NES-XX-USA).nes")
+
+        assertEquals("1.0", resolveRomVersionLabel(romChief, null))
+        assertEquals("1.0", resolveRomVersionLabel(romMod, null))
+        assertEquals("Rev 1", resolveRomVersionLabel(romRev, null))
+        assertEquals("1.1", resolveRomVersionLabel(romTuple, null))
+
+        val cleanMeta = SgwInstalledMeta(
+            uriString = romChief.uriString,
+            gameId = 700,
+            platform = SgwPlatform.NES,
+            version = "1.0",
+            translationVersion = "1.00",
+            isRussian = true,
+            isTranslated = true,
+            fileName = romChief.fileName,
+        )
+        assertEquals("1.0", resolveRomVersionLabel(romChief, cleanMeta))
+
+        val polluted100Meta = cleanMeta.copy(version = "1.00", translationVersion = "1.00")
+        assertEquals("1.0", resolveRomVersionLabel(romChief, polluted100Meta))
+
+        val polluted16Meta = cleanMeta.copy(version = "1.6", translationVersion = "1.6")
+        assertEquals("1.0", resolveRomVersionLabel(romChief, polluted16Meta))
+
+        val remoteTransUpdate = makeEntry(
+            id = 700,
+            title = "8 Eyes",
+            version = "1.0",
+            sourceKind = SgwSourceKind.TRANSLATION,
+            hasTranslation = true,
+            translatorTeam = "Chief-NET",
+            translationReleaseId = 9901,
+            isStormTeam = false,
+            regions = listOf("US"),
+            translationVersion = "1.12",
+        )
+        val updates = SgwVersionMatcher.findUpdates(
+            localRoms = listOf(romChief),
+            mainEntries = emptyList(),
+            translationEntries = listOf(remoteTransUpdate),
+            installedMetaByUri = mapOf(romChief.uriString to cleanMeta),
+        )
+        assertEquals(1, updates.size)
+        assertEquals("1.00", updates.first().localVersion)
+        assertEquals("1.12", updates.first().remoteEntry.translationVersion)
     }
 }

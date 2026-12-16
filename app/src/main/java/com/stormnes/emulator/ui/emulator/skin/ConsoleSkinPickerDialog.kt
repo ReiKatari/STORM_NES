@@ -1,10 +1,13 @@
 package com.stormnes.emulator.ui.emulator.skin
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,13 +53,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.stormnes.emulator.R
 import com.stormnes.emulator.ui.common.StormDsDialogScaffold
+import com.stormnes.emulator.ui.common.StormPlatformDropdown
 import com.stormnes.emulator.ui.common.WatermelonSwitch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonMono
@@ -71,10 +75,10 @@ fun ConsoleSkinPickerDialog(
     val context = LocalContext.current
     var activeTab by remember { mutableStateOf(initialSystem) }
 
-    val selectedKey = GbcaPrefs.skinStateFor(activeTab).value
-    val dimming = GbcaPrefs.skinDimmingStateFor(activeTab).intValue
-    val skinEnabled = GbcaPrefs.coreConfigState.value.consoleSkinEnabled
-    val skins = remember(activeTab) { GbcaSkinId.forSystem(activeTab) }
+    val selectedKey = NesPrefs.skinStateFor(activeTab).value
+    val dimming = NesPrefs.skinDimmingStateFor(activeTab).intValue
+    val skinEnabled = NesPrefs.coreConfigState.value.consoleSkinEnabled
+    val skins = remember(activeTab) { NesSkinId.forSystem(activeTab) }
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -89,6 +93,7 @@ fun ConsoleSkinPickerDialog(
         Spacer(Modifier.height(10.dp))
 
         // Master Toggle: 3D Console Shell ON / OFF (OFF by default)
+        val masterSrc = remember { MutableInteractionSource() }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -97,7 +102,8 @@ fun ConsoleSkinPickerDialog(
                 .clip(RoundedCornerShape(12.dp))
                 .background(colors.surface2)
                 .border(1.dp, if (skinEnabled) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
-                .clickable { GbcaPrefs.setConsoleSkinEnabled(!skinEnabled) }
+                .stormTvFocusRing(masterSrc, shape = RoundedCornerShape(12.dp))
+                .clickable(interactionSource = masterSrc, indication = LocalIndication.current) { NesPrefs.setConsoleSkinEnabled(!skinEnabled) }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
@@ -116,42 +122,20 @@ fun ConsoleSkinPickerDialog(
             }
             WatermelonSwitch(
                 checked = skinEnabled,
-                onCheckedChange = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+                onCheckedChange = { c -> NesPrefs.setConsoleSkinEnabled(c) },
             )
         }
 
         Spacer(Modifier.height(8.dp))
 
-        // Scrollable [GB] [GBC] [GBA] [MINI] Tabs
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        // Platform dropdown selector with icon
+        StormPlatformDropdown(
+            selectedSystem = activeTab,
+            onSelectSystem = { activeTab = it },
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp),
-        ) {
-            ConsoleSystem.entries.forEach { sys ->
-                val selected = sys == activeTab
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) colors.green else colors.surface2)
-                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                        .clickable { activeTab = sys }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = sys.label,
-                        color = if (selected) Color(0xFF05060A) else colors.text,
-                        fontFamily = WatermelonMono,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+        )
 
         // Night dimming slider
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -164,7 +148,7 @@ fun ConsoleSkinPickerDialog(
             }
             Slider(
                 value = dimming.toFloat(),
-                onValueChange = { GbcaPrefs.setSkinDimming(activeTab, it.toInt()) },
+                onValueChange = { NesPrefs.setSkinDimming(activeTab, it.toInt()) },
                 valueRange = 30f..100f,
                 colors = SliderDefaults.colors(
                     thumbColor = colors.green,
@@ -186,10 +170,11 @@ fun ConsoleSkinPickerDialog(
         ) {
             items(skins, key = { "${activeTab.name}_${it.key}" }) { skin ->
                 val isSelected = if (!skinEnabled) {
-                    skin == GbcaSkinId.NONE
+                    skin == NesSkinId.NONE
                 } else {
                     skin.key.equals(selectedKey, ignoreCase = true)
                 }
+                val skinSrc = remember(activeTab, skin.key) { MutableInteractionSource() }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -200,14 +185,15 @@ fun ConsoleSkinPickerDialog(
                             color = if (isSelected) colors.green else colors.line,
                             shape = RoundedCornerShape(14.dp),
                         )
-                        .clickable {
-                            if (skin == GbcaSkinId.NONE) {
-                                GbcaPrefs.setSkinKey(activeTab, GbcaSkinId.NONE.key)
-                                GbcaPrefs.setConsoleSkinEnabled(false)
+                        .stormTvFocusRing(skinSrc, shape = RoundedCornerShape(14.dp))
+                        .clickable(interactionSource = skinSrc, indication = LocalIndication.current) {
+                            if (skin == NesSkinId.NONE) {
+                                NesPrefs.setSkinKey(activeTab, NesSkinId.NONE.key)
+                                NesPrefs.setConsoleSkinEnabled(false)
                             } else {
-                                GbcaPrefs.setSkinKey(activeTab, skin.key)
-                                GbcaPrefs.setConsoleSkinEnabled(true)
-                                GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
+                                NesPrefs.setSkinKey(activeTab, skin.key)
+                                NesPrefs.setConsoleSkinEnabled(true)
+                                NesPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
                             }
                         }
                         .padding(8.dp),
@@ -264,7 +250,7 @@ fun ConsoleSkinPickerDialog(
 @Composable
 private fun SkinMiniPreview(
     system: ConsoleSystem,
-    skinId: GbcaSkinId,
+    skinId: NesSkinId,
     dimming: Int,
     modifier: Modifier = Modifier,
 ) {

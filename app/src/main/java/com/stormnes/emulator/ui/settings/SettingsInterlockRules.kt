@@ -16,6 +16,7 @@ data class FullInterlockSnapshot(
     val netplayActive: Boolean = false,
     val backendKind: Int = 0, // 0=GLES, 1=Vulkan, 2=Software
     val depth3dEnabled: Boolean = false,
+    val isAccuracyCore: Boolean = false,
 ) {
     val skinLockedByBezel: Boolean get() = bezelActive || isStretchAspect || depth3dEnabled
     val bezelLockedBySkin: Boolean get() = consoleSkinEnabled || isStretchAspect
@@ -35,7 +36,7 @@ data class FullInterlockSnapshot(
     val fastForwardLocked: Boolean get() = raHardcoreActive || netplayActive
     val saveStateLoadLocked: Boolean get() = raHardcoreActive || netplayActive
     val runAheadLocked: Boolean get() = netplayActive
-    val overclockLocked: Boolean get() = raHardcoreActive
+    val overclockLocked: Boolean get() = raHardcoreActive || isAccuracyCore
     val netplayStartLocked: Boolean get() = raHardcoreActive
 }
 

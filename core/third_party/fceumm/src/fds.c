@@ -225,6 +225,48 @@ void FCEU_FDSSelect(void) {
 			1 + (SelectDisk >> 1), (TotalSides + 1) >> 1, (SelectDisk & 1) ? "B" : "A");
 }
 
+void fceumm_storm_fds_eject(void) {
+	if (TotalSides > 0) {
+		if (InDisk != 255 && InDisk < TotalSides)
+			SelectDisk = InDisk;
+		InDisk = 255;
+	}
+}
+
+int fceumm_storm_fds_toggle_insert(void) {
+	if (TotalSides == 0) return 0;
+	if (InDisk == 255) {
+		if (SelectDisk >= TotalSides) SelectDisk = 0;
+		InDisk = SelectDisk;
+		return 1;
+	}
+	if (InDisk < TotalSides) SelectDisk = InDisk;
+	InDisk = 255;
+	return 0;
+}
+
+void fceumm_storm_fds_get_status(int* out_disk, int* out_side, int* out_num_disks, int* out_inserted) {
+	int sides = (int)TotalSides;
+	int disks = (sides > 0) ? ((sides + 1) >> 1) : 1;
+	int inserted = (InDisk != 255) ? 1 : 0;
+	int cur = inserted ? (int)InDisk : (int)SelectDisk;
+	if (cur < 0 || (sides > 0 && cur >= sides)) cur = 0;
+	if (out_disk) *out_disk = cur >> 1;
+	if (out_side) *out_side = cur & 1;
+	if (out_num_disks) *out_num_disks = disks;
+	if (out_inserted) *out_inserted = inserted;
+}
+
+int fceumm_storm_fds_set_disk_side(int disk, int side) {
+	int idx;
+	if (TotalSides == 0 || disk < 0) return 0;
+	idx = (disk * 2) + (side & 1);
+	if ((uint32_t)idx >= TotalSides) return 0;
+	SelectDisk = (uint8_t)idx;
+	InDisk = (uint8_t)idx;
+	return 1;
+}
+
 /* 2018/12/15 - update irq timings */
 static void FP_FASTAPASS(1) FDSFix(int a) {
 	if ((IRQa & 2) && (FDSRegs[3] & 0x1)) {

@@ -69,12 +69,12 @@ android {
         applicationId = "com.stormnes.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 130
-        versionName = "1.3.0"
+        versionCode = 145
+        versionName = "1.4.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
 
         externalNativeBuild {
@@ -83,7 +83,8 @@ android {
                     "-DANDROID_STL=c++_shared",
                     "-DSTORM_NES_BUILD_TESTS=OFF",
                     "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
-                    "-DCMAKE_BUILD_PARALLEL_LEVEL=4",
+                    "-DANDROID_ARM_NEON=TRUE",
+                    "-DCMAKE_BUILD_PARALLEL_LEVEL=2",
                 )
                 targets("storm_nes_core")
             }
@@ -105,9 +106,9 @@ android {
                 ?: signingConfigs.getByName("debug")
             externalNativeBuild {
                 cmake {
-                    cFlags("-O3", "-ffunction-sections", "-fdata-sections")
-                    cppFlags("-O3", "-fvisibility-inlines-hidden", "-ffunction-sections", "-fdata-sections")
-                    arguments("-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-Wl,-z,max-page-size=16384,-Wl,-O3,--gc-sections")
+                    cFlags("-O3", "-ffunction-sections", "-fdata-sections", "-fvectorize", "-fslp-vectorize", "-fno-semantic-interposition")
+                    cppFlags("-O3", "-fvisibility-inlines-hidden", "-ffunction-sections", "-fdata-sections", "-fvectorize", "-fslp-vectorize", "-fno-semantic-interposition")
+                    arguments("-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-Wl,-z,max-page-size=16384,-Wl,-O3,--gc-sections,-Wl,-Bsymbolic-functions")
                 }
             }
         }
@@ -125,7 +126,7 @@ android {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = true
+            useLegacyPackaging = false
             pickFirsts += "**/libc++_shared.so"
         }
         resources {
@@ -155,8 +156,9 @@ android {
     }
 
     lint {
-        abortOnError = false
-        checkReleaseBuilds = false
+        checkReleaseBuilds = true
+        abortOnError = true
+        disable += setOf("GradleDependency", "OldTargetApi", "Aligned16KB")
     }
 }
 
@@ -169,7 +171,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.preference)
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.splashscreen)
+    implementation(libs.androidx.startup)
     implementation(libs.android.material)
 
     implementation(platform(libs.compose.bom))
@@ -192,20 +196,18 @@ dependencies {
 }
 
 tasks.register("copyNamedReleaseApk") {
+    val releaseDirProvider = layout.buildDirectory.dir("outputs/apk/release")
+    val apkName = "STORM_NES_${android.defaultConfig.versionName}.apk"
+    val releasesDir = rootDir.resolve("releases")
     doLast {
-        val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
+        val releaseDir = releaseDirProvider.get().asFile
         val defaultApk = File(releaseDir, "app-release.apk")
-        val apkName = "STORM_NES_${android.defaultConfig.versionName}.apk"
         val targetApk = File(releaseDir, apkName)
-        val releasesDir = rootDir.resolve("releases").apply { mkdirs() }
+        releasesDir.mkdirs()
         val persistentApk = File(releasesDir, apkName)
-        val filesDir = rootDir.resolve("Files")
         if (defaultApk.exists()) {
             defaultApk.copyTo(targetApk, overwrite = true)
             defaultApk.copyTo(persistentApk, overwrite = true)
-            if (filesDir.isDirectory) {
-                defaultApk.copyTo(File(filesDir, apkName), overwrite = true)
-            }
         }
     }
 }

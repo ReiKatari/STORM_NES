@@ -58,6 +58,22 @@ static uint8_t joy[4] = { 0, 0, 0, 0 };
 static uint8_t LastStrobe;
 
 extern uint8_t coinon;
+static int storm_fc_mic = 0;
+static int storm_vs_coin2 = 0;
+static int storm_vs_service = 0;
+
+void fceumm_storm_set_mic(int pressed) {
+	storm_fc_mic = pressed ? 1 : 0;
+}
+
+void fceumm_storm_vs_coin(int slot) {
+	if (slot == 1) storm_vs_coin2 = 6;
+	else FCEU_VSUniCoin();
+}
+
+void fceumm_storm_vs_service(int pressed) {
+	storm_vs_service = pressed ? 1 : 0;
+}
 
 static int FSDisable = 0; /* Set to 1 if NES-style four-player adapter is disabled. */
 static int JPAttrib[2] = { 0, 0 };
@@ -84,6 +100,9 @@ static DECLFR(JPRead)
 	if (FCExp)
 		if (FCExp->Read)
 			ret = FCExp->Read(A & 1, ret);
+
+	if ((A & 1) == 0 && storm_fc_mic && (!GameInfo || GameInfo->type != GIT_VSUNI))
+		ret |= 0x04;
 
 	ret |= X.DB & 0xC0;
 
@@ -219,8 +238,10 @@ void FCEU_UpdateInput(void)
    if (FCExp && FCExp->Update)
       FCExp->Update(InputDataPtrFC, JPAttribFC);
 
-   if (GameInfo && GameInfo->type == GIT_VSUNI)
+   if (GameInfo && GameInfo->type == GIT_VSUNI) {
       if (coinon) coinon--;
+      if (storm_vs_coin2) storm_vs_coin2--;
+   }
 
    if (GameInfo->type == GIT_VSUNI)
       FCEU_VSUniSwap(&joy[0], &joy[1]);
@@ -236,6 +257,10 @@ static DECLFR(VSUNIRead0)
    ret |= (vsdip & 3) << 3;
    if (coinon)
       ret |= 0x4;
+   if (storm_vs_coin2)
+      ret |= 0x40;
+   if (storm_vs_service)
+      ret |= 0x04;
    return ret;
 }
 

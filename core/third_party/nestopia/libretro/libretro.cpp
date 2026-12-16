@@ -775,11 +775,16 @@ void retro_set_video_refresh(retro_video_refresh_t cb)
  * power cycled.  The core keeps the same disk current across that, so
  * InsertDisk() on its own is a no-op and the BIOS comes up waiting at the
  * insert screen; ejecting first is what makes it a fresh insertion. */
+static int storm_nst_fds_last_disk = 0;
+static int storm_nst_fds_last_side = 0;
+
 static void fds_reinsert_disk(void)
 {
    if (!fds || !machine || !machine->Is(Nes::Api::Machine::DISK))
       return;
 
+   storm_nst_fds_last_disk = 0;
+   storm_nst_fds_last_side = 0;
    fds->EjectDisk();
 
    if (fds_auto_insert)
@@ -959,6 +964,145 @@ static void NST_CALLBACK nst_cb_event(void *userdata, Api::User::Event event, co
    }
 }
 
+static float storm_nst_ch_vols[6] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+static int storm_nst_base_vol[11] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+static int storm_nst_mic = 0;
+static int storm_nst_coin_pulse = 0;
+static uint storm_nst_coin_mask = 0;
+static int storm_nst_overclock = 0;
+
+static unsigned int storm_nst_scale_vol(int base, float scale)
+{
+   int v = (int)((float)base * scale + 0.5f);
+   if (v < 0) return 0;
+   if (v > 100) return 100;
+   return (unsigned int)v;
+}
+
+static void apply_storm_nst_volumes(Api::Sound sound)
+{
+   sound.SetVolume(Api::Sound::CHANNEL_SQUARE1,  storm_nst_scale_vol(storm_nst_base_vol[0], storm_nst_ch_vols[0]));
+   sound.SetVolume(Api::Sound::CHANNEL_SQUARE2,  storm_nst_scale_vol(storm_nst_base_vol[1], storm_nst_ch_vols[1]));
+   sound.SetVolume(Api::Sound::CHANNEL_TRIANGLE, storm_nst_scale_vol(storm_nst_base_vol[2], storm_nst_ch_vols[2]));
+   sound.SetVolume(Api::Sound::CHANNEL_NOISE,    storm_nst_scale_vol(storm_nst_base_vol[3], storm_nst_ch_vols[3]));
+   sound.SetVolume(Api::Sound::CHANNEL_DPCM,     storm_nst_scale_vol(storm_nst_base_vol[4], storm_nst_ch_vols[4]));
+   sound.SetVolume(Api::Sound::CHANNEL_FDS,      storm_nst_scale_vol(storm_nst_base_vol[5], storm_nst_ch_vols[5]));
+   sound.SetVolume(Api::Sound::CHANNEL_MMC5,     storm_nst_scale_vol(storm_nst_base_vol[6], storm_nst_ch_vols[5]));
+   sound.SetVolume(Api::Sound::CHANNEL_VRC6,     storm_nst_scale_vol(storm_nst_base_vol[7], storm_nst_ch_vols[5]));
+   sound.SetVolume(Api::Sound::CHANNEL_VRC7,     storm_nst_scale_vol(storm_nst_base_vol[8], storm_nst_ch_vols[5]));
+   sound.SetVolume(Api::Sound::CHANNEL_N163,     storm_nst_scale_vol(storm_nst_base_vol[9], storm_nst_ch_vols[5]));
+   sound.SetVolume(Api::Sound::CHANNEL_S5B,      storm_nst_scale_vol(storm_nst_base_vol[10], storm_nst_ch_vols[5]));
+}
+
+extern "C" void nestopia_storm_set_channel_volumes(const float vols[6])
+{
+   if (!vols) return;
+   for (int i = 0; i < 6; i++)
+   {
+      float v = vols[i];
+      if (v < 0.0f) v = 0.0f;
+      if (v > 2.0f) v = 2.0f;
+      storm_nst_ch_vols[i] = v;
+   }
+   apply_storm_nst_volumes(Api::Sound(emulator));
+}
+
+extern "C" void nestopia_storm_set_mic(int pressed)
+{
+   storm_nst_mic = pressed ? 1 : 0;
+}
+
+extern "C" void nestopia_storm_vs_coin(int slot)
+{
+   storm_nst_coin_mask |= (slot == 1)
+      ? Core::Input::Controllers::VsSystem::COIN_2
+      : Core::Input::Controllers::VsSystem::COIN_1;
+   storm_nst_coin_pulse = 6;
+}
+
+extern "C" void nestopia_storm_set_overclock(int mode)
+{
+   storm_nst_overclock = (mode >= 0 && mode <= 2) ? mode : 0;
+   Core::Machine& mach = emulator;
+   mach.ppu.SetOverclockMode(storm_nst_overclock);
+}
+
+extern "C" void nestopia_storm_fds_eject(void)
+{
+   if (!fds || !machine || !machine->Is(Nes::Api::Machine::DISK))
+      return;
+   if (fds->IsAnyDiskInserted())
+   {
+      int d = fds->GetCurrentDisk();
+      int s = fds->GetCurrentDiskSide();
+      if (d >= 0) storm_nst_fds_last_disk = d;
+      if (s >= 0) storm_nst_fds_last_side = s & 1;
+   }
+   fds->EjectDisk();
+}
+
+extern "C" int nestopia_storm_fds_toggle_insert(void)
+{
+   if (!fds || !machine || !machine->Is(Nes::Api::Machine::DISK))
+      return 0;
+   if (fds->IsAnyDiskInserted())
+   {
+      int d = fds->GetCurrentDisk();
+      int s = fds->GetCurrentDiskSide();
+      if (d >= 0) storm_nst_fds_last_disk = d;
+      if (s >= 0) storm_nst_fds_last_side = s & 1;
+      fds->EjectDisk();
+      return 0;
+   }
+   int num_disks = (int)fds->GetNumDisks();
+   int num_sides = (int)fds->GetNumSides();
+   int d = storm_nst_fds_last_disk;
+   int s = storm_nst_fds_last_side & 1;
+   if (d < 0 || d >= num_disks) d = 0;
+   if (num_sides > 0 && (d * 2 + s) >= num_sides) { d = 0; s = 0; }
+   return NES_SUCCEEDED(fds->InsertDisk((uint)d, (uint)s)) ? 1 : 0;
+}
+
+extern "C" int nestopia_storm_fds_get_status(int* out_disk, int* out_side, int* out_num_disks, int* out_inserted)
+{
+   if (!fds || !machine || !machine->Is(Nes::Api::Machine::DISK))
+      return 0;
+   int inserted = fds->IsAnyDiskInserted() ? 1 : 0;
+   int disk = inserted ? fds->GetCurrentDisk() : storm_nst_fds_last_disk;
+   int side = inserted ? fds->GetCurrentDiskSide() : storm_nst_fds_last_side;
+   int num_disks = (int)fds->GetNumDisks();
+   if (disk < 0) disk = 0;
+   if (side < 0) side = 0;
+   if (num_disks < 1) num_disks = 1;
+   if (inserted)
+   {
+      storm_nst_fds_last_disk = disk;
+      storm_nst_fds_last_side = side & 1;
+   }
+   if (out_disk) *out_disk = disk;
+   if (out_side) *out_side = side & 1;
+   if (out_num_disks) *out_num_disks = num_disks;
+   if (out_inserted) *out_inserted = inserted;
+   return 1;
+}
+
+extern "C" int nestopia_storm_fds_set_disk_side(int disk, int side)
+{
+   if (!fds || !machine || !machine->Is(Nes::Api::Machine::DISK))
+      return 0;
+   int num_disks = (int)fds->GetNumDisks();
+   int num_sides = (int)fds->GetNumSides();
+   int s = side & 1;
+   if (disk < 0 || disk >= num_disks)
+      return 0;
+   if (num_sides > 0 && (disk * 2 + s) >= num_sides)
+      return 0;
+   storm_nst_fds_last_disk = disk;
+   storm_nst_fds_last_side = s;
+   fds->EjectDisk();
+   return NES_SUCCEEDED(fds->InsertDisk((uint)disk, (uint)s)) ? 1 : 0;
+}
+
 static bool NST_CALLBACK gamepad_callback(Api::Base::UserData data, Core::Input::Controllers::Pad& pad, unsigned int port)
 {
    bool pressed_l3        = false;
@@ -979,7 +1123,7 @@ static bool NST_CALLBACK gamepad_callback(Api::Base::UserData data, Core::Input:
    /* Player 0 needs some extra checks */
    if (port == 0)
    {
-      pressed_l3       = ret & (1 << RETRO_DEVICE_ID_JOYPAD_L3);
+      pressed_l3 = (ret & (1 << RETRO_DEVICE_ID_JOYPAD_L3)) || (storm_nst_mic != 0);
    }
 
    if (pressed_l3)
@@ -1036,6 +1180,13 @@ static bool NST_CALLBACK vssystem_callback(Api::Base::UserData data, Core::Input
    if (ret & (1 << RETRO_DEVICE_ID_JOYPAD_R2))
       buttons |= Core::Input::Controllers::VsSystem::COIN_2;
 
+   if (storm_nst_coin_pulse > 0)
+   {
+      buttons |= storm_nst_coin_mask;
+      if (--storm_nst_coin_pulse == 0)
+         storm_nst_coin_mask = 0;
+   }
+
    vsSystem.insertCoin = buttons;
 
    return true;
@@ -1058,11 +1209,8 @@ static bool NST_CALLBACK zapper_callback(Api::Base::UserData data, Core::Input::
       case ZAPPER_DEVICE_LIGHTGUN:
          if (!aux_gun_offscreen)
          {
-            cur_x = aux_gun_x;
-            cur_y = aux_gun_y;
-
-            cur_x = cur_x != 0 ? (cur_x + 0x7FFF) * max_x / (0x7FFF * 2) : crossx;
-            cur_y = cur_y != 0 ? (cur_y + 0x7FFF) * max_y / (0x7FFF * 2) : crossy;
+            cur_x = (aux_gun_x + 0x7FFF) * max_x / (0x7FFF * 2);
+            cur_y = (aux_gun_y + 0x7FFF) * max_y / (0x7FFF * 2);
          }
          else
          {
@@ -1071,7 +1219,7 @@ static bool NST_CALLBACK zapper_callback(Api::Base::UserData data, Core::Input::
          }
 
          if (aux_gun_trigger) {
-            zapper.x = cur_x;
+            zapper.x = aux_gun_offscreen ? ~1U : (uint)cur_x;
             zapper.y = cur_y;
             zapper.fire = 1;
          }
@@ -1107,19 +1255,22 @@ static bool NST_CALLBACK zapper_callback(Api::Base::UserData data, Core::Input::
          break;
       }
       case ZAPPER_DEVICE_POINTER:
-         cur_x = aux_pointer_x;
-         cur_y = aux_pointer_y;
-
-         cur_x = cur_x != 0 ? (cur_x + 0x7FFF) * max_x / (0x7FFF * 2) : crossx;
-         cur_y = cur_y != 0 ? (cur_y + 0x7FFF) * max_y / (0x7FFF * 2) : crossy;
-
-         if (aux_pointer_pressed)
+      {
+         bool offscr = (aux_gun_offscreen != 0) || (aux_pointer_x < -0x7FFF) || (aux_pointer_y < -0x7FFF);
+         if (!offscr)
          {
-            zapper.x = cur_x;
+            cur_x = (aux_pointer_x + 0x7FFF) * max_x / (0x7FFF * 2);
+            cur_y = (aux_pointer_y + 0x7FFF) * max_y / (0x7FFF * 2);
+         }
+
+         if (aux_pointer_pressed || aux_gun_trigger || aux_gun_reload)
+         {
+            zapper.x = (offscr || aux_gun_reload) ? ~1U : (uint)cur_x;
             zapper.y = cur_y;
             zapper.fire = 1;
          }
          break;
+      }
       default:
          break;
    }
@@ -1564,47 +1715,49 @@ static void check_variables(void)
 
    var.key = "nestopia_audio_vol_sq1"; // Square 1 Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_SQUARE1, atoi(var.value));
+      storm_nst_base_vol[0] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_sq2"; // Square 2 Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_SQUARE2, atoi(var.value));
+      storm_nst_base_vol[1] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_tri"; // Triangle Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_TRIANGLE, atoi(var.value));
+      storm_nst_base_vol[2] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_noise"; // Noise Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_NOISE, atoi(var.value));
+      storm_nst_base_vol[3] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_dpcm"; // DPCM Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_DPCM, atoi(var.value));
+      storm_nst_base_vol[4] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_fds"; // FDS Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_FDS, atoi(var.value));
+      storm_nst_base_vol[5] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_mmc5"; // MMC5 Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_MMC5, atoi(var.value));
+      storm_nst_base_vol[6] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_vrc6"; // VRC6 Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_VRC6, atoi(var.value));
+      storm_nst_base_vol[7] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_vrc7"; // VRC7 Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_VRC7, atoi(var.value));
+      storm_nst_base_vol[8] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_n163"; // N163 Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_N163, atoi(var.value));
+      storm_nst_base_vol[9] = atoi(var.value);
 
    var.key = "nestopia_audio_vol_s5b"; // S5B Channel Volume %
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
-      sound.SetVolume(Api::Sound::CHANNEL_S5B, atoi(var.value));
+      storm_nst_base_vol[10] = atoi(var.value);
+
+   apply_storm_nst_volumes(sound);
 
    /* Input */
 
@@ -1720,6 +1873,17 @@ static void check_variables(void)
          machine.SetRamPowerState(1);
       else if (strcmp(var.value, "random") == 0)
          machine.SetRamPowerState(2);
+   }
+
+   var.key = "nestopia_overclock"; // CPU Overclocking
+   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+   {
+      if (strcmp(var.value, "2x-Postrender") == 0)
+         nestopia_storm_set_overclock(1);
+      else if (strcmp(var.value, "2x-VBlank") == 0)
+         nestopia_storm_set_overclock(2);
+      else
+         nestopia_storm_set_overclock(0);
    }
 
    /* Last, so that it acts on the FDS Auto Insert setting read above */
@@ -1939,7 +2103,7 @@ static void set_memory_map(void)
       start = r.address;
       len   = r.size;
 
-      if (start < 0x8000U && start + len > 0x8000U)
+      if (r.type == Nes::Api::Memory::TYPE_WORK_RAM && (!machine || !machine->Is(Nes::Api::Machine::DISK)) && start < 0x8000U && start + len > 0x8000U)
          len = 0x8000U - start;
       if (start + len > 0x10000U)
          len = 0x10000U - start;
@@ -2254,7 +2418,11 @@ bool retro_load_game(const struct retro_game_info *info)
    check_variables();
 
    if (fds_auto_insert && machine->Is(Nes::Api::Machine::DISK))
+   {
+      storm_nst_fds_last_disk = 0;
+      storm_nst_fds_last_side = 0;
       fds->InsertDisk(0, 0);
+   }
 
    if (is_nsf)
    {

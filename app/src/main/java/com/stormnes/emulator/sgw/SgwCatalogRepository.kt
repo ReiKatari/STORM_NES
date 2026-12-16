@@ -1,7 +1,7 @@
 package com.stormnes.emulator.sgw
 
 import android.content.Context
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.RomEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -29,7 +29,7 @@ object SgwCatalogRepository {
             val now = System.currentTimeMillis()
             val hasCachedCatalog = current.allMainGames.isNotEmpty() || current.translations.isNotEmpty()
             if (!forceRefresh && current.fetchedAtEpochMs > 0L && hasCachedCatalog && now - current.fetchedAtEpochMs < 15 * 60_000L) {
-                val installedMeta = GbcaPrefs.getSgwInstalledMeta()
+                val installedMeta = NesPrefs.getSgwInstalledMeta()
                 val updates = withContext(Dispatchers.Default) {
                     SgwVersionMatcher.findUpdates(
                         localRoms = localRoms,
@@ -102,7 +102,7 @@ object SgwCatalogRepository {
                         val allEmpty = allMainEntries.isEmpty() && translations.isEmpty()
                         val err = errors.takeIf { allEmpty }?.firstOrNull()
 
-                        val installedMeta = GbcaPrefs.getSgwInstalledMeta()
+                        val installedMeta = NesPrefs.getSgwInstalledMeta()
                         val updates = withContext(Dispatchers.Default) {
                             SgwVersionMatcher.findUpdates(
                                 localRoms = localRoms,
@@ -139,7 +139,7 @@ object SgwCatalogRepository {
         if (current.allMainGames.isEmpty() && current.translations.isEmpty()) {
             return
         }
-        val installedMeta = GbcaPrefs.getSgwInstalledMeta()
+        val installedMeta = NesPrefs.getSgwInstalledMeta()
         val updates = withContext(Dispatchers.Default) {
             SgwVersionMatcher.findUpdates(
                 localRoms = localRoms,
@@ -197,11 +197,14 @@ object SgwCatalogRepository {
             .distinct()
         val primaryUrl = combinedUrls.firstOrNull() ?: main.downloadUrl
         val fallbacks = combinedUrls.drop(1)
-        val preservedGameVersion = main.gameVersion?.takeIf { it.isNotBlank() }
-            ?: main.version.takeIf { it.isNotBlank() }
-            ?: trans.gameVersion?.takeIf { it.isNotBlank() }
+        val preservedGameVersion = main.gameVersion
+            ?.let(SgwVersionMatcher::normalizeBaseGameVersion)
+            ?.takeIf { it.isNotBlank() }
+            ?: SgwVersionMatcher.normalizeBaseGameVersion(main.version).takeIf { it.isNotBlank() }
+            ?: trans.gameVersion?.let(SgwVersionMatcher::normalizeBaseGameVersion)?.takeIf { it.isNotBlank() }
+            ?: "1.0"
         return main.copy(
-            version = preservedGameVersion ?: main.version,
+            version = preservedGameVersion,
             gameVersion = preservedGameVersion,
             coverUrl = main.coverUrl ?: trans.coverUrl,
             downloadUrl = primaryUrl,
@@ -239,17 +242,24 @@ object SgwCatalogRepository {
             .distinct()
         val primaryUrl = combinedUrls.firstOrNull() ?: trans.downloadUrl
         val fallbacks = combinedUrls.drop(1)
-        val resolvedGameVersion = trans.gameVersion?.takeIf { it.isNotBlank() }
-            ?: main.gameVersion?.takeIf { it.isNotBlank() }
-            ?: main.version.takeIf { it.isNotBlank() }
-            ?: trans.version
+        val transVerNorm = SgwVersionMatcher.normalizeBaseGameVersion(trans.translationVersion)
+        val transOwnGameVer = trans.gameVersion
+            ?.let(SgwVersionMatcher::normalizeBaseGameVersion)
+            ?.takeIf { it.isNotBlank() && (it != transVerNorm || it == "1.0") }
+        val mainOwnGameVer = main.gameVersion
+            ?.let(SgwVersionMatcher::normalizeBaseGameVersion)
+            ?.takeIf { it.isNotBlank() }
+            ?: SgwVersionMatcher.normalizeBaseGameVersion(main.version).takeIf { it.isNotBlank() }
+        val resolvedGameVersion = transOwnGameVer
+            ?: mainOwnGameVer
+            ?: SgwVersionMatcher.normalizeBaseGameVersion(trans.version).ifBlank { "1.0" }
         return trans.copy(
             codeName = trans.codeName ?: main.codeName,
             serialId = trans.serialId ?: main.serialId,
             regions = trans.regions.ifEmpty { main.regions },
             coverUrl = trans.coverUrl ?: main.coverUrl,
             version = resolvedGameVersion,
-            gameVersion = resolvedGameVersion.takeIf { it.isNotBlank() },
+            gameVersion = resolvedGameVersion,
             translationVersion = trans.translationVersion?.takeIf { it.isNotBlank() } ?: main.translationVersion,
             fileSizeBytes = if (trans.fileSizeBytes > 0L) trans.fileSizeBytes else main.fileSizeBytes,
             downloadUrl = primaryUrl,

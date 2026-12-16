@@ -5,11 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,20 +76,17 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormnes.emulator.R
-import com.stormnes.emulator.data.GbcaPrefs
+import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.sgw.SgwInstalledMeta
 import com.stormnes.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormnes.emulator.ui.common.StormColorPill
-import com.stormnes.emulator.ui.common.StormCoverPlatformPill
 import com.stormnes.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormnes.emulator.ui.common.bouncingClickable
-import com.stormnes.emulator.ui.common.platformCoverPillColor
 import com.stormnes.emulator.ui.common.rememberStormPillPalette
 import com.stormnes.emulator.ui.common.stormHorizontalSafePadding
 import com.stormnes.emulator.ui.common.stormTopSystemBarPadding
 import com.stormnes.emulator.ui.emulator.MultiplayerDialog
-import com.stormnes.emulator.ui.library.PlatformBadge
 import com.stormnes.emulator.ui.library.RegionBadge
 import com.stormnes.emulator.ui.library.fallbackGradient
 import com.stormnes.emulator.ui.library.formatPlayTime
@@ -103,6 +102,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.platform.LocalResources
 
 @Composable
 fun RomDetailsCompactTopBar(
@@ -117,7 +117,8 @@ fun RomDetailsCompactTopBar(
 ) {
     val colors = watermelon
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val resources = LocalResources.current
+    val cfg = NesPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
 
     Column(
@@ -188,9 +189,6 @@ fun RomDetailsCompactTopBar(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-
-            Spacer(Modifier.width(8.dp))
-            PlatformBadge(platform = rom.platform, label = rom.platformLabel, fontSize = 8.5.sp)
 
             if (onToggleFavorite != null) {
                 Spacer(Modifier.width(4.dp))
@@ -350,7 +348,8 @@ private fun HeroShowcaseCard(
     val colors = watermelon
     val pills = rememberStormPillPalette()
     val context = LocalContext.current
-    val cfg = GbcaPrefs.coreConfigState.value
+    val resources = LocalResources.current
+    val cfg = NesPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val (regFlag, regCode) = remember(rom.gameCode, rom.fileName, rom.region) { resolveRomRegionBadge(rom) }
     val versionLabel = remember(rom.fileName, installedMeta) { resolveRomVersionLabel(rom, installedMeta) }
@@ -453,10 +452,6 @@ private fun HeroShowcaseCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                StormCoverPlatformPill(
-                    text = rom.platformLabel,
-                    accent = platformCoverPillColor(rom.platform),
-                )
                 RegionBadge(flag = regFlag, code = regCode)
                 if (versionLabel.isNotBlank()) {
                     StormColorPill(
@@ -512,7 +507,7 @@ private fun OverviewActionDeck(
     onOpenCover: () -> Unit,
 ) {
     val colors = watermelon
-    val cfg = GbcaPrefs.coreConfigState.value
+    val cfg = NesPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     var savesExpanded by remember { mutableStateOf(false) }
     var netplayOpen by remember { mutableStateOf(false) }
@@ -538,6 +533,7 @@ private fun OverviewActionDeck(
                 .clip(playShape)
                 .background(colors.red)
                 .focusRequester(initialFocusRequester)
+                .stormTvFocusRing(playInteraction, shape = playShape, elevateOnFocus = false)
                 .clickable(interactionSource = playInteraction, indication = null, onClick = onLaunchRom),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -628,6 +624,7 @@ private fun QuickActionTile(
                 color = if (isFocused) colors.green else colors.line,
                 shape = shape,
             )
+            .stormTvFocusRing(interactionSource, shape = shape)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -655,11 +652,12 @@ private fun RomTechPassportCard(
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    val resources = LocalResources.current
     var expanded by rememberSaveable { mutableStateOf(true) }
     val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
     val lastPlayed = remember(rom.lastPlayedEpochMs) {
         if (rom.lastPlayedEpochMs > 0L) dateFormat.format(Date(rom.lastPlayedEpochMs))
-        else context.getString(R.string.rom_info_never_played)
+        else resources.getString(R.string.rom_info_never_played)
     }
 
     val formattedSize = if (rom.romSize <= 0L) {
@@ -779,7 +777,7 @@ private fun RomTechPassportCard(
                                     cm?.setPrimaryClip(ClipData.newPlainText("GameCode", rom.gameCode))
                                     Toast.makeText(
                                         context,
-                                        context.getString(R.string.v870_rom_header_gamecode_copied, rom.gameCode),
+                                        resources.getString(R.string.v870_rom_header_gamecode_copied, rom.gameCode),
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 }

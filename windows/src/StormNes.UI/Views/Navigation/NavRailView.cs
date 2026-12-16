@@ -31,19 +31,19 @@ public class NavRailView : Border
         var rootGrid = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
         var topStack = new StackPanel { Spacing = 6, Margin = new Thickness(0, 12, 0, 0) };
 
-        AddItem(topStack, NavSectionKind.Library, AuroraIconKind.LibraryGrid, GbcaLoc.T("NavLibrary"));
-        AddItem(topStack, NavSectionKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("NavFavorites"));
-        AddItem(topStack, NavSectionKind.Recent, AuroraIconKind.RecentClock, GbcaLoc.T("NavRecent"));
-        AddItem(topStack, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, GbcaLoc.T("NavAchievements"));
-        AddItem(topStack, NavSectionKind.Netplay, AuroraIconKind.WifiGlobe, GbcaLoc.T("NavNetplay"));
-        AddItem(topStack, NavSectionKind.Stats, AuroraIconKind.SpeedGauge, GbcaLoc.T("NavStats"));
-        AddItem(topStack, NavSectionKind.Catalog, AuroraIconKind.ImportBox, GbcaLoc.T("NavCatalog"));
-        AddItem(topStack, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, GbcaLoc.T("NavSkins"));
+        AddItem(topStack, NavSectionKind.Library, AuroraIconKind.LibraryGrid, NesLoc.T("NavLibrary"));
+        AddItem(topStack, NavSectionKind.Favorites, AuroraIconKind.StarFavorite, NesLoc.T("NavFavorites"));
+        AddItem(topStack, NavSectionKind.Recent, AuroraIconKind.RecentClock, NesLoc.T("NavRecent"));
+        AddItem(topStack, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, NesLoc.T("NavAchievements"));
+        AddItem(topStack, NavSectionKind.Netplay, AuroraIconKind.WifiGlobe, NesLoc.T("NavNetplay"));
+        AddItem(topStack, NavSectionKind.Stats, AuroraIconKind.SpeedGauge, NesLoc.T("NavStats"));
+        AddItem(topStack, NavSectionKind.Catalog, AuroraIconKind.ImportBox, NesLoc.T("NavCatalog"));
+        AddItem(topStack, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, NesLoc.T("NavSkins"));
 
         rootGrid.Children.Add(topStack);
 
         var bottomStack = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-        AddItem(bottomStack, NavSectionKind.Settings, AuroraIconKind.SettingsCore, GbcaLoc.T("NavSettings"));
+        AddItem(bottomStack, NavSectionKind.Settings, AuroraIconKind.SettingsCore, NesLoc.T("NavSettings"));
         rootGrid.Children.Add(bottomStack);
         Grid.SetRow(bottomStack, 1);
 
@@ -51,7 +51,7 @@ public class NavRailView : Border
 
         StormNesUiState.Instance.NavSectionChanged += _ => UpdateActiveStyles();
         StormNesUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(UpdateCatalogBadge);
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        NesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, () =>
         {
             Background = StormThemeBrushes.GlassPanel;
@@ -191,15 +191,15 @@ public class NavRailView : Border
         {
             item.Label.Text = item.Kind switch
             {
-                NavSectionKind.Library => GbcaLoc.T("NavLibrary"),
-                NavSectionKind.Favorites => GbcaLoc.T("NavFavorites"),
-                NavSectionKind.Recent => GbcaLoc.T("NavRecent"),
-                NavSectionKind.Achievements => GbcaLoc.T("NavAchievements"),
-                NavSectionKind.Netplay => GbcaLoc.T("NavNetplay"),
-        NavSectionKind.Stats => GbcaLoc.T("NavStats"),
-                NavSectionKind.Catalog => GbcaLoc.T("NavCatalog"),
-                NavSectionKind.SkinsAndOverlays => GbcaLoc.T("NavSkins"),
-                NavSectionKind.Settings => GbcaLoc.T("NavSettings"),
+                NavSectionKind.Library => NesLoc.T("NavLibrary"),
+                NavSectionKind.Favorites => NesLoc.T("NavFavorites"),
+                NavSectionKind.Recent => NesLoc.T("NavRecent"),
+                NavSectionKind.Achievements => NesLoc.T("NavAchievements"),
+                NavSectionKind.Netplay => NesLoc.T("NavNetplay"),
+        NavSectionKind.Stats => NesLoc.T("NavStats"),
+                NavSectionKind.Catalog => NesLoc.T("NavCatalog"),
+                NavSectionKind.SkinsAndOverlays => NesLoc.T("NavSkins"),
+                NavSectionKind.Settings => NesLoc.T("NavSettings"),
                 _ => item.Label.Text
             };
         }
@@ -235,18 +235,18 @@ public class NavDockView : Border
             VerticalAlignment = VerticalAlignment.Center,
             Spacing = 4
         };
-        AddDockBtn(row, NavSectionKind.Library, AuroraIconKind.LibraryGrid, GbcaLoc.T("NavLibrary"));
-        AddDockBtn(row, NavSectionKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("NavFavorites"));
-        AddDockBtn(row, NavSectionKind.Recent, AuroraIconKind.RecentClock, GbcaLoc.T("NavRecent"));
-        AddDockBtn(row, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, GbcaLoc.T("NavAchievements"));
-        AddDockBtn(row, NavSectionKind.Netplay, AuroraIconKind.WifiGlobe, GbcaLoc.T("NavNetplay"));
-        AddDockBtn(row, NavSectionKind.Catalog, AuroraIconKind.ImportBox, GbcaLoc.T("NavCatalog"));
-        AddDockBtn(row, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, GbcaLoc.T("NavSkins"));
-        AddDockBtn(row, NavSectionKind.Settings, AuroraIconKind.SettingsCore, GbcaLoc.T("NavSettings"));
+        AddDockBtn(row, NavSectionKind.Library, AuroraIconKind.LibraryGrid, NesLoc.T("NavLibrary"));
+        AddDockBtn(row, NavSectionKind.Favorites, AuroraIconKind.StarFavorite, NesLoc.T("NavFavorites"));
+        AddDockBtn(row, NavSectionKind.Recent, AuroraIconKind.RecentClock, NesLoc.T("NavRecent"));
+        AddDockBtn(row, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, NesLoc.T("NavAchievements"));
+        AddDockBtn(row, NavSectionKind.Netplay, AuroraIconKind.WifiGlobe, NesLoc.T("NavNetplay"));
+        AddDockBtn(row, NavSectionKind.Catalog, AuroraIconKind.ImportBox, NesLoc.T("NavCatalog"));
+        AddDockBtn(row, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, NesLoc.T("NavSkins"));
+        AddDockBtn(row, NavSectionKind.Settings, AuroraIconKind.SettingsCore, NesLoc.T("NavSettings"));
         Child = row;
 
         StormNesUiState.Instance.NavSectionChanged += _ => UpdateActiveStyles();
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
+        NesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, () =>
         {
             Background = StormThemeBrushes.GlassPanel;
@@ -262,15 +262,15 @@ public class NavDockView : Border
         {
             string tip = kind switch
             {
-                NavSectionKind.Library => GbcaLoc.T("NavLibrary"),
-                NavSectionKind.Favorites => GbcaLoc.T("NavFavorites"),
-                NavSectionKind.Recent => GbcaLoc.T("NavRecent"),
-                NavSectionKind.Achievements => GbcaLoc.T("NavAchievements"),
-                NavSectionKind.Netplay => GbcaLoc.T("NavNetplay"),
-        NavSectionKind.Stats => GbcaLoc.T("NavStats"),
-                NavSectionKind.Catalog => GbcaLoc.T("NavCatalog"),
-                NavSectionKind.SkinsAndOverlays => GbcaLoc.T("NavSkins"),
-                NavSectionKind.Settings => GbcaLoc.T("NavSettings"),
+                NavSectionKind.Library => NesLoc.T("NavLibrary"),
+                NavSectionKind.Favorites => NesLoc.T("NavFavorites"),
+                NavSectionKind.Recent => NesLoc.T("NavRecent"),
+                NavSectionKind.Achievements => NesLoc.T("NavAchievements"),
+                NavSectionKind.Netplay => NesLoc.T("NavNetplay"),
+        NavSectionKind.Stats => NesLoc.T("NavStats"),
+                NavSectionKind.Catalog => NesLoc.T("NavCatalog"),
+                NavSectionKind.SkinsAndOverlays => NesLoc.T("NavSkins"),
+                NavSectionKind.Settings => NesLoc.T("NavSettings"),
                 _ => string.Empty
             };
             if (!string.IsNullOrEmpty(tip))

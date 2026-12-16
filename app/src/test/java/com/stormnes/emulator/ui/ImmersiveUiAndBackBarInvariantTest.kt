@@ -3,8 +3,10 @@ package com.stormnes.emulator.ui
 import androidx.compose.ui.unit.dp
 import com.stormnes.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormnes.emulator.ui.common.StormBackButtonIconSize
+import com.stormnes.emulator.ui.common.StormBackButtonLandscapeSize
 import com.stormnes.emulator.ui.common.StormBackButtonSize
 import com.stormnes.emulator.ui.common.StormBackButtonTopPadding
+import com.stormnes.emulator.ui.common.StormModalBackBarLandscapeReservedHeight
 import com.stormnes.emulator.ui.common.StormModalBackBarReservedHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,11 +40,13 @@ class ImmersiveUiAndBackBarInvariantTest {
 
     @Test
     fun canonicalBackButtonMetricsMatchStormDs() {
-        assertEquals(44.dp, StormBackButtonSize)
-        assertEquals(20.dp, StormBackButtonIconSize)
-        assertEquals(12.dp, StormBackButtonTopPadding)
-        assertEquals(16.dp, StormBackButtonBottomPadding)
-        assertEquals(76.dp, StormModalBackBarReservedHeight)
+        assertEquals(42.dp, StormBackButtonSize)
+        assertEquals(38.dp, StormBackButtonLandscapeSize)
+        assertEquals(19.dp, StormBackButtonIconSize)
+        assertEquals(4.dp, StormBackButtonTopPadding)
+        assertEquals(6.dp, StormBackButtonBottomPadding)
+        assertEquals(54.dp, StormModalBackBarReservedHeight)
+        assertEquals(48.dp, StormModalBackBarLandscapeReservedHeight)
     }
 
     @Test

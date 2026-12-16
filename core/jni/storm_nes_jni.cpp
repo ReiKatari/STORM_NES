@@ -1,185 +1,33 @@
 #ifdef ANDROID
 
-#include <jni.h>
-#include <android/native_window_jni.h>
-#include "storm_nes_core.h"
-#include "storm_postprocess.hpp"
-#include "storm_adpf.hpp"
-#include "storm_cpu_policy.hpp"
+#include "storm_nes_jni_internal.hpp"
 #include <algorithm>
-#include <atomic>
-#include <chrono>
 #include <cstdio>
-#include <cstring>
 #include <string>
 #include <vector>
 
-namespace storm {
-bool android_audio_start(StormNesContext* ctx);
-void android_audio_stop();
-void android_audio_pause(bool paused);
-
-bool gles_init(const std::string& shader_source);
-void gles_resize(int w, int h);
-void gles_set_rotation(int deg);
-void gles_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
-                 int display_mode, float ghosting, float cc_strength, bool is_grayscale, bool integer_scaling);
-void gles_destroy();
-std::string gles_get_version_string();
-void gles_set_cache_dir(const std::string& cache_dir);
-
-bool librashader_is_available();
-std::string librashader_status();
-void librashader_set_preset(const std::string& path);
-
-bool vk_probe_info(std::string& out_device_name,
-                   std::string& out_device_api_ver,
-                   std::string& out_instance_api_ver,
-                   const std::string& custom_driver_path = "",
-                   const std::string& native_lib_dir = "",
-                   const std::string& tmp_dir = "");
-bool vk_probe_support(std::string& device_name);
-bool vk_init(ANativeWindow* window,
-             const std::string& custom_driver_path,
-             const std::string& native_lib_dir,
-             const std::string& tmp_dir);
-void vk_resize(int w, int h);
-bool vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
-               int display_mode, int rotation_deg,
-               float ghosting = 0.0f, float cc_strength = 0.0f,
-               bool is_grayscale = false, bool integer_scaling = false);
-void vk_destroy();
-std::string vk_device_name();
-void vk_set_cache_dir(const std::string& cache_dir);
-}
-
-static std::atomic<bool> g_pin_big_cores{true};
-static std::atomic<bool> g_adpf_enabled{true};
-static std::atomic<uint32_t> g_thread_policy_gen{1};
-
-static jstring safe_new_string_utf(JNIEnv* env, const char* src) {
-    if (!src) return env->NewStringUTF("");
-    std::string clean;
-    const unsigned char* s = reinterpret_cast<const unsigned char*>(src);
-    clean.reserve(std::strlen(src));
-    while (*s) {
-        unsigned char c = *s;
-        if (c < 0x80u) {
-            clean.push_back(static_cast<char>(c));
-            ++s;
-        } else if ((c & 0xE0u) == 0xC0u) {
-            if (c >= 0xC2u && c <= 0xDFu && (s[1] & 0xC0u) == 0x80u) {
-                clean.push_back(static_cast<char>(s[0]));
-                clean.push_back(static_cast<char>(s[1]));
-                s += 2;
-            } else {
-                clean.push_back('?');
-                ++s;
-            }
-        } else if ((c & 0xF0u) == 0xE0u) {
-            bool ok = (s[1] & 0xC0u) == 0x80u && (s[2] & 0xC0u) == 0x80u;
-            if (ok && c == 0xE0u && s[1] < 0xA0u) ok = false;
-            if (ok && c == 0xEDu && s[1] > 0x9Fu) ok = false;
-            if (ok) {
-                clean.push_back(static_cast<char>(s[0]));
-                clean.push_back(static_cast<char>(s[1]));
-                clean.push_back(static_cast<char>(s[2]));
-                s += 3;
-            } else {
-                clean.push_back('?');
-                ++s;
-            }
-        } else if ((c & 0xF8u) == 0xF0u) {
-            bool ok = (c <= 0xF4u) &&
-                      (s[1] & 0xC0u) == 0x80u &&
-                      (s[2] & 0xC0u) == 0x80u &&
-                      (s[3] & 0xC0u) == 0x80u;
-            if (ok && c == 0xF0u && s[1] < 0x90u) ok = false;
-            if (ok && c == 0xF4u && s[1] > 0x8Fu) ok = false;
-            if (ok) {
-                clean.push_back(static_cast<char>(s[0]));
-                clean.push_back(static_cast<char>(s[1]));
-                clean.push_back(static_cast<char>(s[2]));
-                clean.push_back(static_cast<char>(s[3]));
-                s += 4;
-            } else {
-                clean.push_back('?');
-                ++s;
-            }
-        } else {
-            clean.push_back('?');
-            ++s;
-        }
-    }
-    return env->NewStringUTF(clean.c_str());
-}
-
-static std::string sanitize_field(const char* src) {
-    if (!src) return {};
-    std::string out(src);
-    for (char& c : out) {
-        if (c == '\t' || c == '\n' || c == '\r') c = ' ';
-    }
-    return out;
-}
-
-static std::string jstring_to_std(JNIEnv* env, jstring s) {
-    if (!s) return {};
-    const char* c = env->GetStringUTFChars(s, nullptr);
-    if (!c) return {};
-    std::string out(c);
-    env->ReleaseStringUTFChars(s, c);
-    return out;
-}
-
-static jstring format_rom_info(JNIEnv* env, const StormNesRomInfo& info) {
-    char buf[512];
-    std::string title = sanitize_field(info.title);
-    std::string code = sanitize_field(info.game_code);
-    std::string maker = sanitize_field(info.maker);
-    std::string region = sanitize_field(info.region);
-    std::string md5 = sanitize_field(info.md5);
-    std::string core = sanitize_field(info.active_core);
-    std::snprintf(
-        buf, sizeof(buf),
-        "%d\t%s\t%s\t%s\t%s\t%u\t%s\t%u\t%u\t%s\t%d\t%d\t%d",
-        info.platform,
-        title.c_str(),
-        code.c_str(),
-        maker.c_str(),
-        region.c_str(),
-        info.crc32,
-        md5.c_str(),
-        info.rom_size,
-        info.hw_flags,
-        core.c_str(),
-        info.mapper,
-        info.prg_kb,
-        info.chr_kb
-    );
-    return safe_new_string_utf(env, buf);
-}
+using storm::jni::format_rom_info;
+using storm::jni::jstring_to_std;
+using storm::jni::make_url_post_pair;
+using storm::jni::safe_new_string_utf;
+using storm::jni::sanitize_field;
 
 extern "C" {
 
-JNIEXPORT jstring JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeVersion(JNIEnv* env, jclass) {
+JNIEXPORT jstring JNICALL Java_ru_stormgames_nes_NativeCore_nativeVersion(JNIEnv* env, jclass) {
     return env->NewStringUTF(storm_nes_version());
 }
 
-JNIEXPORT jlong JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeCreate(JNIEnv*, jclass) {
+JNIEXPORT jlong JNICALL Java_ru_stormgames_nes_NativeCore_nativeCreate(JNIEnv*, jclass) {
     return reinterpret_cast<jlong>(storm_nes_create());
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeDestroy(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeDestroy(JNIEnv*, jclass, jlong handle) {
     storm::android_audio_stop();
     storm_nes_destroy(reinterpret_cast<StormNesContext*>(handle));
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeReset(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeReset(JNIEnv*, jclass, jlong handle) {
     storm_nes_reset(reinterpret_cast<StormNesContext*>(handle));
     storm::pp_bump_frame_seq();
 }
@@ -192,6 +40,24 @@ Java_ru_stormgames_nes_NativeCore_nativeLoadRomFile(JNIEnv* env, jclass, jlong h
     int rc = storm_nes_load_rom_file(ctx, cpath.c_str());
     if (rc == 0) storm::pp_bump_frame_seq();
     return rc;
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeLoadRomFd(JNIEnv* env, jclass, jlong handle, jint fd, jstring virtualName) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx || fd < 0) return -1;
+    std::string vname = jstring_to_std(env, virtualName);
+    int rc = storm_nes_load_rom_fd(ctx, static_cast<int>(fd), vname.c_str());
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeSetSystemDir(JNIEnv* env, jclass, jlong handle, jstring systemDir) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx) return;
+    std::string dir = jstring_to_std(env, systemDir);
+    storm_nes_set_system_dir(ctx, dir.c_str());
 }
 
 JNIEXPORT jint JNICALL
@@ -313,96 +179,108 @@ Java_ru_stormgames_nes_NativeCore_nativeSetConfig(
     return storm_nes_set_config(ctx, &cfg);
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetKeys(JNIEnv*, jclass, jlong handle, jint mask) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeSetKeys(JNIEnv*, jclass, jlong handle, jint mask) {
     storm_nes_set_keys(reinterpret_cast<StormNesContext*>(handle), static_cast<uint32_t>(mask));
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetPlayerKeys(JNIEnv*, jclass, jlong handle, jint player, jint mask) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeSetPlayerKeys(JNIEnv*, jclass, jlong handle, jint player, jint mask) {
     storm_nes_set_player_keys(reinterpret_cast<StormNesContext*>(handle), player, static_cast<uint32_t>(mask));
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetZapper(JNIEnv*, jclass, jlong handle, jfloat normX, jfloat normY, jboolean pressed, jboolean offscreen) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeSetZapper(JNIEnv*, jclass, jlong handle, jfloat normX, jfloat normY, jboolean pressed, jboolean offscreen) {
     storm_nes_set_zapper(reinterpret_cast<StormNesContext*>(handle), normX, normY,
                          pressed == JNI_TRUE ? 1 : 0, offscreen == JNI_TRUE ? 1 : 0);
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeFdsFlipSide(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeFdsFlipSide(JNIEnv*, jclass, jlong handle) {
     storm_nes_fds_flip_side(reinterpret_cast<StormNesContext*>(handle));
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeFdsEjectInsert(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeFdsEjectInsert(JNIEnv*, jclass, jlong handle) {
     storm_nes_fds_eject_insert(reinterpret_cast<StormNesContext*>(handle));
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeInsertCoin(JNIEnv*, jclass, jlong handle, jint slot) {
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeFdsGetStatus(JNIEnv* env, jclass, jlong handle, jintArray outStatus) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx || !outStatus || env->GetArrayLength(outStatus) < 4) return -1;
+    int disk = 0, side = 0, num_disks = 0, inserted = 0;
+    int rc = storm_nes_fds_get_status(ctx, &disk, &side, &num_disks, &inserted);
+    if (rc == 0) {
+        jint buf[4] = { disk, side, num_disks, inserted };
+        env->SetIntArrayRegion(outStatus, 0, 4, buf);
+    }
+    return rc;
+}
+
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_nativeFdsSetDiskSide(JNIEnv*, jclass, jlong handle, jint disk, jint side) {
+    return storm_nes_fds_set_disk_side(reinterpret_cast<StormNesContext*>(handle), disk, side);
+}
+
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeSetExpansionDevice(JNIEnv*, jclass, jlong handle, jint deviceType) {
+    storm_nes_set_expansion_device(reinterpret_cast<StormNesContext*>(handle), deviceType);
+}
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeGetDipOptions(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx) return safe_new_string_utf(env, "[]");
+    char buf[8192] = {};
+    int rc = storm_nes_get_dip_options_json(ctx, buf, static_cast<int>(sizeof(buf)));
+    return safe_new_string_utf(env, (rc >= 0) ? buf : "[]");
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeSetDipOption(JNIEnv* env, jclass, jlong handle, jstring key, jstring value) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx || !key || !value) return -1;
+    return storm_nes_set_dip_option(ctx, jstring_to_std(env, key).c_str(), jstring_to_std(env, value).c_str());
+}
+
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeInsertCoin(JNIEnv*, jclass, jlong handle, jint slot) {
     storm_nes_insert_coin(reinterpret_cast<StormNesContext*>(handle), slot);
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetMic(JNIEnv*, jclass, jlong handle, jboolean pressed) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeSetMic(JNIEnv*, jclass, jlong handle, jboolean pressed) {
     storm_nes_set_mic(reinterpret_cast<StormNesContext*>(handle), pressed == JNI_TRUE ? 1 : 0);
 }
 
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
-    static thread_local uint32_t applied_gen = 0;
-    uint32_t cur_gen = g_thread_policy_gen.load(std::memory_order_relaxed);
-    if (applied_gen != cur_gen) {
-        storm::pin_current_thread_to_big_cores(g_pin_big_cores.load(std::memory_order_relaxed));
-        applied_gen = cur_gen;
-    }
-    int rc = storm_nes_run_frame(reinterpret_cast<StormNesContext*>(handle));
-    if (rc == 0) {
-        storm::pp_bump_frame_seq();
-    }
-    return rc;
+JNIEXPORT jboolean JNICALL Java_ru_stormgames_nes_NativeCore_nativePc10IsActive(JNIEnv*, jclass, jlong handle) {
+    return storm_nes_pc10_is_active(reinterpret_cast<StormNesContext*>(handle)) != 0 ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetFastForward(JNIEnv*, jclass, jlong handle, jfloat mult) {
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_nes_NativeCore_nativePc10GetHintInfo(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    char buf[8192] = {};
+    int rc = storm_nes_pc10_get_hint_json(ctx, buf, static_cast<int>(sizeof(buf)));
+    return safe_new_string_utf(env, (rc == 0 && buf[0]) ? buf : "{\"active\":false}");
+}
+
+JNIEXPORT jboolean JNICALL
+Java_ru_stormgames_nes_NativeCore_nativePc10RenderHintRgba(JNIEnv* env, jclass, jlong handle, jintArray dstPixels) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx || !dstPixels) return JNI_FALSE;
+    const jsize len = env->GetArrayLength(dstPixels);
+    if (len < 256 * 240) return JNI_FALSE;
+    jint* ptr = env->GetIntArrayElements(dstPixels, nullptr);
+    if (!ptr) return JNI_FALSE;
+    int rc = storm_nes_pc10_render_hint_argb(ctx, reinterpret_cast<uint32_t*>(ptr), static_cast<int>(len));
+    env->ReleaseIntArrayElements(dstPixels, ptr, (rc == 0) ? 0 : JNI_ABORT);
+    return (rc == 0) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeSetFastForward(JNIEnv*, jclass, jlong handle, jfloat mult) {
     storm_nes_set_fast_forward(reinterpret_cast<StormNesContext*>(handle), mult);
 }
 
-JNIEXPORT jfloat JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGetVideoInfo(JNIEnv* env, jclass, jlong handle, jintArray outWH) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    if (!ctx) return 0.0f;
-    int w = 256, h = 240;
-    float fps = 60.0988f;
-    if (storm_nes_get_video_info(ctx, &w, &h, &fps) != 0) return 0.0f;
-    if (outWH && env->GetArrayLength(outWH) >= 2) {
-        jint buf[2] = {w, h};
-        env->SetIntArrayRegion(outWH, 0, 2, buf);
-    }
-    return fps;
-}
-
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeCopyFrame(JNIEnv* env, jclass, jlong handle, jintArray dstPixels, jint dstStridePx, jint pixelFormat) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    if (!ctx || !dstPixels) return -1;
-    jint* ptr = env->GetIntArrayElements(dstPixels, nullptr);
-    if (!ptr) return -1;
-    int rc = storm_nes_copy_frame(ctx, reinterpret_cast<uint32_t*>(ptr), dstStridePx, pixelFormat);
-    env->ReleaseIntArrayElements(dstPixels, ptr, 0);
-    return rc;
-}
-
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeRewindStep(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_nativeRewindStep(JNIEnv*, jclass, jlong handle) {
     int rc = storm_nes_rewind_step(reinterpret_cast<StormNesContext*>(handle));
     if (rc == 0) storm::pp_bump_frame_seq();
     return rc;
 }
 
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeRewindAvailableFrames(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_nativeRewindAvailableFrames(JNIEnv*, jclass, jlong handle) {
     return storm_nes_rewind_available_frames(reinterpret_cast<StormNesContext*>(handle));
 }
 
@@ -436,13 +314,11 @@ Java_ru_stormgames_nes_NativeCore_nativeLoadSramFile(JNIEnv* env, jclass, jlong 
     return storm_nes_load_sram_file(ctx, jstring_to_std(env, path).c_str());
 }
 
-JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeIsSramDirty(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT jboolean JNICALL Java_ru_stormgames_nes_NativeCore_nativeIsSramDirty(JNIEnv*, jclass, jlong handle) {
     return storm_nes_is_sram_dirty(reinterpret_cast<StormNesContext*>(handle)) != 0 ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeCheatsClear(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeCheatsClear(JNIEnv*, jclass, jlong handle) {
     storm_nes_cheats_clear(reinterpret_cast<StormNesContext*>(handle));
 }
 
@@ -467,6 +343,44 @@ Java_ru_stormgames_nes_NativeCore_nativeReadMemory(JNIEnv* env, jclass, jlong ha
     return static_cast<jint>(got);
 }
 
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeWriteMemory(JNIEnv*, jclass, jlong handle, jint region, jint addr, jint value, jint sizeBytes) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx) return -1;
+    uint8_t bytes[4] = {
+        static_cast<uint8_t>(value & 0xFF),
+        static_cast<uint8_t>((value >> 8) & 0xFF),
+        static_cast<uint8_t>((value >> 16) & 0xFF),
+        static_cast<uint8_t>((value >> 24) & 0xFF),
+    };
+    size_t n = (sizeBytes == 2 || sizeBytes == 4) ? static_cast<size_t>(sizeBytes) : 1;
+    return storm_nes_write_memory(ctx, region, static_cast<uint32_t>(addr), bytes, n);
+}
+
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_nativeMemSearchReset(JNIEnv*, jclass, jlong handle, jint region, jint valueSize) {
+    return storm_nes_mem_search_reset(reinterpret_cast<StormNesContext*>(handle), region, valueSize);
+}
+
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_nativeMemSearchFilter(JNIEnv*, jclass, jlong handle, jint cmpOp, jint targetValue) {
+    return storm_nes_mem_search_filter(reinterpret_cast<StormNesContext*>(handle), cmpOp, static_cast<uint32_t>(targetValue));
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeMemSearchGetResults(JNIEnv* env, jclass, jlong handle, jintArray outAddrs, jintArray outVals) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx || !outAddrs || !outVals) return 0;
+    jsize maxN = std::min(env->GetArrayLength(outAddrs), env->GetArrayLength(outVals));
+    if (maxN <= 0) return 0;
+    std::vector<uint32_t> addrs(static_cast<size_t>(maxN));
+    std::vector<uint32_t> vals(static_cast<size_t>(maxN));
+    int got = storm_nes_mem_search_get_results(ctx, addrs.data(), vals.data(), static_cast<int>(maxN));
+    if (got > 0) {
+        env->SetIntArrayRegion(outAddrs, 0, got, reinterpret_cast<const jint*>(addrs.data()));
+        env->SetIntArrayRegion(outVals, 0, got, reinterpret_cast<const jint*>(vals.data()));
+    }
+    return got;
+}
+
 JNIEXPORT jstring JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeComputeRaHash(JNIEnv* env, jclass, jstring path, jint platform) {
     if (!path) return nullptr;
@@ -488,356 +402,15 @@ Java_ru_stormgames_nes_NativeCore_nativeComputeRaHashBuffer(JNIEnv* env, jclass,
     return (rc == 0) ? safe_new_string_utf(env, hash) : nullptr;
 }
 
-JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeAudioStart(JNIEnv*, jclass, jlong handle) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    if (!ctx) return JNI_FALSE;
-    return storm::android_audio_start(ctx) ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeAudioStop(JNIEnv*, jclass) {
-    storm::android_audio_stop();
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeAudioPause(JNIEnv*, jclass, jboolean paused) {
-    storm::android_audio_pause(paused == JNI_TRUE);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetRewindActive(JNIEnv*, jclass, jlong handle, jboolean active) {
-    storm_nes_set_rewind_active(reinterpret_cast<StormNesContext*>(handle), active == JNI_TRUE ? 1 : 0);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeFlushRewindAudio(JNIEnv*, jclass, jlong handle) {
-    storm_nes_flush_rewind_audio(reinterpret_cast<StormNesContext*>(handle));
-}
-
-JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGlesInit(JNIEnv* env, jclass, jstring shaderSource) {
-    return storm::gles_init(jstring_to_std(env, shaderSource)) ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGlesResize(JNIEnv*, jclass, jint width, jint height) {
-    storm::gles_resize(width, height);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGlesRender(
-    JNIEnv*, jclass, jlong handle,
-    jint vpX, jint vpY, jint vpW, jint vpH,
-    jint displayMode, jfloat ghosting, jfloat ccStrength,
-    jboolean isGrayscale, jboolean integerScaling
-) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    if (!ctx) {
-        storm::gles_render(nullptr, 0, 0, vpX, vpY, vpW, vpH, displayMode, ghosting, ccStrength, isGrayscale == JNI_TRUE, integerScaling == JNI_TRUE);
-        return;
-    }
-    const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen() ||
-                                    (displayMode == STORM_VIDEO_FILTER_FSR1) || (displayMode == STORM_VIDEO_FILTER_FSR3);
-    if (!bypass_cpu_upscale) {
-        int uw = 0, uh = 0;
-        if (storm_nes_get_upscaled_size(ctx, &uw, &uh) == 0 && uw > 0 && uh > 0) {
-            int raw_w = 0, raw_h = 0;
-            storm_nes_get_video_info(ctx, &raw_w, &raw_h, nullptr);
-            if (uw > raw_w || uh > raw_h) {
-                static thread_local std::vector<uint32_t> up_buf;
-                up_buf.resize(static_cast<size_t>(uw) * static_cast<size_t>(uh));
-                int out_w = uw, out_h = uh;
-                if (storm_nes_copy_upscaled_frame(ctx, up_buf.data(), uw, STORM_PIXEL_FORMAT_RGBA8888, &out_w, &out_h) == 0) {
-                    storm::gles_render(up_buf.data(), out_w, out_h, vpX, vpY, vpW, vpH,
-                                       displayMode, ghosting, ccStrength, isGrayscale == JNI_TRUE, integerScaling == JNI_TRUE);
-                    return;
-                }
-            }
-        }
-    }
-    const uint32_t* raw = nullptr;
-    int w = 0, h = 0;
-    if (storm_nes_get_raw_frame_rgba(ctx, &raw, &w, &h) != 0 || !raw) {
-        storm::gles_render(nullptr, 0, 0, vpX, vpY, vpW, vpH, displayMode, ghosting, ccStrength, isGrayscale == JNI_TRUE, integerScaling == JNI_TRUE);
-        return;
-    }
-    storm::gles_render(raw, w, h, vpX, vpY, vpW, vpH, displayMode, ghosting, ccStrength, isGrayscale == JNI_TRUE, integerScaling == JNI_TRUE);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGlesSetRotation(JNIEnv*, jclass, jint rotDeg) {
-    storm::gles_set_rotation(rotDeg);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGlesDestroy(JNIEnv*, jclass) {
-    storm::gles_destroy();
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetUpscale(JNIEnv*, jclass, jlong handle, jint scale, jint mode) {
-    storm_nes_set_upscale(reinterpret_cast<StormNesContext*>(handle), scale, mode);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetPerformance(JNIEnv*, jclass, jlong handle, jint cpuOverclockPct, jint frameSkip) {
-    storm_nes_set_performance(reinterpret_cast<StormNesContext*>(handle), cpuOverclockPct, frameSkip);
-}
-
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeWriteMemory(JNIEnv*, jclass, jlong handle, jint region, jint addr, jint value, jint sizeBytes) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    if (!ctx) return -1;
-    uint8_t bytes[4] = {
-        static_cast<uint8_t>(value & 0xFF),
-        static_cast<uint8_t>((value >> 8) & 0xFF),
-        static_cast<uint8_t>((value >> 16) & 0xFF),
-        static_cast<uint8_t>((value >> 24) & 0xFF),
-    };
-    size_t n = (sizeBytes == 2 || sizeBytes == 4) ? static_cast<size_t>(sizeBytes) : 1;
-    return storm_nes_write_memory(ctx, region, static_cast<uint32_t>(addr), bytes, n);
-}
-
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeMemSearchReset(JNIEnv*, jclass, jlong handle, jint region, jint valueSize) {
-    return storm_nes_mem_search_reset(reinterpret_cast<StormNesContext*>(handle), region, valueSize);
-}
-
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeMemSearchFilter(JNIEnv*, jclass, jlong handle, jint cmpOp, jint targetValue) {
-    return storm_nes_mem_search_filter(reinterpret_cast<StormNesContext*>(handle), cmpOp, static_cast<uint32_t>(targetValue));
-}
-
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeMemSearchGetResults(JNIEnv* env, jclass, jlong handle, jintArray outAddrs, jintArray outVals) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    if (!ctx || !outAddrs || !outVals) return 0;
-    jsize maxN = std::min(env->GetArrayLength(outAddrs), env->GetArrayLength(outVals));
-    if (maxN <= 0) return 0;
-    std::vector<uint32_t> addrs(static_cast<size_t>(maxN));
-    std::vector<uint32_t> vals(static_cast<size_t>(maxN));
-    int got = storm_nes_mem_search_get_results(ctx, addrs.data(), vals.data(), static_cast<int>(maxN));
-    if (got > 0) {
-        env->SetIntArrayRegion(outAddrs, 0, got, reinterpret_cast<const jint*>(addrs.data()));
-        env->SetIntArrayRegion(outVals, 0, got, reinterpret_cast<const jint*>(vals.data()));
-    }
-    return got;
-}
-
-JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeIsLibrashaderAvailable(JNIEnv*, jclass) {
-    return storm::librashader_is_available() ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jstring JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGetLibrashaderStatus(JNIEnv* env, jclass) {
-    return safe_new_string_utf(env, storm::librashader_status().c_str());
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetRetroArchShader(JNIEnv* env, jclass, jstring presetPath) {
-    storm::librashader_set_preset(jstring_to_std(env, presetPath));
-}
-
-JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeIsVulkanSupported(JNIEnv*, jclass) {
-    std::string dev;
-    return storm::vk_probe_support(dev) ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jstring JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGetVulkanDeviceName(JNIEnv* env, jclass) {
-    std::string dev;
-    storm::vk_probe_support(dev);
-    return safe_new_string_utf(env, dev.c_str());
-}
-
-JNIEXPORT jstring JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
-    std::string dev, dev_ver, inst_ver;
-    if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) return safe_new_string_utf(env, "||");
-    std::string out = dev + "|" + dev_ver + "|" + inst_ver;
-    return safe_new_string_utf(env, out.c_str());
-}
-
-JNIEXPORT jstring JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGetVulkanInfoWithDriver(
-    JNIEnv* env, jclass, jstring customDriverPath, jstring nativeLibDir, jstring tmpDir
-) {
-    std::string dev, dev_ver, inst_ver;
-    if (!storm::vk_probe_info(dev, dev_ver, inst_ver,
-                              jstring_to_std(env, customDriverPath),
-                              jstring_to_std(env, nativeLibDir),
-                              jstring_to_std(env, tmpDir))) {
-        return safe_new_string_utf(env, "||");
-    }
-    std::string out = dev + "|" + dev_ver + "|" + inst_ver;
-    return safe_new_string_utf(env, out.c_str());
-}
-
-JNIEXPORT jstring JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGetGlesVersion(JNIEnv* env, jclass) {
-    return safe_new_string_utf(env, storm::gles_get_version_string().c_str());
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetPostProcess(
-    JNIEnv*, jclass, jint fsrMode, jfloat rcasSharpness, jint fsrQuality, jboolean frameGenEnabled
-) {
-    auto& st = storm::post_process_state();
-    st.fsr_mode.store(std::clamp(static_cast<int>(fsrMode), 0, 2), std::memory_order_relaxed);
-    st.rcas_sharpness.store(std::clamp(static_cast<float>(rcasSharpness), 0.0f, 1.0f), std::memory_order_relaxed);
-    st.fsr_quality.store(std::clamp(static_cast<int>(fsrQuality), 0, 3), std::memory_order_relaxed);
-    st.frame_gen_enabled.store(frameGenEnabled == JNI_TRUE, std::memory_order_relaxed);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetFrameGenAlpha(JNIEnv*, jclass, jfloat alpha) {
-    storm::post_process_state().frame_gen_alpha.store(std::clamp(static_cast<float>(alpha), 0.0f, 1.0f), std::memory_order_relaxed);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetDepth3d(JNIEnv*, jclass, jint mode, jfloat strength) {
-    auto& st = storm::post_process_state();
-    st.depth_3d_mode.store(std::clamp(static_cast<int>(mode), 0, 3), std::memory_order_relaxed);
-    st.depth_3d_strength.store(std::clamp(static_cast<float>(strength), 0.0f, 1.0f), std::memory_order_relaxed);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetDepth3dTilt(JNIEnv*, jclass, jfloat tiltX, jfloat tiltY) {
-    auto& st = storm::post_process_state();
-    st.depth_tilt_x.store(std::clamp(static_cast<float>(tiltX), -1.0f, 1.0f), std::memory_order_relaxed);
-    st.depth_tilt_y.store(std::clamp(static_cast<float>(tiltY), -1.0f, 1.0f), std::memory_order_relaxed);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetCacheDir(JNIEnv* env, jclass, jstring cacheDir) {
-    std::string dir = jstring_to_std(env, cacheDir);
-    storm::vk_set_cache_dir(dir);
-    storm::gles_set_cache_dir(dir);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetEmulationThreadTuning(JNIEnv*, jclass, jboolean pinBigCores, jboolean adpfEnabled) {
-    g_pin_big_cores.store(pinBigCores == JNI_TRUE, std::memory_order_relaxed);
-    g_adpf_enabled.store(adpfEnabled == JNI_TRUE, std::memory_order_relaxed);
-    g_thread_policy_gen.fetch_add(1, std::memory_order_relaxed);
-}
-
-JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeVkInit(
-    JNIEnv* env, jclass, jobject surface,
-    jstring customDriverPath, jstring nativeLibDir, jstring tmpDir
-) {
-    if (!surface) return JNI_FALSE;
-    ANativeWindow* win = ANativeWindow_fromSurface(env, surface);
-    if (!win) return JNI_FALSE;
-    std::string drv = jstring_to_std(env, customDriverPath);
-    std::string natDir = jstring_to_std(env, nativeLibDir);
-    std::string tDir = jstring_to_std(env, tmpDir);
-    if (!tDir.empty()) {
-        storm::vk_set_cache_dir(tDir);
-        storm::gles_set_cache_dir(tDir);
-    }
-    bool ok = storm::vk_init(win, drv, natDir, tDir);
-    ANativeWindow_release(win);
-    return ok ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeVkResize(JNIEnv*, jclass, jint width, jint height) {
-    storm::vk_resize(width, height);
-}
-
-JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeVkRender(
-    JNIEnv*, jclass, jlong handle,
-    jint vpX, jint vpY, jint vpW, jint vpH,
-    jint displayMode, jint rotDeg,
-    jfloat ghosting, jfloat ccStrength,
-    jboolean isGrayscale, jboolean integerScaling
-) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    if (!ctx) return JNI_FALSE;
-    const bool g_gray = (isGrayscale == JNI_TRUE);
-    const bool g_int = (integerScaling == JNI_TRUE);
-    const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen() ||
-                                    (displayMode == STORM_VIDEO_FILTER_FSR1) || (displayMode == STORM_VIDEO_FILTER_FSR3);
-    if (!bypass_cpu_upscale) {
-        int uw = 0, uh = 0;
-        if (storm_nes_get_upscaled_size(ctx, &uw, &uh) == 0 && uw > 0 && uh > 0) {
-            int raw_w = 0, raw_h = 0;
-            storm_nes_get_video_info(ctx, &raw_w, &raw_h, nullptr);
-            if (uw > raw_w || uh > raw_h) {
-                static thread_local std::vector<uint32_t> vk_buf;
-                vk_buf.resize(static_cast<size_t>(uw) * static_cast<size_t>(uh));
-                int out_w = uw, out_h = uh;
-                if (storm_nes_copy_upscaled_frame(ctx, vk_buf.data(), uw, STORM_PIXEL_FORMAT_RGBA8888, &out_w, &out_h) == 0) {
-                    return storm::vk_render(vk_buf.data(), out_w, out_h, vpX, vpY, vpW, vpH,
-                                            displayMode, rotDeg, ghosting, ccStrength, g_gray, g_int)
-                        ? JNI_TRUE : JNI_FALSE;
-                }
-            }
-        }
-    }
-    const uint32_t* raw = nullptr;
-    int w = 0, h = 0;
-    if (storm_nes_get_raw_frame_rgba(ctx, &raw, &w, &h) == 0 && raw) {
-        return storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH,
-                                displayMode, rotDeg, ghosting, ccStrength, g_gray, g_int)
-            ? JNI_TRUE : JNI_FALSE;
-    }
-    return JNI_TRUE;
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeVkDestroy(JNIEnv*, jclass) {
-    storm::vk_destroy();
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetOptimizationProfile(JNIEnv*, jclass, jlong handle, jint profile) {
-    storm_nes_set_optimization_profile(reinterpret_cast<StormNesContext*>(handle), profile);
-}
-
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeSetCompilerConfig(JNIEnv*, jclass, jlong handle, jboolean enabled, jint mode) {
-    storm_nes_set_compiler_config(reinterpret_cast<StormNesContext*>(handle), enabled == JNI_TRUE ? 1 : 0, mode);
-}
-
-JNIEXPORT jstring JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeGetCompilerStats(JNIEnv* env, jclass, jlong handle) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    StormNesCompilerStats st{};
-    storm_nes_get_compiler_stats(ctx, &st);
-    char buf[512];
-    std::snprintf(buf, sizeof(buf), "%d|%d|%d|%d|%llu|%llu|%llu|%llu|%.2f|%s|%s|%s",
-                  st.enabled, st.mode, st.idle_opt_active, st.simd_enabled,
-                  static_cast<unsigned long long>(st.fastmem_hits),
-                  static_cast<unsigned long long>(st.fastmem_misses),
-                  static_cast<unsigned long long>(st.simd_frames_processed),
-                  static_cast<unsigned long long>(st.zero_copy_frames),
-                  st.avg_frame_time_us,
-                  sanitize_field(st.simd_backend).c_str(),
-                  sanitize_field(st.core_name).c_str(),
-                  sanitize_field(st.compiler_name).c_str());
-    return safe_new_string_utf(env, buf);
-}
-
-// RetroAchievements Runtime & Hardcore Gatekeeper
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_setHardcoreMode(JNIEnv*, jclass, jlong handle, jboolean enabled) {
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_setHardcoreMode(JNIEnv*, jclass, jlong handle, jboolean enabled) {
     return storm_nes_set_hardcore_mode(reinterpret_cast<StormNesContext*>(handle), enabled == JNI_TRUE ? 1 : 0);
 }
 
-JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_nes_NativeCore_isHardcoreMode(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT jboolean JNICALL Java_ru_stormgames_nes_NativeCore_isHardcoreMode(JNIEnv*, jclass, jlong handle) {
     return storm_nes_get_hardcore_mode(reinterpret_cast<StormNesContext*>(handle)) != 0 ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT jstring JNICALL
-Java_ru_stormgames_nes_NativeCore_raGetLoadedRomHash(JNIEnv* env, jclass, jlong handle) {
+JNIEXPORT jstring JNICALL Java_ru_stormgames_nes_NativeCore_raGetLoadedRomHash(JNIEnv* env, jclass, jlong handle) {
     auto* ctx = reinterpret_cast<StormNesContext*>(handle);
     if (!ctx) return nullptr;
     char hash[33] = {};
@@ -845,25 +418,21 @@ Java_ru_stormgames_nes_NativeCore_raGetLoadedRomHash(JNIEnv* env, jclass, jlong 
     return safe_new_string_utf(env, hash);
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_raReset(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_raReset(JNIEnv*, jclass, jlong handle) {
     storm_nes_ra_reset(reinterpret_cast<StormNesContext*>(handle));
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_raClearAll(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_raClearAll(JNIEnv*, jclass, jlong handle) {
     storm_nes_ra_clear_all(reinterpret_cast<StormNesContext*>(handle));
 }
 
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_raActivateAchievement(JNIEnv* env, jclass, jlong handle, jint id, jstring memaddr) {
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_raActivateAchievement(JNIEnv* env, jclass, jlong handle, jint id, jstring memaddr) {
     auto* ctx = reinterpret_cast<StormNesContext*>(handle);
     if (!ctx || !memaddr) return -1;
     return storm_nes_ra_activate_achievement(ctx, static_cast<uint32_t>(id), jstring_to_std(env, memaddr).c_str());
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_raDeactivateAchievement(JNIEnv*, jclass, jlong handle, jint id) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_raDeactivateAchievement(JNIEnv*, jclass, jlong handle, jint id) {
     storm_nes_ra_deactivate_achievement(reinterpret_cast<StormNesContext*>(handle), static_cast<uint32_t>(id));
 }
 
@@ -876,8 +445,7 @@ Java_ru_stormgames_nes_NativeCore_raActivateLeaderboard(JNIEnv* env, jclass, jlo
                                              jstring_to_std(env, format).c_str());
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_raDeactivateLeaderboard(JNIEnv*, jclass, jlong handle, jint id) {
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_raDeactivateLeaderboard(JNIEnv*, jclass, jlong handle, jint id) {
     storm_nes_ra_deactivate_leaderboard(reinterpret_cast<StormNesContext*>(handle), static_cast<uint32_t>(id));
 }
 
@@ -919,8 +487,7 @@ Java_ru_stormgames_nes_NativeCore_raGetAchievementMeasured(JNIEnv*, jclass, jlon
     return (static_cast<jlong>(val) << 32) | static_cast<jlong>(target);
 }
 
-JNIEXPORT jint JNICALL
-Java_ru_stormgames_nes_NativeCore_raGetAchievementState(JNIEnv*, jclass, jlong handle, jint id) {
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_raGetAchievementState(JNIEnv*, jclass, jlong handle, jint id) {
     return storm_nes_ra_get_achievement_state(reinterpret_cast<StormNesContext*>(handle), static_cast<uint32_t>(id));
 }
 
@@ -949,19 +516,6 @@ Java_ru_stormgames_nes_NativeCore_raDeserializeProgress(JNIEnv* env, jclass, jlo
     int rc = storm_nes_ra_deserialize_progress(ctx, reinterpret_cast<const uint8_t*>(bytes), static_cast<int>(len));
     env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
     return rc;
-}
-
-static jobjectArray make_url_post_pair(JNIEnv* env, int rc, const char* url, const char* post) {
-    if (rc != 0) return nullptr;
-    jclass strCls = env->FindClass("java/lang/String");
-    if (!strCls) return nullptr;
-    jobjectArray arr = env->NewObjectArray(2, strCls, nullptr);
-    if (!arr) return nullptr;
-    jstring jurl = safe_new_string_utf(env, url);
-    jstring jpost = safe_new_string_utf(env, post);
-    env->SetObjectArrayElement(arr, 0, jurl);
-    env->SetObjectArrayElement(arr, 1, jpost);
-    return arr;
 }
 
 JNIEXPORT jobjectArray JNICALL
@@ -1028,45 +582,38 @@ Java_ru_stormgames_nes_NativeCore_raBuildPingRequest(JNIEnv* env, jclass, jstrin
     return make_url_post_pair(env, rc, url, post);
 }
 
-
-static std::string b2_netplay_jstr(JNIEnv* env, jstring s) {
-    if (!s) return "";
-    const char* c = env->GetStringUTFChars(s, nullptr);
-    if (!c) return "";
-    std::string out(c);
-    env->ReleaseStringUTFChars(s, c);
-    return out;
-}
-
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeNetplayStartLocal(JNIEnv* env, jclass, jlong handle, jstring gameTitle) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    std::string gt = b2_netplay_jstr(env, gameTitle);
-    return static_cast<jint>(storm_nes_netplay_start_local(ctx, gt.c_str()));
+    return static_cast<jint>(storm_nes_netplay_start_local(
+        reinterpret_cast<StormNesContext*>(handle), jstring_to_std(env, gameTitle).c_str()));
 }
 
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeNetplayStartLanHost(JNIEnv* env, jclass, jlong handle, jstring gameTitle, jstring roomName, jint tcpPort) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    std::string gt = b2_netplay_jstr(env, gameTitle);
-    std::string rn = b2_netplay_jstr(env, roomName);
-    return static_cast<jint>(storm_nes_netplay_start_lan_host(ctx, gt.c_str(), rn.c_str(), static_cast<uint16_t>(tcpPort)));
+    return static_cast<jint>(storm_nes_netplay_start_lan_host(
+        reinterpret_cast<StormNesContext*>(handle),
+        jstring_to_std(env, gameTitle).c_str(),
+        jstring_to_std(env, roomName).c_str(),
+        static_cast<uint16_t>(tcpPort)));
 }
 
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeNetplayStartLanClient(JNIEnv* env, jclass, jlong handle, jstring hostIp, jint tcpPort) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    std::string ip = b2_netplay_jstr(env, hostIp);
-    return static_cast<jint>(storm_nes_netplay_start_lan_client(ctx, ip.c_str(), static_cast<uint16_t>(tcpPort)));
+    return static_cast<jint>(storm_nes_netplay_start_lan_client(
+        reinterpret_cast<StormNesContext*>(handle),
+        jstring_to_std(env, hostIp).c_str(),
+        static_cast<uint16_t>(tcpPort)));
 }
 
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeNetplayStartInternet(JNIEnv* env, jclass, jlong handle, jint mode, jstring roomCode, jint playerSlot, jstring gameTitle) {
-    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    std::string rc = b2_netplay_jstr(env, roomCode);
-    std::string gt = b2_netplay_jstr(env, gameTitle);
-    return static_cast<jint>(storm_nes_netplay_start_internet(ctx, static_cast<int>(mode), rc.c_str(),
-                                                            static_cast<int>(playerSlot), gt.c_str(), nullptr, nullptr));
+    return static_cast<jint>(storm_nes_netplay_start_internet(
+        reinterpret_cast<StormNesContext*>(handle),
+        static_cast<int>(mode),
+        jstring_to_std(env, roomCode).c_str(),
+        static_cast<int>(playerSlot),
+        jstring_to_std(env, gameTitle).c_str(),
+        nullptr, nullptr));
 }
 
 JNIEXPORT jobjectArray JNICALL
@@ -1096,9 +643,9 @@ Java_ru_stormgames_nes_NativeCore_nativeNetplayPushRelayPacket(JNIEnv* env, jcla
         if (len > 0) ptr = env->GetByteArrayElements(payload, nullptr);
     }
     int rc = storm_nes_netplay_push_relay_packet(ctx, static_cast<uint32_t>(frame), static_cast<uint16_t>(channel),
-                                             static_cast<uint8_t>(playerSlot), static_cast<uint8_t>(flags),
-                                             reinterpret_cast<const uint8_t*>(ptr),
-                                             static_cast<uint16_t>(len > 0 ? len : 0));
+                                                 static_cast<uint8_t>(playerSlot), static_cast<uint8_t>(flags),
+                                                 reinterpret_cast<const uint8_t*>(ptr),
+                                                 static_cast<uint16_t>(len > 0 ? len : 0));
     if (ptr) env->ReleaseByteArrayElements(payload, ptr, JNI_ABORT);
     return static_cast<jint>(rc);
 }
@@ -1117,10 +664,57 @@ Java_ru_stormgames_nes_NativeCore_nativeNetplayGetStatus(JNIEnv* env, jclass, jl
     return safe_new_string_utf(env, buf);
 }
 
-JNIEXPORT void JNICALL
-Java_ru_stormgames_nes_NativeCore_nativeNetplayStop(JNIEnv*, jclass, jlong handle) {
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeNetplaySendInput(JNIEnv*, jclass, jlong handle, jint frame, jint playerSlot, jint padMask) {
+    return static_cast<jint>(storm_nes_netplay_send_input(
+        reinterpret_cast<StormNesContext*>(handle),
+        static_cast<uint32_t>(frame),
+        static_cast<uint8_t>(playerSlot),
+        static_cast<uint32_t>(padMask)));
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_nes_NativeCore_nativeNetplayPollInput(JNIEnv* env, jclass, jlong handle, jintArray outFrameSlotMask) {
     auto* ctx = reinterpret_cast<StormNesContext*>(handle);
-    storm_nes_netplay_stop(ctx);
+    if (!ctx || !outFrameSlotMask || env->GetArrayLength(outFrameSlotMask) < 3) return -1;
+    uint32_t frame = 0, pad_mask = 0;
+    uint8_t player_slot = 0;
+    int rc = storm_nes_netplay_poll_input(ctx, &frame, &player_slot, &pad_mask);
+    if (rc > 0) {
+        jint buf[3] = { static_cast<jint>(frame), static_cast<jint>(player_slot), static_cast<jint>(pad_mask) };
+        env->SetIntArrayRegion(outFrameSlotMask, 0, 3, buf);
+    }
+    return static_cast<jint>(rc);
+}
+
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_nativeNetplaySyncState(JNIEnv*, jclass, jlong handle) {
+    return static_cast<jint>(storm_nes_netplay_sync_state(reinterpret_cast<StormNesContext*>(handle)));
+}
+
+JNIEXPORT void JNICALL Java_ru_stormgames_nes_NativeCore_nativeNetplayStop(JNIEnv*, jclass, jlong handle) {
+    storm_nes_netplay_stop(reinterpret_cast<StormNesContext*>(handle));
+}
+
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_nativeNetplaySetRelayInfo(JNIEnv*, jclass, jlong handle, jint playerCount, jint pingMs) {
+    return static_cast<jint>(storm_nes_netplay_set_relay_info(reinterpret_cast<StormNesContext*>(handle),
+                                                              static_cast<int>(playerCount), static_cast<int>(pingMs)));
+}
+
+JNIEXPORT jint JNICALL Java_ru_stormgames_nes_NativeCore_nativeNetplayPollOutboundRelay(
+    JNIEnv* env, jclass, jlong handle, jintArray outMeta4, jbyteArray outPayload) {
+    auto* ctx = reinterpret_cast<StormNesContext*>(handle);
+    if (!ctx || !outMeta4 || env->GetArrayLength(outMeta4) < 4) return -1;
+    uint32_t frame = 0; uint16_t channel = 0; uint8_t slot = 0, flags = 0;
+    uint8_t buf[60000]{};
+    int maxLen = outPayload ? static_cast<int>(std::min<jsize>(env->GetArrayLength(outPayload), 60000)) : 0;
+    int rc = storm_nes_netplay_poll_outbound_relay(ctx, &frame, &channel, &slot, &flags, buf, maxLen);
+    if (rc > 0) {
+        int payLen = rc - 1;
+        jint meta[4] = { static_cast<jint>(frame), static_cast<jint>(channel), static_cast<jint>(slot), static_cast<jint>(flags) };
+        env->SetIntArrayRegion(outMeta4, 0, 4, meta);
+        if (outPayload && payLen > 0) env->SetByteArrayRegion(outPayload, 0, payLen, reinterpret_cast<const jbyte*>(buf));
+    }
+    return static_cast<jint>(rc);
 }
 
 } // extern "C"

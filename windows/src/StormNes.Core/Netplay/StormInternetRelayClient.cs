@@ -48,6 +48,7 @@ public readonly record struct RelayPacketData(
 
 public sealed class StormInternetRelayClient : IDisposable
 {
+    public static StormInternetRelayClient Shared { get; } = new("NES");
     public const string SgwNetplayApiUrl = "https://stormgamesworld.ru/api/emulator/netplay";
     public const int PacketHeaderBytes = 8;
 
@@ -56,6 +57,7 @@ public sealed class StormInternetRelayClient : IDisposable
     private readonly ConcurrentQueue<(string Channel, string PayloadBase64)> _outboundQueue = new();
     private CancellationTokenSource? _loopCts;
     private Task? _loopTask;
+    private StormNetplayRelaySendCallback? _pinnedNativeSendCb;
 
     public string ActiveRoomCode { get; private set; } = string.Empty;
     public string ActivePeerId { get; private set; } = $"peer-{Guid.NewGuid():N}"[..13];
@@ -105,7 +107,7 @@ public sealed class StormInternetRelayClient : IDisposable
 
     public unsafe StormNetplayRelaySendCallback CreateNativeSendCallback()
     {
-        return (roomCodeUtf8, frame, channel, playerSlot, flags, payload, payloadLen, _) =>
+        _pinnedNativeSendCb ??= (roomCodeUtf8, frame, channel, playerSlot, flags, payload, payloadLen, _) =>
         {
             byte[] data = payload != null && payloadLen > 0
                 ? new ReadOnlySpan<byte>(payload, payloadLen).ToArray()
@@ -113,6 +115,7 @@ public sealed class StormInternetRelayClient : IDisposable
             EnqueueOutboundPacket(frame, channel, playerSlot, flags, data);
             return 0;
         };
+        return _pinnedNativeSendCb;
     }
 
     public void EnqueueOutboundPacket(uint frame, ushort channel, byte playerSlot, byte flags, ReadOnlySpan<byte> payload, string? channelName = null)

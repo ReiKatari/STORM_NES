@@ -45,6 +45,19 @@ object NativeCore {
     const val KEY_COIN = 1 shl 11
     const val KEY_COIN2 = 1 shl 12
     const val KEY_POWER = 1 shl 13
+    const val KEY_SERVICE = 1 shl 14
+    const val KEY_PC10_CH_SEL = 1 shl 15
+    const val KEY_PC10_ENTER = 1 shl 16
+    const val KEY_PC10_RESET = 1 shl 17
+
+    // Expansion port devices (NES-058)
+    const val EXP_DEVICE_AUTO = 0
+    const val EXP_DEVICE_NONE = 0
+    const val EXP_DEVICE_ZAPPER = 1
+    const val EXP_DEVICE_ARKANOID = 2
+    const val EXP_DEVICE_POWERPAD_A = 3
+    const val EXP_DEVICE_POWERPAD_B = 4
+    const val EXP_DEVICE_FOUR_SCORE = 5
 
     // 7 NES / Famicom / Arcade / Homebrew Platform IDs
     const val PLATFORM_NONE = 0
@@ -155,7 +168,9 @@ object NativeCore {
     @JvmStatic external fun nativeDestroy(handle: Long)
     @JvmStatic external fun nativeReset(handle: Long)
     @JvmStatic external fun nativeLoadRomFile(handle: Long, path: String): Int
+    @JvmStatic external fun nativeLoadRomFd(handle: Long, fd: Int, virtualName: String): Int
     @JvmStatic external fun nativeLoadRomBuffer(handle: Long, data: ByteArray, virtualName: String): Int
+    @JvmStatic external fun nativeSetSystemDir(handle: Long, systemDir: String)
     @JvmStatic external fun nativeUnloadRom(handle: Long)
     @JvmStatic external fun nativeInspectRomFile(path: String): String?
     @JvmStatic external fun nativeInspectRomBuffer(data: ByteArray, virtualName: String): String?
@@ -199,8 +214,16 @@ object NativeCore {
     @JvmStatic external fun nativeSetZapper(handle: Long, normX: Float, normY: Float, pressed: Boolean, offscreen: Boolean)
     @JvmStatic external fun nativeFdsFlipSide(handle: Long)
     @JvmStatic external fun nativeFdsEjectInsert(handle: Long)
+    @JvmStatic external fun nativeFdsGetStatus(handle: Long, outStatus: IntArray): Int
+    @JvmStatic external fun nativeFdsSetDiskSide(handle: Long, disk: Int, side: Int): Int
+    @JvmStatic external fun nativeSetExpansionDevice(handle: Long, deviceType: Int)
+    @JvmStatic external fun nativeGetDipOptions(handle: Long): String
+    @JvmStatic external fun nativeSetDipOption(handle: Long, key: String, value: String): Int
     @JvmStatic external fun nativeInsertCoin(handle: Long, slot: Int)
     @JvmStatic external fun nativeSetMic(handle: Long, pressed: Boolean)
+    @JvmStatic external fun nativePc10IsActive(handle: Long): Boolean
+    @JvmStatic external fun nativePc10GetHintInfo(handle: Long): String
+    @JvmStatic external fun nativePc10RenderHintRgba(handle: Long, dstPixels: IntArray): Boolean
 
     @JvmStatic external fun nativeRunFrame(handle: Long): Int
     @JvmStatic external fun nativeSetFastForward(handle: Long, mult: Float)
@@ -271,6 +294,17 @@ object NativeCore {
     @JvmStatic external fun nativeIsLibrashaderAvailable(): Boolean
     @JvmStatic external fun nativeGetLibrashaderStatus(): String
     @JvmStatic external fun nativeSetRetroArchShader(presetPath: String)
+    @JvmStatic external fun nativeRenderSlangPresetPreview(
+        srcPixels: IntArray,
+        srcW: Int,
+        srcH: Int,
+        presetPath: String,
+        dstPixels: IntArray,
+        dstW: Int,
+        dstH: Int,
+        colorCorrectionMode: Int,
+    ): Boolean
+    @JvmStatic external fun nativeReleaseSlangPreviewer()
 
     @JvmStatic external fun nativeSetCacheDir(cacheDir: String)
     @JvmStatic external fun nativeSetEmulationThreadTuning(pinBigCores: Boolean, adpfEnabled: Boolean)
@@ -369,6 +403,16 @@ object NativeCore {
     @JvmStatic external fun nativeSetFrameGenAlpha(alpha: Float)
     @JvmStatic external fun nativeSetDepth3d(mode: Int, strength: Float)
     @JvmStatic external fun nativeSetDepth3dTilt(tiltX: Float, tiltY: Float)
+    @JvmStatic external fun nativeRenderPostProcessPreview(
+        srcRgba: IntArray,
+        w: Int,
+        h: Int,
+        filterMode: Int,
+        ccMode: Int,
+        dstRgba: IntArray,
+        dstW: Int,
+        dstH: Int,
+    ): Int
 
     // Step 1.3 Part B: Unified Netplay (Local / LAN / Internet / Local-over-Internet)
     const val NETPLAY_MODE_NONE = 0
@@ -386,8 +430,13 @@ object NativeCore {
     @JvmStatic external fun nativeNetplayStartInternet(handle: Long, mode: Int, roomCode: String, playerSlot: Int, gameTitle: String): Int
     @JvmStatic external fun nativeNetplayDiscoverLan(timeoutMs: Int): Array<String>?
     @JvmStatic external fun nativeNetplayPushRelayPacket(handle: Long, frame: Int, channel: Int, playerSlot: Int, flags: Int, payload: ByteArray?): Int
+    @JvmStatic external fun nativeNetplaySendInput(handle: Long, frame: Int, playerSlot: Int, padMask: Int): Int
+    @JvmStatic external fun nativeNetplayPollInput(handle: Long, outFrameSlotMask: IntArray): Int
+    @JvmStatic external fun nativeNetplaySyncState(handle: Long): Int
     @JvmStatic external fun nativeNetplayGetStatus(handle: Long): String?
     @JvmStatic external fun nativeNetplayStop(handle: Long)
+    @JvmStatic external fun nativeNetplaySetRelayInfo(handle: Long, playerCount: Int, pingMs: Int): Int
+    @JvmStatic external fun nativeNetplayPollOutboundRelay(handle: Long, outMeta4: IntArray, outPayload: ByteArray): Int
 
     data class NetplayStatusInfo(
         val mode: Int = NETPLAY_MODE_NONE,

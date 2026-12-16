@@ -97,6 +97,9 @@ namespace Nes
 
 		Ppu::Ppu(Cpu& c)
 		:
+		overclockMode (0),
+		ocSleepTarget (0),
+		ocFrameClocks (0),
 		cpu    (c),
 		model  (PPU_RP2C02),
 		rgbMap (NULL),
@@ -670,6 +673,42 @@ namespace Nes
 						frame = PPU_DENDY_HVSYNCBOOT;
 					}
 					break;
+			}
+
+			ocFrameClocks = 0;
+			ocSleepTarget = (model == PPU_DENDY) ? PPU_DENDY_VSLEEP : 0;
+
+			if (cycles.hClock == HCLOCK_DUMMY && overclockMode != 0)
+			{
+				if (overclockMode == 1 && model != PPU_DENDY)
+				{
+					const uint ocLines = (model == PPU_RP2C07) ? 312u : 262u;
+					const Cycle lineH = (model == PPU_RP2C07) ? PPU_RP2C07_HSYNC : PPU_RP2C02_HSYNC;
+					const Cycle activeLines = (model == PPU_RP2C07) ? (70u + 1u + 240u) : (20u + 1u + 240u);
+					ocFrameClocks = ocLines * lineH;
+					ocSleepTarget = int(ocLines) + 1;
+					frame += ocFrameClocks;
+					cpu.SetOverclockParams(1, activeLines * lineH, ocFrameClocks);
+				}
+				else if (overclockMode == 2)
+				{
+					const uint ocLines = (model == PPU_RP2C07 || model == PPU_DENDY) ? 312u : 262u;
+					const Cycle lineH = (model == PPU_RP2C07) ? PPU_RP2C07_HSYNC : (model == PPU_DENDY) ? PPU_DENDY_HSYNC : PPU_RP2C02_HSYNC;
+					const uint cc = (model == PPU_RP2C02) ? PPU_RP2C02_CC : PPU_RP2C07_CC;
+					ocFrameClocks = ocLines * lineH;
+					cycles.count += ocFrameClocks;
+					cycles.vClock += ocFrameClocks / cc;
+					frame += ocFrameClocks;
+					cpu.SetOverclockParams(2, 0, ocFrameClocks);
+				}
+				else
+				{
+					cpu.SetOverclockParams(0, 0, 0);
+				}
+			}
+			else
+			{
+				cpu.SetOverclockParams(0, 0, 0);
 			}
 
 			cpu.SetFrameCycles( frame );
@@ -2439,7 +2478,7 @@ namespace Nes
 
 					case 338:
 
-						if (++scanline_sleep < PPU_DENDY_VSLEEP)
+						if (++scanline_sleep < (model == PPU_DENDY ? int(PPU_DENDY_VSLEEP) : ocSleepTarget))
 						{
 							cycles.hClock = 0;
 							cycles.vClock += HCLOCK_DUMMY;
@@ -2485,7 +2524,7 @@ namespace Nes
 						{
 							line = HCLOCK_DUMMY - 1;
 							output.burstPhase = (output.burstPhase + 1) % 3;
-							cpu.SetFrameCycles( PPU_RP2C02_HVSYNC_1 );
+							cpu.SetFrameCycles( PPU_RP2C02_HVSYNC_1 + ocFrameClocks );
 						}
 
 						cycles.hClock = 0;
@@ -3266,7 +3305,7 @@ namespace Nes
 						}
 						else
 						{
-							if (model == PPU_DENDY)
+							if (model == PPU_DENDY || (overclockMode == 1 && ocSleepTarget > 1))
 							{
 								scanline_sleep = 1;
 
@@ -3633,7 +3672,7 @@ namespace Nes
 						{
 							line = HCLOCK_DUMMY - 1;
 							output.burstPhase = (output.burstPhase + 1) % 3;
-							cpu.SetFrameCycles( PPU_RP2C02_HVSYNC_1 );
+							cpu.SetFrameCycles( PPU_RP2C02_HVSYNC_1 + ocFrameClocks );
 						}
 
 						cycles.hClock = 0;
@@ -4106,7 +4145,7 @@ namespace Nes
 						}
 						else
 						{
-							if (model == PPU_DENDY)
+							if (model == PPU_DENDY || (overclockMode == 1 && ocSleepTarget > 1))
 							{
 								scanline_sleep = 1;
 

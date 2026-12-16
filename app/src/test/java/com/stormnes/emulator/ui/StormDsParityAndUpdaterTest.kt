@@ -11,7 +11,7 @@ import java.io.File
 
 /**
  * Verifies 1:1 STORM DS parity invariants across Vulkan driver repositories,
- * STORM GAMES WORLD mirror sanitization, 10 Android locale resources, and Windows GbcaLoc.
+ * STORM GAMES WORLD mirror sanitization, 10 Android locale resources, and Windows NesLoc.
  */
 class StormDsParityAndUpdaterTest {
 
@@ -27,6 +27,20 @@ class StormDsParityAndUpdaterTest {
         }
         error("Could not locate STORM NES repository root from ${File(".").canonicalPath}")
     }
+
+    private fun readKotlinDir(repoRoot: File, relDir: String): String =
+        File(repoRoot, relDir)
+            .listFiles { f -> f.isFile && f.extension == "kt" }
+            ?.sortedBy { it.name }
+            ?.joinToString("\n") { it.readText(Charsets.UTF_8) }
+            .orEmpty()
+
+    private fun readCoreDir(repoRoot: File, relDir: String, prefix: String, exts: Set<String>): String =
+        File(repoRoot, relDir)
+            .listFiles { f -> f.isFile && f.name.startsWith(prefix) && f.extension in exts }
+            ?.sortedBy { it.name }
+            ?.joinToString("\n") { it.readText(Charsets.UTF_8) }
+            .orEmpty()
 
     @Test
     fun vulkanRepositoriesMatchStormDs15Catalog() {
@@ -119,10 +133,10 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun windowsLocalizationHasStormDsLabelsAndNoForbiddenDashes() {
         val repoRoot = resolveRepoRoot()
-        val locFile = File(repoRoot, "windows/src/StormNes.Core/Localization/GbcaLoc.cs")
+        val locFile = File(repoRoot, "windows/src/StormNes.Core/Localization/NesLoc.cs")
         val locText = locFile.readText(Charsets.UTF_8)
         forbiddenDashes.forEach { ch ->
-            assertFalse("Forbidden dash U+${ch.code.toString(16)} in GbcaLoc.cs", locText.contains(ch))
+            assertFalse("Forbidden dash U+${ch.code.toString(16)} in NesLoc.cs", locText.contains(ch))
         }
         listOf(
             "Пресет качества FSR",
@@ -132,7 +146,7 @@ class StormDsParityAndUpdaterTest {
             "UpdateOkBtn",
             "Depth3dSection",
         ).forEach { marker ->
-            assertTrue("Missing '$marker' in GbcaLoc.cs", locText.contains(marker))
+            assertTrue("Missing '$marker' in NesLoc.cs", locText.contains(marker))
         }
     }
 
@@ -141,11 +155,11 @@ class StormDsParityAndUpdaterTest {
         val systems = com.stormnes.emulator.model.ConsoleSystem.entries
         assertEquals(7, systems.size)
         systems.forEach { sys ->
-            val skins = com.stormnes.emulator.ui.emulator.skin.GbcaSkinId.forSystem(sys)
-                .filter { it != com.stormnes.emulator.ui.emulator.skin.GbcaSkinId.NONE }
+            val skins = com.stormnes.emulator.ui.emulator.skin.NesSkinId.forSystem(sys)
+                .filter { it != com.stormnes.emulator.ui.emulator.skin.NesSkinId.NONE }
             assertTrue("Expected >= 10 skins for $sys", skins.size >= 10)
         }
-        assertTrue(com.stormnes.emulator.ui.emulator.skin.GbcaSkinId.entries.size >= 71)
+        assertTrue(com.stormnes.emulator.ui.emulator.skin.NesSkinId.entries.size >= 71)
         assertTrue(com.stormnes.emulator.ui.emulator.overlay.ButtonThemeManager.STYLES.size >= 16)
         assertTrue(ru.stormgames.nes.NativeCore.KEY_DISK_FLIP != 0)
         assertTrue(ru.stormgames.nes.NativeCore.KEY_MIC != 0)
@@ -155,11 +169,11 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun androidTopBarFollowsStormDsOrderWithoutSystemUpdate() {
         val repoRoot = resolveRepoRoot()
-        val browserFile = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserScreen.kt")
-        val content = browserFile.readText(Charsets.UTF_8)
+        val headerFile = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserHeader.kt")
+        val content = headerFile.readText(Charsets.UTF_8)
         val headerStart = content.indexOf("fun WatermelonLibraryHeader(")
-        assertTrue("WatermelonLibraryHeader not found in RomBrowserScreen.kt", headerStart >= 0)
-        val headerEnd = content.indexOf("private fun WatermelonChip(", startIndex = headerStart)
+        assertTrue("WatermelonLibraryHeader not found in RomBrowserHeader.kt", headerStart >= 0)
+        val headerEnd = content.indexOf("fun LibrarySectionHeader(", startIndex = headerStart)
         assertTrue("End of WatermelonLibraryHeader not found", headerEnd > headerStart)
         val headerBody = content.substring(headerStart, headerEnd)
 
@@ -173,8 +187,8 @@ class StormDsParityAndUpdaterTest {
         assertFalse("TopAppBar must not duplicate GridView toggle", headerBody.contains("Icons.Filled.GridView"))
         assertFalse("WatermelonLibraryHeader must not accept onToggleViewMode", headerBody.contains("onToggleViewMode"))
 
-        val secStart = content.indexOf("private fun LibrarySectionHeader(")
-        val secEnd = content.indexOf("private fun ContinuePlayingShelf(", startIndex = secStart)
+        val secStart = content.indexOf("fun LibrarySectionHeader(")
+        val secEnd = content.length
         assertTrue("LibrarySectionHeader not found", secStart >= 0 && secEnd > secStart)
         val secBody = content.substring(secStart, secEnd)
         assertTrue("LibrarySectionHeader must host onToggleViewMode", secBody.contains("onToggleViewMode"))
@@ -184,11 +198,10 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun stormDsUiComponentsAndBottomBackBarDefaultExist() {
         val repoRoot = resolveRepoRoot()
-        val components = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/common/WatermelonComponents.kt")
-            .readText(Charsets.UTF_8)
-        val backBarStart = components.indexOf("fun StormBottomBackBar(")
+        val commonKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/common")
+        val backBarStart = commonKt.indexOf("fun StormBottomBackBar(")
         assertTrue("StormBottomBackBar not found", backBarStart >= 0)
-        val backBarSig = components.substring(backBarStart, (backBarStart + 350).coerceAtMost(components.length))
+        val backBarSig = commonKt.substring(backBarStart, (backBarStart + 350).coerceAtMost(commonKt.length))
         assertTrue("StormBottomBackBar must default to showDivider = false", backBarSig.contains("showDivider: Boolean = false"))
 
         listOf(
@@ -196,17 +209,16 @@ class StormDsParityAndUpdaterTest {
             "fun StormDsPreferenceCard(",
             "fun StormDsDialogScaffold(",
         ).forEach { sig ->
-            assertTrue("Missing $sig in WatermelonComponents.kt", components.contains(sig))
+            assertTrue("Missing $sig in ui/common", commonKt.contains(sig))
         }
 
-        val raUi = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/ra/RetroAchievementsUi.kt")
-            .readText(Charsets.UTF_8)
+        val raUi = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/ra")
         listOf(
             "fun RetroAchievementsProfileCard(",
             "fun WatermelonAchievementCard(",
             "fun AchievementDetailOverlay(",
         ).forEach { sig ->
-            assertTrue("Missing $sig in RetroAchievementsUi.kt", raUi.contains(sig))
+            assertTrue("Missing $sig in ui/ra", raUi.contains(sig))
         }
 
         val mpUi = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/MultiplayerDialog.kt")
@@ -249,27 +261,30 @@ class StormDsParityAndUpdaterTest {
     fun stormDs220DialogScaffoldsAndCanonicalNamesMatch() {
         val repoRoot = resolveRepoRoot()
 
-        val components = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/common/WatermelonComponents.kt")
-            .readText(Charsets.UTF_8)
+        val components = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/common")
         assertTrue(components.contains(".fillMaxHeight(maxHeightFraction)"))
         assertTrue(components.contains("0.82f"))
         assertTrue(components.contains("Slider("))
 
-        val updateDialogs = File(repoRoot, "app/src/main/java/com/stormnes/emulator/update/StormUpdateDialogs.kt")
-            .readText(Charsets.UTF_8)
+        val updateDialogs = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/update")
         assertTrue(updateDialogs.contains("fun StormUpdateDialogCardShell("))
 
         listOf(
             "app/src/main/java/com/stormnes/emulator/ui/emulator/PauseMenuOverlay.kt",
             "app/src/main/java/com/stormnes/emulator/ui/emulator/RamCheatFinderDialog.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay/LayoutEditorActivity.kt",
             "app/src/main/java/com/stormnes/emulator/ui/library/MainActivity.kt",
             "app/src/main/java/com/stormnes/emulator/ui/romdetails/RomDetailsActivity.kt",
-            "app/src/main/java/com/stormnes/emulator/vulkandriver/VulkanDriverManagerSheet.kt",
             "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt",
         ).forEach { rel ->
             val src = File(repoRoot, rel).readText(Charsets.UTF_8)
             assertFalse("Legacy StormModalDialog found in $rel", src.contains("StormModalDialog("))
+        }
+        listOf(
+            "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay",
+            "app/src/main/java/com/stormnes/emulator/vulkandriver",
+        ).forEach { dirRel ->
+            val src = readKotlinDir(repoRoot, dirRel)
+            assertFalse("Legacy StormModalDialog found in $dirRel", src.contains("StormModalDialog("))
         }
 
         val ruXml = File(repoRoot, "app/src/main/res/values-b+ru/strings.xml").readText(Charsets.UTF_8)
@@ -311,7 +326,7 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Missing EN canonical STORM DS label '$expected'", enXml.contains(expected))
         }
 
-        val gbcaLoc = File(repoRoot, "windows/src/StormNes.Core/Localization/GbcaLoc.cs").readText(Charsets.UTF_8)
+        val gbcaLoc = File(repoRoot, "windows/src/StormNes.Core/Localization/NesLoc.cs").readText(Charsets.UTF_8)
         listOf(
             "Система и BIOS",
             "Видео и графика",
@@ -328,7 +343,7 @@ class StormDsParityAndUpdaterTest {
             "Акцентный цвет темы",
             "Язык приложения:",
         ).forEach { expected ->
-            assertTrue("Missing Windows GbcaLoc RU label '$expected'", gbcaLoc.contains(expected))
+            assertTrue("Missing Windows NesLoc RU label '$expected'", gbcaLoc.contains(expected))
         }
     }
 
@@ -336,26 +351,27 @@ class StormDsParityAndUpdaterTest {
     fun unifiedCoreSettingsResponsiveTopBarAndOptimizationsPresent() {
         val repoRoot = resolveRepoRoot()
 
-        val defaultCfg = com.stormnes.emulator.model.GbcaCoreConfig()
+        val defaultCfg = com.stormnes.emulator.model.NesCoreConfig()
         assertEquals(
             "Vulkan (1) must be the default graphics backend with safe OpenGL fallback",
             1,
             defaultCfg.graphicsBackend,
         )
 
-        val browserSrc = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserScreen.kt")
-            .readText(Charsets.UTF_8)
+        val browserSrc = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library")
         assertFalse("showMultiplayerInTopBar hiding must be removed", browserSrc.contains("showMultiplayerInTopBar"))
         assertTrue(browserSrc.contains(".weight(1f)"))
         assertTrue(browserSrc.contains("TextOverflow.Ellipsis"))
-        assertFalse("menu_multiplayer must not be in RomBrowserScreen", browserSrc.contains("menu_multiplayer"))
+        assertFalse("menu_multiplayer must not be in ui/library", browserSrc.contains("menu_multiplayer"))
         assertTrue("LibrarySectionHeader must support inFolder", browserSrc.contains("inFolder: Boolean"))
         assertTrue("LibrarySectionHeader must use R.string.rom_games_count", browserSrc.contains("R.string.rom_games_count"))
 
-        val overflowStart = browserSrc.indexOf("DropdownMenu(expanded = overflowOpen")
-        val overflowEnd = browserSrc.indexOf("// 5. Settings", startIndex = overflowStart)
+        val headerSrc = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserHeader.kt")
+            .readText(Charsets.UTF_8)
+        val overflowStart = headerSrc.indexOf("DropdownMenu(expanded = overflowOpen")
+        val overflowEnd = headerSrc.indexOf("// 5. Settings", startIndex = overflowStart)
         assertTrue(overflowStart > 0 && overflowEnd > overflowStart)
-        val overflowBody = browserSrc.substring(overflowStart, overflowEnd)
+        val overflowBody = headerSrc.substring(overflowStart, overflowEnd)
         assertFalse("add_rom_folder must not be in overflow menu", overflowBody.contains("R.string.add_rom_folder"))
         assertFalse("menu_multiplayer must not be in overflow menu", overflowBody.contains("R.string.menu_multiplayer"))
         val expectedOverflowOrder = listOf(
@@ -371,8 +387,7 @@ class StormDsParityAndUpdaterTest {
         assertTrue("Missing overflow menu items: $overflowIndices", overflowIndices.all { it >= 0 })
         assertEquals("Overflow menu order must match STORM DS", overflowIndices.sorted(), overflowIndices)
 
-        val settingsSrc = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt")
-            .readText(Charsets.UTF_8)
+        val settingsSrc = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings")
         assertTrue(settingsSrc.contains("controlsTabSystem"))
         assertTrue(settingsSrc.contains("vid_color_correction_title"))
         assertFalse(settingsSrc.contains("mp_show_topbar_title"))
@@ -406,13 +421,13 @@ class StormDsParityAndUpdaterTest {
             }
         }
         val kvRegex = Regex("""\["([^"]+)"\]\s*=\s*"([^"]*)"""")
-        File(repoRoot, "windows/src/StormNes.Core/Localization/GbcaLoc.cs")
+        File(repoRoot, "windows/src/StormNes.Core/Localization/NesLoc.cs")
             .readLines(Charsets.UTF_8)
             .forEachIndexed { idx, line ->
                 val m = kvRegex.find(line)
                 if (m != null) {
                     assertFalse(
-                        "Upstream core mention in GbcaLoc.cs:${idx + 1} (${m.groupValues[1]})",
+                        "Upstream core mention in NesLoc.cs:${idx + 1} (${m.groupValues[1]})",
                         coreMentionRegex.containsMatchIn(m.groupValues[2]),
                     )
                 }
@@ -428,14 +443,14 @@ class StormDsParityAndUpdaterTest {
     fun homeScreenFiltersBadgesAndWindowsParityMatchStormDs() {
         val repoRoot = resolveRepoRoot()
 
-        val browserSrc = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserScreen.kt")
+        val filtersSrc = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserFilters.kt")
             .readText(Charsets.UTF_8)
-        val fcStart = browserSrc.indexOf("private fun FilterChipsRow(")
-        val fcEnd = browserSrc.indexOf("private fun ModFilterChipsRow(", startIndex = fcStart)
+        val fcStart = filtersSrc.indexOf("fun FilterChipsRow(")
+        val fcEnd = filtersSrc.indexOf("fun ModFilterChipsRow(", startIndex = fcStart)
         assertTrue("FilterChipsRow not found", fcStart >= 0 && fcEnd > fcStart)
-        val listBlockStart = browserSrc.indexOf("listOf(", startIndex = fcStart)
-        val listBlockEnd = browserSrc.indexOf("val accentColor", startIndex = listBlockStart)
-        val filterListBlock = browserSrc.substring(listBlockStart, listBlockEnd)
+        val listBlockStart = filtersSrc.indexOf("listOf(", startIndex = fcStart)
+        val listBlockEnd = filtersSrc.indexOf("val accentColor", startIndex = listBlockStart)
+        val filterListBlock = filtersSrc.substring(listBlockStart, listBlockEnd)
         assertTrue("RUS_TRANSLATIONS must be wired in primary FilterChipsRow", filterListBlock.contains("RomFilter.RUS_TRANSLATIONS"))
 
         val romCardSrc = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomGridCard.kt")
@@ -443,14 +458,13 @@ class StormDsParityAndUpdaterTest {
         assertTrue("RomGridCard must use WW canonical fallback", romCardSrc.contains("\"WW\""))
         assertFalse("RomGridCard must not return WLD badge", romCardSrc.contains("to \"WLD\""))
 
-        val sgwSrc = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/sgw/StormGamesWorldScreen.kt")
-            .readText(Charsets.UTF_8)
+        val sgwSrc = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/sgw")
         assertTrue(
             "SGW coverage pill must join type and % with space, not middle dot",
             sgwSrc.contains("listOfNotNull(typePart, progPart).joinToString(\" \")"),
         )
 
-        val fcBody = browserSrc.substring(fcStart, fcEnd)
+        val fcBody = filtersSrc.substring(fcStart, fcEnd)
         listOf("rom_filter_all", "rom_filter_favorites", "library_filter_recent", "library_filter_unplayed", "library_filter_has_saves", "library_filter_ra").forEach { token ->
             assertTrue("FilterChipsRow missing $token", fcBody.contains(token))
         }
@@ -508,7 +522,7 @@ class StormDsParityAndUpdaterTest {
         assertTrue(coreH.contains("storm_nes_set_compiler_config"))
         assertTrue(coreH.contains("storm_nes_get_compiler_stats"))
 
-        val coreCpp = File(repoRoot, "core/src/storm_nes_core.cpp").readText(Charsets.UTF_8)
+        val coreCpp = readCoreDir(repoRoot, "core/src", "storm_nes_", setOf("cpp"))
         assertTrue(coreCpp.contains("STORM_CORE_BRAND_NAME"))
         assertTrue(coreCpp.contains("fastmem()"))
 
@@ -523,16 +537,16 @@ class StormDsParityAndUpdaterTest {
         assertTrue("storm_gles3_renderer.cpp missing PBO async upload", gles3Cpp.contains("upload_texture_pbo") && gles3Cpp.contains("GL_PIXEL_UNPACK_BUFFER"))
 
         assertEquals("STORM CORE", ru.stormgames.nes.NativeCore.CORE_BRAND_NAME)
-        val defaultCfg = com.stormnes.emulator.model.GbcaCoreConfig()
+        val defaultCfg = com.stormnes.emulator.model.NesCoreConfig()
         assertTrue("STORM COMPILER must be enabled by default", defaultCfg.enableStormCompiler)
         assertEquals(ru.stormgames.nes.NativeCore.COMPILER_AUTO, defaultCfg.stormCompilerMode)
 
-        val settingsKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt").readText(Charsets.UTF_8)
+        val settingsKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings")
         assertTrue(settingsKt.contains("enable_storm_compiler"))
         assertTrue(settingsKt.contains("SettingsChoiceKind.STORM_COMPILER_MODE"))
         assertTrue(settingsKt.contains("vid_cat_color_effects"))
 
-        val emuKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/EmulatorActivity.kt").readText(Charsets.UTF_8)
+        val emuKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator")
         assertTrue(emuKt.contains("effCompilerMode"))
         assertTrue(emuKt.contains("NativeCore.CORE_BRAND_NAME"))
 
@@ -540,7 +554,7 @@ class StormDsParityAndUpdaterTest {
         assertTrue(winBindings.contains("StormNesCompilerStats"))
         assertTrue(winBindings.contains("storm_nes_set_compiler_config"))
 
-        val winSession = File(repoRoot, "windows/src/StormNes.Core/Engine/GbcaEmulatorSession.cs").readText(Charsets.UTF_8)
+        val winSession = File(repoRoot, "windows/src/StormNes.Core/Engine/NesEmulatorSession.cs").readText(Charsets.UTF_8)
         assertTrue(winSession.contains("\"STORM CORE\""))
         assertTrue(winSession.contains("storm_nes_set_config") && winSession.contains("cfg.compiler_mode"))
 
@@ -574,7 +588,7 @@ class StormDsParityAndUpdaterTest {
         listOf(
             "app/src/main/res/values/strings.xml",
             "app/src/main/res/values-b+ru/strings.xml",
-            "windows/src/StormNes.Core/Localization/GbcaLoc.cs",
+            "windows/src/StormNes.Core/Localization/NesLoc.cs",
             "core/src/storm_compiler.hpp",
             "core/src/storm_compiler.cpp",
         ).forEach { rel ->
@@ -589,33 +603,45 @@ class StormDsParityAndUpdaterTest {
     fun stormDsUiParitySingleViewToggleAndIconlessSettingsAndRaInvariants() {
         val repoRoot = resolveRepoRoot()
 
-        val romBrowserKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserScreen.kt")
+        val romHeaderKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserHeader.kt")
             .readText(Charsets.UTF_8).replace("\r\n", "\n")
-        val topHeaderStart = romBrowserKt.indexOf("private fun WatermelonLibraryHeader(")
-        val topHeaderEnd = romBrowserKt.indexOf("@Composable\nprivate fun ", topHeaderStart + 1)
+        val topHeaderStart = romHeaderKt.indexOf("internal fun WatermelonLibraryHeader(")
+        val topHeaderEnd = romHeaderKt.indexOf("@Composable\ninternal fun LibrarySectionHeader(", topHeaderStart + 1)
         assertTrue(topHeaderStart > 0 && topHeaderEnd > topHeaderStart)
-        val topHeaderBody = romBrowserKt.substring(topHeaderStart, topHeaderEnd)
+        val topHeaderBody = romHeaderKt.substring(topHeaderStart, topHeaderEnd)
         assertFalse("Top bar must not contain view mode toggle button", topHeaderBody.contains("onToggleViewMode"))
         assertFalse("Top bar must not show ViewModule/ViewList icons", topHeaderBody.contains("ViewModule") || topHeaderBody.contains("ViewList"))
 
-        val secHeaderStart = romBrowserKt.indexOf("private fun LibrarySectionHeader(")
-        val secHeaderEnd = romBrowserKt.indexOf("@Composable\nprivate fun ", secHeaderStart + 1)
+        val secHeaderStart = romHeaderKt.indexOf("internal fun LibrarySectionHeader(")
+        val secHeaderEnd = romHeaderKt.length
         assertTrue(secHeaderStart > 0 && secHeaderEnd > secHeaderStart)
-        val secHeaderBody = romBrowserKt.substring(secHeaderStart, secHeaderEnd)
+        val secHeaderBody = romHeaderKt.substring(secHeaderStart, secHeaderEnd)
         assertTrue("LibrarySectionHeader must keep single view toggle right of Всего игр", secHeaderBody.contains("onToggleViewMode"))
 
-        val settingsKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt")
-            .readText(Charsets.UTF_8).replace("\r\n", "\n")
-        assertFalse("SettingsActivity must not use GridSelectChip", settingsKt.contains("GridSelectChip"))
-        assertFalse("SettingsActivity must not use BiosChip", settingsKt.contains("BiosChip"))
+        val settingsKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings")
+            .replace("\r\n", "\n")
+        assertFalse("ui/settings must not use GridSelectChip", settingsKt.contains("GridSelectChip"))
+        assertFalse("ui/settings must not use BiosChip", settingsKt.contains("BiosChip"))
         assertFalse(
-            "SettingsActivity must not wrap RetroAchievementsSettingsContent in extra padded Box/Column",
+            "ui/settings must not wrap RetroAchievementsSettingsContent in extra padded Box/Column",
             settingsKt.contains("padding(horizontal = 16.dp)) { RetroAchievementsSettingsContent("),
         )
-        val subPageStart = settingsKt.indexOf("SettingsPage.SYSTEM -> {")
-        val subPageEnd = settingsKt.indexOf("StormBottomBackBar(", subPageStart)
+        val settingsScreenKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsScreen.kt")
+            .readText(Charsets.UTF_8).replace("\r\n", "\n")
+        val subPageStart = settingsScreenKt.indexOf("SettingsPage.SYSTEM ->")
+        val subPageEnd = settingsScreenKt.indexOf("StormBottomBackBar(", subPageStart)
         assertTrue(subPageStart > 0 && subPageEnd > subPageStart)
-        val subPagesBody = settingsKt.substring(subPageStart, subPageEnd)
+        val subPagesBody = listOf(
+            "SettingsCoreBiosSection.kt",
+            "SettingsVideoSection.kt",
+            "SettingsAudioSection.kt",
+            "SettingsOverlaySection.kt",
+            "SettingsInputSection.kt",
+            "SettingsNetworkRaSection.kt",
+            "SettingsSystemSection.kt",
+        ).joinToString("\n") {
+            File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings/$it").readText(Charsets.UTF_8)
+        }
         val iconMatches = Regex("""icon\s*=\s*Icons\.[^\s,)]+""").findAll(subPagesBody).map { it.value }.toList()
         assertEquals(
             "Sub-pages must have no leading icons except SAF folder picker and Refresh on check_updates",
@@ -633,25 +659,34 @@ class StormDsParityAndUpdaterTest {
         assertTrue("RA integration must check logged-in state", raSettingsBody.contains("if (profile.connected)"))
         assertTrue("RA rich presence must hide in hardcore mode", raSettingsBody.contains("if (!hardcore)"))
 
-        val romDetailsKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/romdetails/RomDetailsTabsContent.kt")
-            .readText(Charsets.UTF_8)
+        val romDetailsKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/romdetails")
         assertTrue(romDetailsKt.contains("ConfigSection("))
         assertTrue(romDetailsKt.contains("ConfigRow("))
         assertTrue(romDetailsKt.contains("ConfigToggleRow("))
 
-        listOf(
-            "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserScreen.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/ra/RetroAchievementsUi.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/common/WatermelonComponents.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/romdetails/RomDetailsTabsContent.kt",
+        val dashFiles = listOf(
             "windows/src/StormNes.UI/Views/Settings/SettingsView.cs",
             "windows/src/StormNes.UI/Views/Emulation/EmulationPauseOverlay.cs",
             "windows/src/StormNes.UI/Views/Bento/BentoWorkspaceView.cs",
-        ).forEach { rel ->
-            val txt = File(repoRoot, rel).readText(Charsets.UTF_8)
+        ).map { File(repoRoot, it) } +
+            listOf(
+                "app/src/main/java/com/stormnes/emulator/ui/ra",
+                "app/src/main/java/com/stormnes/emulator/ui/common",
+                "app/src/main/java/com/stormnes/emulator/ui/romdetails",
+                "app/src/main/java/com/stormnes/emulator/ui/sgw",
+                "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay",
+                "app/src/main/java/com/stormnes/emulator/ui/emulator/skin",
+                "app/src/main/java/com/stormnes/emulator/update",
+                "app/src/main/java/com/stormnes/emulator/vulkandriver",
+                "app/src/main/java/com/stormnes/emulator/ui/library",
+                "app/src/main/java/com/stormnes/emulator/ui/settings",
+            ).flatMap { rel ->
+                File(repoRoot, rel).listFiles { f -> f.isFile && f.extension == "kt" }?.toList().orEmpty()
+            }
+        dashFiles.forEach { file ->
+            val txt = file.readText(Charsets.UTF_8)
             forbiddenDashes.forEach { d ->
-                assertFalse("Forbidden dash $d in $rel", txt.contains(d))
+                assertFalse("Forbidden dash $d in ${file.name}", txt.contains(d))
             }
         }
     }
@@ -661,19 +696,19 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 111"))
-        assertTrue(gradle.contains("versionName = \"1.1.1\""))
+        assertTrue(gradle.contains("versionCode = 145"))
+        assertTrue(gradle.contains("versionName = \"1.4.5\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_nes_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_NES_VERSION_STRING \"1.1.1\""))
+        assertTrue(coreHeader.contains("#define STORM_NES_VERSION_STRING \"1.4.5\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
 
-        val gbcaLoc = File(repoRoot, "windows/src/StormNes.Core/Localization/GbcaLoc.cs").readText(Charsets.UTF_8)
+        val gbcaLoc = File(repoRoot, "windows/src/StormNes.Core/Localization/NesLoc.cs").readText(Charsets.UTF_8)
         assertTrue(Regex("""public const string AppVersion\s*=\s*"\d+\.\d+\.\d+";""").containsMatchIn(gbcaLoc))
         listOf("USA", "EUR", "JPN", "RUS", "WW").forEach { code ->
-            assertTrue("Missing canonical region $code in GbcaLoc", gbcaLoc.contains("\"$code\""))
+            assertTrue("Missing canonical region $code in NesLoc", gbcaLoc.contains("\"$code\""))
         }
         assertFalse(gbcaLoc.contains("STORM 3D boot splash"))
         assertFalse(gbcaLoc.contains("STORM themes"))
@@ -695,15 +730,15 @@ class StormDsParityAndUpdaterTest {
         val skinView = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/skin/ConsoleSkinOverlayView.kt").readText(Charsets.UTF_8)
         assertTrue(skinView.contains("NES_STORM_AURORA"))
 
-        val winSkin = File(repoRoot, "windows/src/StormNes.UI/Views/Emulation/GbcaConsoleSkinRenderer.cs").readText(Charsets.UTF_8)
+        val winSkin = File(repoRoot, "windows/src/StormNes.UI/Views/Emulation/NesConsoleSkinRenderer.cs").readText(Charsets.UTF_8)
         assertFalse(winSkin.contains("STORM Aurora"))
         assertTrue(winSkin.contains("STORM AURORA NES"))
 
-        val winOverlay = File(repoRoot, "windows/src/StormNes.UI/Views/Emulation/GbcaOverlayRenderer.cs").readText(Charsets.UTF_8)
+        val winOverlay = File(repoRoot, "windows/src/StormNes.UI/Views/Emulation/NesOverlayRenderer.cs").readText(Charsets.UTF_8)
         assertFalse(winOverlay.contains("STORM Neon"))
         assertTrue(winOverlay.contains("STORM NEON"))
 
-        val updDialogs = File(repoRoot, "app/src/main/java/com/stormnes/emulator/update/StormUpdateDialogs.kt").readText(Charsets.UTF_8)
+        val updDialogs = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/update")
         assertTrue(updDialogs.contains("preferredSource: String = \"auto\""))
 
         val winSettings = File(repoRoot, "windows/src/StormNes.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
@@ -729,7 +764,7 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Missing SGW platform '$name' in SgwModels.kt", sgwModels.contains("\"$name\""))
         }
 
-        val sgwScreen = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/sgw/StormGamesWorldScreen.kt").readText(Charsets.UTF_8)
+        val sgwScreen = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/sgw")
         listOf("sgw_tab_nes", "sgw_tab_famicom", "sgw_tab_fds", "sgw_tab_dendy", "sgw_tab_vs", "sgw_tab_pc10", "sgw_tab_nesmaker")
             .forEach { key ->
                 assertTrue("Missing SGW tab string ref $key", sgwScreen.contains(key))
@@ -748,7 +783,7 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Windows CatalogView missing full name '$fullName'", winCatalog.contains(fullName))
         }
 
-        val watermelonKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/common/WatermelonComponents.kt").readText(Charsets.UTF_8)
+        val watermelonKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/common")
         assertTrue(watermelonKt.contains("fun StormDsCompactConfirmDialog("))
         assertTrue(watermelonKt.contains("fillHeight: Boolean = true"))
 
@@ -756,15 +791,20 @@ class StormDsParityAndUpdaterTest {
         assertTrue("PauseMenuOverlay must use compact PauseConfirmationModal matching STORM DS", pauseKt.contains("PauseConfirmationModal("))
 
         listOf(
-            "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/romdetails/RomDetailsTabsContent.kt",
-            "app/src/main/java/com/stormnes/emulator/vulkandriver/VulkanDriverManagerSheet.kt",
+            "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsScreen.kt",
             "app/src/main/java/com/stormnes/emulator/ui/library/MainActivity.kt",
             "app/src/main/java/com/stormnes/emulator/ui/romdetails/RomDetailsActivity.kt",
-            "app/src/main/java/com/stormnes/emulator/ui/ra/RetroAchievementsUi.kt",
         ).forEach { rel ->
             val src = File(repoRoot, rel).readText(Charsets.UTF_8)
             assertTrue("$rel must use StormDsCompactConfirmDialog for confirmations", src.contains("StormDsCompactConfirmDialog("))
+        }
+        listOf(
+            "app/src/main/java/com/stormnes/emulator/ui/romdetails",
+            "app/src/main/java/com/stormnes/emulator/vulkandriver",
+            "app/src/main/java/com/stormnes/emulator/ui/ra",
+        ).forEach { dirRel ->
+            val src = readKotlinDir(repoRoot, dirRel)
+            assertTrue("$dirRel must use StormDsCompactConfirmDialog for confirmations", src.contains("StormDsCompactConfirmDialog("))
         }
     }
 
@@ -772,7 +812,7 @@ class StormDsParityAndUpdaterTest {
     fun stormDs260ParitySkinDefaultOffZeroOverlapEditorRightStickAndTurbo() {
         val repoRoot = resolveRepoRoot()
 
-        val coreCfg = com.stormnes.emulator.model.GbcaCoreConfig()
+        val coreCfg = com.stormnes.emulator.model.NesCoreConfig()
         assertFalse("Android 3D console shell must be OFF by default", coreCfg.consoleSkinEnabled)
         assertEquals(15, coreCfg.turboRateHz)
 
@@ -783,26 +823,26 @@ class StormDsParityAndUpdaterTest {
         assertTrue(phys.contains(com.stormnes.emulator.model.PhysicalAction.MIC))
         assertTrue(phys.contains(com.stormnes.emulator.model.PhysicalAction.COIN))
 
-        val winSettings = File(repoRoot, "windows/src/StormNes.Core/Configuration/GbcaSettingsStore.cs").readText(Charsets.UTF_8)
+        val winSettings = File(repoRoot, "windows/src/StormNes.Core/Configuration/NesSettingsStore.cs").readText(Charsets.UTF_8)
         assertTrue("Windows ConsoleSkinEnabled must default to false", winSettings.contains("public bool ConsoleSkinEnabled { get; set; } = false;"))
 
         val winGamepad = File(repoRoot, "windows/src/StormNes.Core/Input/XInputGamepadService.cs").readText(Charsets.UTF_8)
         assertTrue("Windows gamepad service must poll sThumbRX/sThumbRY", winGamepad.contains("sThumbRX") && winGamepad.contains("sThumbRY"))
         assertTrue("Windows gamepad service must expose PollFullState", winGamepad.contains("PollFullState("))
 
-        val layoutEditor = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay/LayoutEditorActivity.kt").readText(Charsets.UTF_8)
+        val layoutEditor = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay")
         assertTrue("LayoutEditorActivity must isolate canvas with clipToBounds", layoutEditor.contains(".clipToBounds()"))
         assertTrue("LayoutEditorActivity must use StormDsDialogScaffold for screen settings modal", layoutEditor.contains("title = stringResource(R.string.layout_screen_btn)"))
         assertTrue("LayoutEditorActivity must render TA/TB turbo nodes", layoutEditor.contains("\"TA\"") && layoutEditor.contains("\"TB\""))
 
-        val settingsKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsActivity.kt").readText(Charsets.UTF_8)
+        val settingsKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/settings")
         assertTrue("SettingsActivity must override dispatchGenericMotionEvent for right stick capture", settingsKt.contains("override fun dispatchGenericMotionEvent("))
         assertTrue("SettingsActivity must capture AXIS_Z/RZ/RX/RY", settingsKt.contains("MotionEvent.AXIS_Z") && settingsKt.contains("MotionEvent.AXIS_RZ") && settingsKt.contains("MotionEvent.AXIS_RX") && settingsKt.contains("MotionEvent.AXIS_RY"))
 
-        val emuKt = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/EmulatorActivity.kt").readText(Charsets.UTF_8)
-        assertTrue("EmulatorActivity must evaluate GamepadAxisBinding axes", emuKt.contains("GamepadAxisBinding.isAxis("))
-        assertTrue("EmulatorActivity must support continuous rewindHeld from right stick", emuKt.contains("rewindHeld"))
-        assertTrue("EmulatorActivity must support turbo autofire rate", emuKt.contains("turboRateHz"))
+        val emuKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator")
+        assertTrue("ui/emulator must evaluate GamepadAxisBinding axes", emuKt.contains("GamepadAxisBinding.isAxis("))
+        assertTrue("ui/emulator must support continuous rewindHeld from right stick", emuKt.contains("rewindHeld"))
+        assertTrue("ui/emulator must support turbo autofire rate", emuKt.contains("turboRateHz"))
     }
 
     @Test
@@ -824,19 +864,19 @@ class StormDsParityAndUpdaterTest {
         val landscapeVp = com.stormnes.emulator.ui.emulator.skin.computeGameViewportRect(
             containerW = 2400,
             containerH = 1080,
-            skinId = com.stormnes.emulator.ui.emulator.skin.GbcaSkinId.NONE,
+            skinId = com.stormnes.emulator.ui.emulator.skin.NesSkinId.NONE,
             aspectMode = 0,
             nativeW = 256,
             nativeH = 240,
             customScreen = com.stormnes.emulator.model.ScreenRectConfig(screenPreset = 0),
         )
-        assertEquals("Landscape viewport without 3D skin preserves 100% height", 1080f, landscapeVp.height, 1f)
+        assertTrue("Landscape viewport trims height gently (80-92%) for unified spacious side wings", landscapeVp.height in 860f..985f)
         assertTrue("Landscape viewport must leave side margins for D-Pad and bezels", landscapeVp.left > 2400f * 0.14f)
 
         val portraitVp = com.stormnes.emulator.ui.emulator.skin.computeGameViewportRect(
             containerW = 1080,
             containerH = 2400,
-            skinId = com.stormnes.emulator.ui.emulator.skin.GbcaSkinId.NONE,
+            skinId = com.stormnes.emulator.ui.emulator.skin.NesSkinId.NONE,
             aspectMode = 0,
             nativeW = 256,
             nativeH = 240,
@@ -860,24 +900,25 @@ class StormDsParityAndUpdaterTest {
     fun storm_nes_single_core_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"1.1.1\""))
+        assertTrue(gradleText.contains("versionName = \"1.4.5\""))
         assertTrue(gradleText.contains("targets(\"storm_nes_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_nes_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_NES_VERSION_STRING \"1.1.1\""))
+        assertTrue(headerText.contains("STORM_NES_VERSION_STRING \"1.4.5\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))
 
-        val vulkanCpp = File(repoRoot, "core/jni/storm_vulkan_renderer.cpp").readText(Charsets.UTF_8)
+        val vulkanCpp = readCoreDir(repoRoot, "core/jni", "storm_vk", setOf("cpp", "hpp")) +
+            "\n" + File(repoRoot, "core/jni/storm_vulkan_renderer.cpp").readText(Charsets.UTF_8)
         assertTrue(vulkanCpp.contains("VK_KHR_portability_subset"))
         assertTrue(vulkanCpp.contains("VK_API_VERSION_1_0"))
         assertTrue(vulkanCpp.contains("is_srgb_swapchain_format"))
         assertTrue(vulkanCpp.contains("present_samp"))
 
-        val modelsText = File(repoRoot, "app/src/main/java/com/stormnes/emulator/model/GbcaModels.kt").readText(Charsets.UTF_8)
+        val modelsText = File(repoRoot, "app/src/main/java/com/stormnes/emulator/model/NesModels.kt").readText(Charsets.UTF_8)
         assertTrue(modelsText.contains("val keepHotkeysOnGamepad: Boolean = false"))
-        val activityText = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/EmulatorActivity.kt").readText(Charsets.UTF_8)
+        val activityText = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator")
         assertTrue(activityText.contains("hideGameplayControls = hideGameplayForGamepad"))
         assertTrue(activityText.contains("resolvePlayableSlangpPath"))
 

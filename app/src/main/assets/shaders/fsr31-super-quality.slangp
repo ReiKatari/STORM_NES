@@ -7,7 +7,7 @@ scale_x0 = "0.80"
 scale_y0 = "0.80"
 
 shader1 = "fsr1-rcas.slang"
-filter_linear1 = "false"
+filter_linear1 = "true"
 scale_type1 = "viewport"
 scale_x1 = "1.0"
 scale_y1 = "1.0"

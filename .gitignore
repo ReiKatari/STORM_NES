@@ -19,7 +19,9 @@ windows/installer/Payload.zip
 windows/src/StormNes.Desktop/storm_nes_core.dll
 
 # Packaged release artifacts (published to Releases, not committed into Git tree)
-Files/
+Files/*.apk
+Files/*.exe
+Files/*.zip
 releases/
 *.apk
 *.aab
@@ -45,6 +47,8 @@ releases/
 Thumbs.db
 *.log
 *.tmp
+*.dmp
+hs_err_pid*
 WORK/
 core/build_win/
 core/build/

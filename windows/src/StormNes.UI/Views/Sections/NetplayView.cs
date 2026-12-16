@@ -43,12 +43,12 @@ public class NetplayView : ScrollViewer
 
         var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         titleRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.GamepadController, Size = 22, VerticalAlignment = VerticalAlignment.Center });
-        _titleBlock = new TextBlock { Text = GbcaLoc.T("MpSectionTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
+        _titleBlock = new TextBlock { Text = NesLoc.T("MpSectionTitle"), FontSize = 15, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
         titleRow.Children.Add(_titleBlock);
         stack.Children.Add(titleRow);
 
         _linkStatusText = new TextBlock { FontSize = 12.5, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
-        _modeSummaryText = new TextBlock { Text = GbcaLoc.T("MpUiBannerDesc"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
+        _modeSummaryText = new TextBlock { Text = NesLoc.T("MpUiBannerDesc"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
         _actionNoteText = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
         stack.Children.Add(_linkStatusText);
         stack.Children.Add(_modeSummaryText);
@@ -61,7 +61,7 @@ public class NetplayView : ScrollViewer
             MinWidth = 220,
             MaxWidth = 340,
             Width = 300,
-            ItemsSource = new[] { GbcaLoc.T("MpFourScoreAuto"), GbcaLoc.T("MpFourScoreOn"), GbcaLoc.T("MpFourScoreOff") },
+            ItemsSource = new[] { NesLoc.T("MpFourScoreAuto"), NesLoc.T("MpFourScoreOn"), NesLoc.T("MpFourScoreOff") },
             SelectedIndex = Math.Clamp(s.FourScoreMode, 0, 2)
         };
         _fourScoreCombo.SelectionChanged += (_, _) =>
@@ -72,7 +72,7 @@ public class NetplayView : ScrollViewer
             StormNesUiState.Instance.SaveSettings();
             RefreshData();
         };
-        stack.Children.Add(CreateInputRow(GbcaLoc.T("MpFourScoreLabel"), _fourScoreCombo));
+        stack.Children.Add(CreateInputRow(NesLoc.T("MpFourScoreLabel"), _fourScoreCombo));
 
         _zapperCombo = new ComboBox
         {
@@ -80,7 +80,7 @@ public class NetplayView : ScrollViewer
             MinWidth = 220,
             MaxWidth = 340,
             Width = 300,
-            ItemsSource = new[] { GbcaLoc.T("MpZapperAuto"), GbcaLoc.T("MpZapperPort2"), GbcaLoc.T("MpZapperOff") },
+            ItemsSource = new[] { NesLoc.T("MpZapperAuto"), NesLoc.T("MpZapperPort2"), NesLoc.T("MpZapperOff") },
             SelectedIndex = Math.Clamp(s.ZapperMode, 0, 2)
         };
         _zapperCombo.SelectionChanged += (_, _) =>
@@ -91,9 +91,9 @@ public class NetplayView : ScrollViewer
             StormNesUiState.Instance.SaveSettings();
             RefreshData();
         };
-        stack.Children.Add(CreateInputRow(GbcaLoc.T("MpZapperLabel"), _zapperCombo));
+        stack.Children.Add(CreateInputRow(NesLoc.T("MpZapperLabel"), _zapperCombo));
 
-        _fdsAutoCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("MpFdsAutoInsert"), IsChecked = s.FdsAutoInsert };
+        _fdsAutoCheck = new AuroraNeonCheckBox { Label = NesLoc.T("MpFdsAutoInsert"), IsChecked = s.FdsAutoInsert };
         _fdsAutoCheck.IsCheckedChanged += (_, v) =>
         {
             StormNesUiState.Instance.Settings.FdsAutoInsert = v;
@@ -103,25 +103,25 @@ public class NetplayView : ScrollViewer
         stack.Children.Add(_fdsAutoCheck);
 
         var btnRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("HudFdsFlipBtn"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SaveSlotRibbon, NesLoc.T("HudFdsFlipBtn"), () =>
         {
             StormNesUiState.Instance.Emulator.FdsFlipSide();
-            _actionNoteText.Text = GbcaLoc.T("HudFdsFlipDone");
+            _actionNoteText.Text = NesLoc.T("HudFdsFlipDone");
         }, isHero: true));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.LoadSlotArrow, GbcaLoc.T("HudFdsEjectBtn"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.LoadSlotArrow, NesLoc.T("HudFdsEjectBtn"), () =>
         {
             StormNesUiState.Instance.Emulator.FdsEjectInsert();
-            _actionNoteText.Text = GbcaLoc.T("HudFdsEjectDone");
+            _actionNoteText.Text = NesLoc.T("HudFdsEjectDone");
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SpeedGauge, GbcaLoc.T("HudInsertCoinBtn"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SpeedGauge, NesLoc.T("HudInsertCoinBtn"), () =>
         {
             StormNesUiState.Instance.Emulator.InsertCoin(0);
-            _actionNoteText.Text = GbcaLoc.T("HudInsertCoinDone");
+            _actionNoteText.Text = NesLoc.T("HudInsertCoinDone");
         }));
 
-        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, GbcaLoc.T("NavSettings"), () =>
+        btnRow.Children.Add(CreateBtn(AuroraIconKind.SettingsCore, NesLoc.T("NavSettings"), () =>
             StormNesUiState.Instance.SetNavSection(NavSectionKind.Settings)));
         stack.Children.Add(btnRow);
         stack.Children.Add(_actionNoteText);
@@ -131,7 +131,7 @@ public class NetplayView : ScrollViewer
         Content = rootStack;
 
         StormThemeBrushes.BindTheme(this, RefreshData);
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshData);
+        NesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshData);
         RefreshData();
     }
 
@@ -143,11 +143,11 @@ public class NetplayView : ScrollViewer
             return;
         }
         var s = StormNesUiState.Instance.Settings;
-        _titleBlock.Text = GbcaLoc.T("MpSectionTitle");
-        _modeSummaryText.Text = GbcaLoc.T("MpUiBannerDesc");
+        _titleBlock.Text = NesLoc.T("MpSectionTitle");
+        _modeSummaryText.Text = NesLoc.T("MpUiBannerDesc");
         _linkStatusText.Text = s.FourScoreMode == 1
-            ? GbcaLoc.T("MpStatusFourScore")
-            : (s.ZapperMode == 1 ? GbcaLoc.T("MpStatusZapper") : GbcaLoc.T("MpStatusStandard"));
+            ? NesLoc.T("MpStatusFourScore")
+            : (s.ZapperMode == 1 ? NesLoc.T("MpStatusZapper") : NesLoc.T("MpStatusStandard"));
         _linkStatusText.Foreground = StormThemeBrushes.Accent;
     }
 

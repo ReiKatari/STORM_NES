@@ -355,6 +355,9 @@ namespace Nes
 				Cycle offset;
 				Cycle round;
 				Cycle frame;
+				int   ocMode;
+				Cycle ocStart;
+				Cycle ocExtra;
 
 				void NextRound(Cycle next)
 				{
@@ -509,7 +512,46 @@ namespace Nes
 			Cycle Update(uint readAddress=0)
 			{
 				apu.ClockDMA( readAddress );
-				return cycles.count;
+				return MapApuCycle( cycles.count );
+			}
+
+			void SetOverclockParams(int mode, Cycle start, Cycle extra)
+			{
+				cycles.ocMode = mode;
+				cycles.ocStart = start;
+				cycles.ocExtra = extra;
+			}
+
+			Cycle MapApuCycle(Cycle c) const
+			{
+				if (cycles.ocMode == 0 || cycles.ocExtra == 0)
+					return c;
+				if (c <= cycles.ocStart)
+					return c;
+				if (c <= cycles.ocStart + cycles.ocExtra)
+					return cycles.ocStart;
+				return c - cycles.ocExtra;
+			}
+
+			Cycle UnmapApuCycle(Cycle c) const
+			{
+				if (c == CYCLE_MAX || cycles.ocMode == 0 || cycles.ocExtra == 0)
+					return c;
+				if (c >= cycles.ocStart)
+					return c + cycles.ocExtra;
+				return c;
+			}
+
+			Cycle GetApuCycles() const
+			{
+				return MapApuCycle( cycles.count );
+			}
+
+			Cycle GetApuFrameCycles() const
+			{
+				if (cycles.ocMode != 0 && cycles.ocExtra != 0 && cycles.frame > cycles.ocExtra)
+					return cycles.frame - cycles.ocExtra;
+				return cycles.frame;
 			}
 
 			/* The APU registers only drive the bus while the 6502 address
