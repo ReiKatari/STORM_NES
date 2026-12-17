@@ -54,6 +54,7 @@ internal class EmulatorController(
     val rewindTapGlowState = mutableStateOf(false)
     private var rewindTapGlowJob: Job? = null
     private val rewindAccumulator = RewindSpeedAccumulator()
+    private val ffAccumulator = FastForwardStepAccumulator()
     val isThermalThrottled = AtomicBoolean(false)
     val fdsStatusState = mutableStateOf(IntArray(4)); val fpsValueState = mutableIntStateOf(60)
     val activeCoreLabelState = mutableStateOf(NativeCore.CORE_BRAND_NAME)
@@ -249,7 +250,7 @@ internal class EmulatorController(
                 val ffPace = resolveFastForwardPace(ff, cfg.fastForwardMultiplier)
                 val isUnlimitedFf = ffPace.isUnlimited
                 val effFfMult = ffPace.effectiveMult
-                val stepsPerTick = ffPace.stepsPerTick
+                val stepsPerTick = if (ff) ffAccumulator.nextSteps(effFfMult, isUnlimitedFf) else { ffAccumulator.reset(); 1 }
                 if (rewindHeld.get() && !raBridge.raHardcoreActive.get()) {
                     if (!wasRewinding) {
                         wasRewinding = true
@@ -313,7 +314,7 @@ internal class EmulatorController(
                     consecutiveSlowFrames = 0
                 }
 
-                frameCounter++; fpsCount++
+                frameCounter++; fpsCount += stepsPerTick
                 val nowMs = System.currentTimeMillis(); val elapsedMs = nowMs - fpsLastMs
                 if (elapsedMs >= 500L) {
                     val computedFps = ((fpsCount * 1000L) / elapsedMs).toInt().coerceAtLeast(0)
@@ -363,7 +364,7 @@ internal class EmulatorController(
         val stepNs = surfaceHost.targetFrameDurationNs
         if (ff) {
             NativeCore.nativeSetFrameGenAlpha(0.0f)
-            val ffStepNs = ((stepNs * stepsPerTick.toDouble()) / effFfMult.toDouble()).toLong().coerceAtLeast(1_000_000L)
+            val ffStepNs = stepNs
             val nowNs = System.nanoTime()
             val nextTickNs = (prevTickNs + ffStepNs).coerceIn(nowNs - ffStepNs * 2L, nowNs + ffStepNs * 2L)
             if (nextTickNs > nowNs) sleepUntilNs(nextTickNs, thermalThrottle)
@@ -377,7 +378,7 @@ internal class EmulatorController(
             if (nextTickNs > nowNs) sleepUntilNs(nextTickNs, thermalThrottle)
             return nextTickNs
         }
-        if (!thermalThrottle && !frameGenActive && surfaceHost.displayRefreshHz in 58f..62f &&
+        if (!surfaceHost.useVulkanState.value && !thermalThrottle && !frameGenActive && surfaceHost.displayRefreshHz in 58f..62f &&
             stepNs in 16_000_000L..17_500_000L && isActivityResumed
         ) {
             awaitNextChoreographerVsync(frameVsyncSeq)
@@ -635,7 +636,7 @@ internal class EmulatorController(
         val l = (thermalListenerObj as? PowerManager.OnThermalStatusChangedListener) ?: PowerManager.OnThermalStatusChangedListener { s ->
             val t = s >= PowerManager.THERMAL_STATUS_MODERATE
             if (isThermalThrottled.getAndSet(t) != t) {
-                activity.runOnUiThread { applyCoreConfig() }
+                activityScope.launch(Dispatchers.IO) { applyCoreConfig() }
             }
         }.also { thermalListenerObj = it }
         runCatching { pm.addThermalStatusListener(l) }

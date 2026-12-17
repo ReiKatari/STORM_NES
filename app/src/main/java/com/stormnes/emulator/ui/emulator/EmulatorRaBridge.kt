@@ -81,6 +81,7 @@ internal class EmulatorRaBridge(
             activeRaSession = session
             withContext(Dispatchers.Main) { raSessionState.value = session }
             showRaStartupBanner(session, activeHc)
+            if (activeHc) controller.showToast(context.getString(R.string.ra_switched_hardcore_toast))
             startRaLoops()
         } catch (ce: CancellationException) {
             throw ce

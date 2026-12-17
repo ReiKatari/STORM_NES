@@ -212,8 +212,10 @@ internal class EmulatorSurfaceHost(
                 useVulkanState.value = false
                 activeBackendLabelState.value = "GLES"
                 glView?.post {
-                    glView?.onResume()
-                    glView?.requestRender()
+                    if (glView?.isAttachedToWindow == true) {
+                        glView?.onResume()
+                        glView?.requestRender()
+                    }
                 }
                 controller.showToast(activity.getString(R.string.toast_vulkan_fallback))
                 refreshTelemetryAsync(false)
@@ -262,7 +264,7 @@ internal class EmulatorSurfaceHost(
     }
 
     fun updateSurfaceFrameRateHint(frameGenEnabled: Boolean) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || displayRefreshHz < 75f) return
         val canDouble = frameGenEnabled && displayRefreshHz >= 85f
         val targetRate = if (canDouble) baseNativeFps * 2f else baseNativeFps
         if (lastHintedFrameRate == targetRate) return
@@ -460,6 +462,7 @@ internal class EmulatorSurfaceHost(
     }
 
     private fun createVulkanSurfaceView(): SurfaceView = SurfaceView(activity).apply {
+        keepScreenOn = true
         holder.addCallback(object : SurfaceHolder.Callback {
             private fun tryInitVulkanSurface(holder: SurfaceHolder, fallbackOnFail: Boolean) {
                 val driverPath = NesPrefs.coreConfigState.value.customVulkanDriverPath

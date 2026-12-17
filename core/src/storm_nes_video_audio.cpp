@@ -80,13 +80,11 @@ static bool get_core_variable(StormNesContext* ctx, struct retro_variable* var) 
         return set_val("disabled");
     }
     if (std::strcmp(k, "fceumm_sndquality") == 0) {
-        if (opt_prof == STORM_OPT_HIGH_ACCURACY || ctx->compiler.mode() == STORM_COMPILER_MAXIMUM || ctx->compiler.mode() == STORM_COMPILER_ACCURACY) {
-            return set_val("High");
-        }
-        return set_val("Low");
+        // REQ-F1: Band-limited High audio synthesis prevents harsh APU aliasing on all profiles except Lite.
+        return set_val(opt_prof == STORM_OPT_LITE ? "Low" : "High");
     }
     if (std::strcmp(k, "fceumm_sndlowpass") == 0) {
-        return set_val((opt_prof == STORM_OPT_LITE || opt_prof == STORM_OPT_PERFORMANCE) ? "disabled" : "enabled");
+        return set_val(opt_prof == STORM_OPT_LITE ? "disabled" : "enabled");
     }
     if (std::strcmp(k, "fceumm_apu_vrc6") == 0) return set_int((ctx->cfg.expansion_audio_vrc6 / 5) * 5);
     if (std::strcmp(k, "fceumm_apu_vrc7") == 0) return set_int((ctx->cfg.expansion_audio_vrc7 / 5) * 5);
@@ -140,7 +138,7 @@ static bool get_core_variable(StormNesContext* ctx, struct retro_variable* var) 
         return set_val("disabled");
     }
     if (std::strcmp(k, "nestopia_audio_filter") == 0) {
-        return set_val((opt_prof == STORM_OPT_LITE || opt_prof == STORM_OPT_PERFORMANCE) ? "disabled" : "enabled");
+        return set_val(opt_prof == STORM_OPT_LITE ? "disabled" : "enabled");
     }
     if (std::strcmp(k, "nestopia_dmc_pop_reducer") == 0) {
         return set_val(opt_prof == STORM_OPT_HIGH_ACCURACY ? "enabled" : "disabled");

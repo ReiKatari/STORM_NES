@@ -31,13 +31,48 @@ internal fun resolveFastForwardPace(ff: Boolean, rawMult: Float): FastForwardPac
     return FastForwardPace(isUnlimited = unlimited, effectiveMult = eff, stepsPerTick = steps)
 }
 
+/**
+ * Calibrated rewind game-frames per 60Hz tick (REQ-F7):
+ * 0.5x = 0.20 frames/tick (12 fps, 2.5x slower than old 0.5x for millisecond precision),
+ * 1.0x = 0.50 (30 fps), 1.5x = 1.00 (60 fps), 2.0x = 1.50 (90 fps),
+ * 3.0x = 2.50 (150 fps), 4.0x = 4.00 (240 fps).
+ */
+internal fun calibratedRewindFramesPerTick(multiplier: Float): Float {
+    val m = if (multiplier.isFinite()) multiplier.coerceIn(0.5f, 4.0f) else 1.0f
+    return when {
+        m <= 0.55f -> 0.20f
+        m <= 1.05f -> 0.50f
+        m <= 1.55f -> 1.00f
+        m <= 2.05f -> 1.50f
+        m <= 3.05f -> 2.50f
+        else -> 4.00f
+    }
+}
+
+internal class FastForwardStepAccumulator {
+    private var accum = 0f
+
+    fun nextSteps(multiplier: Float, isUnlimited: Boolean): Int {
+        if (isUnlimited) return 8
+        val m = if (multiplier.isFinite()) multiplier.coerceIn(1.5f, 8.0f) else 2.0f
+        accum += m
+        val steps = accum.toInt().coerceIn(1, 8)
+        accum -= steps.toFloat()
+        return steps
+    }
+
+    fun reset() {
+        accum = 0f
+    }
+}
+
 internal class RewindSpeedAccumulator {
     private var accum = 0f
 
     fun nextStepCount(multiplier: Float, rewindInterval: Int = 1): Int {
-        val speed = if (multiplier.isFinite()) multiplier.coerceIn(0.5f, 4.0f) else 1.0f
+        val rate = calibratedRewindFramesPerTick(multiplier)
         val interval = rewindInterval.coerceAtLeast(1).toFloat()
-        accum += speed / interval
+        accum += rate / interval
         var steps = 0
         while (accum >= 1f) {
             steps++

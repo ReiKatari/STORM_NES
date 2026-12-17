@@ -1,8 +1,10 @@
 package com.stormnes.emulator
 
 import com.stormnes.emulator.model.NesCoreConfig
+import com.stormnes.emulator.ui.emulator.FastForwardStepAccumulator
 import com.stormnes.emulator.ui.emulator.RewindSpeedAccumulator
 import com.stormnes.emulator.ui.emulator.applyP1P2PortSwap
+import com.stormnes.emulator.ui.emulator.calibratedRewindFramesPerTick
 import com.stormnes.emulator.ui.emulator.overlay.SPEED_HOTKEY_DOUBLE_TAP_MS
 import com.stormnes.emulator.ui.emulator.overlay.SpeedHotkeyGestureController
 import com.stormnes.emulator.ui.emulator.resolveExplicitPlayerAssignments
@@ -18,10 +20,14 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * Regression tests for Tester Feedback BUG-T1..BUG-T7:
- * - BUG-T2: Rewind pacing with rewindInterval 1 & 2, and generous double-tap radial menu window.
- * - BUG-T3: Explicit Player 1 & Player 2 physical controller binding and independent P2 config fields.
- * - BUG-T7: Custom Vulkan driver rich detailed label and meta.json disk self-healing after restart.
+ * Regression tests for Tester Feedback BUG-T1..BUG-T7 and REQ-F1..REQ-F7:
+ * - REQ-F1: Oboe DRC inversion removed, TV-safe buffer >= 1024, FCEUmm High sound quality, no Vulkan double VSync.
+ * - REQ-F2: Soft keyboard (IME) gamepad typing pass-through in StormTvNavigation.
+ * - REQ-F3: Sleek v1.3.0 bottom-center blue pill toast style.
+ * - REQ-F4: Settings initial gamepad focus on every subpage.
+ * - REQ-F5: Android 13 / Rockchip TV box stability (ADPF guard, safe HDMI refresh, configChanges).
+ * - REQ-F6: Dedicated Full Exit button & confirmation dialog on Home screen.
+ * - REQ-F7: Calibrated precision Rewind (0.5x = 2.5x slower) & exact fractional Fast-Forward (1.5x..8x + MAX).
  */
 class StormNesTesterFixesTest {
 
@@ -29,26 +35,93 @@ class StormNesTesterFixesTest {
     val tempFolder = TemporaryFolder()
 
     @Test
-    fun rewindAccumulator_matchesExactRealTimeSpeedAcrossIntervals() {
-        val acc1xInterval1 = RewindSpeedAccumulator()
-        var steps1x = 0
-        repeat(60) { steps1x += acc1xInterval1.nextStepCount(1.0f, rewindInterval = 1) }
-        assertEquals("1x at interval=1 should step 60 snapshots/sec", 60, steps1x)
+    fun rewindAccumulator_matchesCalibratedPrecisionCurveAcrossAllLevels() {
+        val expectedPer120Ticks = linkedMapOf(
+            0.5f to 24,
+            1.0f to 60,
+            1.5f to 120,
+            2.0f to 180,
+            3.0f to 300,
+            4.0f to 480,
+        )
+        var prev = 0
+        for ((mult, expected) in expectedPer120Ticks) {
+            val acc = RewindSpeedAccumulator()
+            var steps = 0
+            repeat(120) { steps += acc.nextStepCount(mult, rewindInterval = 1) }
+            assertEquals("Rewind ${mult}x over 120 ticks (interval=1)", expected, steps)
+            assertTrue("Rewind ${mult}x ($steps) must strictly exceed previous tier ($prev)", steps > prev)
+            prev = steps
+        }
 
-        val acc1xInterval2 = RewindSpeedAccumulator()
-        var steps1xInt2 = 0
-        repeat(60) { steps1xInt2 += acc1xInterval2.nextStepCount(1.0f, rewindInterval = 2) }
-        assertEquals("1x at interval=2 should step 30 snapshots/sec (=60 game frames/sec)", 30, steps1xInt2)
+        val accHalfInt2 = RewindSpeedAccumulator()
+        var stepsHalfInt2 = 0
+        repeat(120) { stepsHalfInt2 += accHalfInt2.nextStepCount(0.5f, rewindInterval = 2) }
+        assertEquals("Rewind 0.5x at interval=2 should step 12 snapshots per 120 ticks", 12, stepsHalfInt2)
 
-        val accHalf = RewindSpeedAccumulator()
-        var stepsHalf = 0
-        repeat(60) { stepsHalf += accHalf.nextStepCount(0.5f, rewindInterval = 1) }
-        assertEquals("0.5x at interval=1 should step 30 snapshots/sec", 30, stepsHalf)
-
-        val acc4xInterval2 = RewindSpeedAccumulator()
+        val acc4xInt2 = RewindSpeedAccumulator()
         var steps4xInt2 = 0
-        repeat(60) { steps4xInt2 += acc4xInterval2.nextStepCount(4.0f, rewindInterval = 2) }
-        assertEquals("4x at interval=2 should step 120 snapshots/sec (=240 game frames/sec)", 120, steps4xInt2)
+        repeat(120) { steps4xInt2 += acc4xInt2.nextStepCount(4.0f, rewindInterval = 2) }
+        assertEquals("Rewind 4.0x at interval=2 should step 240 snapshots per 120 ticks", 240, steps4xInt2)
+        assertTrue("0.5x calibrated rate must be <= 0.25f", calibratedRewindFramesPerTick(0.5f) <= 0.25f)
+    }
+
+    @Test
+    fun fastForwardAccumulator_matchesExactTargetSpeedAcrossAllLevels() {
+        val expectedPer120Ticks = linkedMapOf(
+            1.5f to 180,
+            2.0f to 240,
+            3.0f to 360,
+            4.0f to 480,
+            6.0f to 720,
+            8.0f to 960,
+        )
+        var prev = 120
+        for ((mult, expected) in expectedPer120Ticks) {
+            val ffAcc = FastForwardStepAccumulator()
+            var frames = 0
+            repeat(120) { frames += ffAcc.nextSteps(mult, isUnlimited = false) }
+            assertEquals("FastForward ${mult}x over 120 ticks", expected, frames)
+            assertTrue("FastForward ${mult}x ($frames) must strictly exceed previous tier ($prev)", frames > prev)
+            prev = frames
+        }
+        val unlimitedAcc = FastForwardStepAccumulator()
+        var unlimFrames = 0
+        repeat(120) { unlimFrames += unlimitedAcc.nextSteps(0f, isUnlimited = true) }
+        assertEquals("Unlimited FastForward over 120 ticks", 960, unlimFrames)
+    }
+
+    @Test
+    fun reqF1ToF6_audioImeBlueToastSettingsFocusStabilityAndExitInvariantsHold() {
+        var dir = File(System.getProperty("user.dir") ?: ".").canonicalFile
+        if (!File(dir, "core/jni/storm_oboe_audio.cpp").isFile && dir.parentFile != null) {
+            dir = dir.parentFile
+        }
+        val oboe = File(dir, "core/jni/storm_oboe_audio.cpp").readText()
+        assertFalse("Oboe must NOT call stream->getAvailableFrames()", oboe.contains("stream->getAvailableFrames()"))
+        assertTrue("Oboe must configure TV-safe buffer size", oboe.contains("setBufferSizeInFrames"))
+        val nesVa = File(dir, "core/src/storm_nes_video_audio.cpp").readText()
+        assertTrue("FCEUmm must use High sound quality outside Lite", nesVa.contains("STORM_OPT_LITE ? \"Low\" : \"High\""))
+        val ctrl = File(dir, "app/src/main/java/com/stormnes/emulator/ui/emulator/EmulatorController.kt").readText()
+        assertTrue("EmulatorController must skip Choreographer VSync when Vulkan FIFO is active", ctrl.contains("!surfaceHost.useVulkanState.value"))
+
+        val tvNav = File(dir, "app/src/main/java/com/stormnes/emulator/ui/common/StormTvNavigation.kt").readText()
+        assertTrue("StormTvNavigation must pass through keys when IME is visible", tvNav.contains("isSoftwareKeyboardVisible"))
+
+        val overlays = File(dir, "app/src/main/java/com/stormnes/emulator/ui/emulator/EmulatorOverlaysHost.kt").readText()
+        assertTrue("statusToast must be anchored at BottomCenter", overlays.contains("Alignment.BottomCenter"))
+        assertTrue("statusToast must use v1.3.0 blue gradient", overlays.contains("0xEB1D5FD6"))
+
+        val settings = File(dir, "app/src/main/java/com/stormnes/emulator/ui/settings/SettingsScreen.kt").readText()
+        assertTrue("SettingsScreen must focus pageContentFocus on subpages", settings.contains("pageContentFocus"))
+
+        val adpf = File(dir, "core/jni/storm_adpf.cpp").readText()
+        assertTrue("ADPF must guard Android API < 34 and Rockchip SoCs", adpf.contains("is_adpf_safe_device()"))
+        val manifest = File(dir, "app/src/main/AndroidManifest.xml").readText()
+        assertTrue("EmulatorActivity configChanges must cover uiMode and density", manifest.contains("uiMode|density"))
+
+        val header = File(dir, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserHeader.kt").readText()
+        assertTrue("Home header must expose Full Exit button & confirm dialog", header.contains("showFullExitConfirm"))
     }
 
     @Test
@@ -65,7 +138,6 @@ class StormNesTesterFixesTest {
         ctrl.onPointerUp(1070L)
         assertTrue("First short tap should toggle active ON", active)
 
-        // Second tap 360ms later (used to miss at 280ms!) must open radial menu and restore pre-tap state
         assertTrue("Second tap within window must open radial menu", ctrl.onPointerDown(1430L))
         assertEquals(1, radialOpened)
         assertFalse("Pre-tap inactive state must be restored when radial menu opens", active)
@@ -78,7 +150,6 @@ class StormNesTesterFixesTest {
             Triple(10, "desc-xbox-a", "Xbox Wireless Controller" to 1),
             Triple(20, "desc-dualsense-b", "DualSense Wireless Controller" to 2),
         )
-        // Explicitly bind DualSense to P1 and Xbox to P2
         val assigned = resolveExplicitPlayerAssignments(
             devices = devices,
             player1Descriptor = "desc-dualsense-b",
@@ -115,7 +186,6 @@ class StormNesTesterFixesTest {
             }
             """.trimIndent(),
         )
-        // Simulate legacy stored driver missing driverVersion/author after restart
         val bareStored = InstalledVulkanDriver(
             id = "malisx2-id",
             driverDir = driverDir.absolutePath,

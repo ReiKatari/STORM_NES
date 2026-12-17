@@ -91,7 +91,7 @@ public sealed partial class NesRomLibrary
 
     public NesRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-NES/1.4.7 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-NES/1.4.8 (Windows)");
         try
         {
             var initial = NesSettingsStore.Load();

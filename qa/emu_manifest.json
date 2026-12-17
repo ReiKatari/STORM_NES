@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.7",
-  "version_code": 147,
-  "artifact_path": "releases/STORM_NES_1.4.7.apk",
-  "artifact_sha256": "e1c8d2b4c79620a3456641951257a2617b6d06a4852443d7b3d192cd139a5ead",
+  "version": "1.4.8",
+  "version_code": 148,
+  "artifact_path": "releases/STORM_NES_1.4.8.apk",
+  "artifact_sha256": "521523ab550e1be229c7e25b9084c57f1d7572d7278d076bd90bdee6b2a1bb43",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_NES_1.4.7.apk",
-      "sha256": "e1c8d2b4c79620a3456641951257a2617b6d06a4852443d7b3d192cd139a5ead",
-      "size_bytes": 46582535
+      "path": "releases/STORM_NES_1.4.8.apk",
+      "sha256": "521523ab550e1be229c7e25b9084c57f1d7572d7278d076bd90bdee6b2a1bb43",
+      "size_bytes": 46583062
     },
     "windows_setup": {
-      "path": "releases/STORM_NES_1.4.7_Setup.exe",
-      "sha256": "410b3ed1efa2d4df178e80c60089f80d46d833492474294392cf5accbea14f61",
+      "path": "releases/STORM_NES_1.4.8_Setup.exe",
+      "sha256": "0b48584bf431e15bfd465a637fc6785af170cb6e30514418504757b619c88fa5",
       "size_bytes": 127877536
     },
     "windows_zip": {
-      "path": "releases/STORM_NES_1.4.7_Windows.zip",
-      "sha256": "2b55b9aab506bb10549ae7ea41e3af6a211ccbbba7162a45e931c0face084e07",
-      "size_bytes": 75866280
+      "path": "releases/STORM_NES_1.4.8_Windows.zip",
+      "sha256": "003010531704c2a793c596d201494ba236a9285a9cdb2c21712bae50556c8aa3",
+      "size_bytes": 75866292
     }
   },
   "device": {
@@ -68,6 +68,6 @@
     "tester_fixes_bug_t1_t7_verified": true
   },
   "notes": "Verified on physical Samsung Galaxy S25 Ultra (SM-S938B, R5CY52F0SKW, Android 17, Adreno 830) with 3m45s continuous gameplay soak test (Battletoads US, 60.0-60.2 FPS SurfaceFlinger cadence, stable ~200 MB PSS, 0 crashes/ANRs/exits). All 107 JVM unit tests PASS including BUG-T1..BUG-T7 tester feedback fixes and RA Hardcore startup/lock invariants. Signed Windows x64 Setup + ZIP built.",
-  "verified_at_utc": "2026-12-17T14:49:04Z",
-  "previous_version": "1.4.6"
+  "verified_at_utc": "2026-12-17T19:45:15Z",
+  "previous_version": "1.4.7"
 }

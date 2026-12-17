@@ -104,15 +104,16 @@ class StormNesDirectivesTest {
         assertEquals(4.0f, NesOverlayConfigHelper.sanitizeCoreConfig(NesCoreConfig(rewindSpeedMultiplier = 9.0f)).rewindSpeedMultiplier, 0.001f)
 
         val acc = RewindSpeedAccumulator()
-        val stepsHalf = (0 until 6).map { acc.nextStepCount(0.5f) }
-        assertEquals(listOf(0, 1, 0, 1, 0, 1), stepsHalf)
+        val stepsHalf = (0 until 10).sumOf { acc.nextStepCount(0.5f) }
+        assertEquals(2, stepsHalf)
 
         acc.reset()
         val steps15 = (0 until 4).map { acc.nextStepCount(1.5f) }
-        assertEquals(listOf(1, 2, 1, 2), steps15)
+        assertEquals(listOf(1, 1, 1, 1), steps15)
 
         acc.reset()
-        assertEquals(3, acc.nextStepCount(3.0f))
+        assertEquals(25, (0 until 10).sumOf { acc.nextStepCount(3.0f) })
+        acc.reset()
         assertEquals(4, acc.nextStepCount(4.0f))
         assertEquals(1, resolveRewindTapSteps(0.5f))
         assertEquals(2, resolveRewindTapSteps(2.0f))
