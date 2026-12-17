@@ -7,6 +7,7 @@ import android.hardware.*
 import android.os.Build
 import android.os.PowerManager
 import android.os.Process
+import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import android.widget.Toast
@@ -46,6 +47,7 @@ internal class EmulatorController(
     val vsyncLock = ReentrantLock(); val vsyncCondition = vsyncLock.newCondition()
     @Volatile var nativeHandle: Long = 0L; var romEntry: RomEntry? = null; var activeSystem: ConsoleSystem = ConsoleSystem.NES
     val isRunning = AtomicBoolean(false); val isPaused = AtomicBoolean(false)
+    val isBootCompleted = AtomicBoolean(false)
     val fastForward = AtomicBoolean(false); val fastForwardState = mutableStateOf(false)
     val slowMotion = AtomicBoolean(false); val slowMotionState = mutableStateOf(false)
     val rewindHeld = AtomicBoolean(false); val rewindHeldState = mutableStateOf(false)
@@ -62,7 +64,8 @@ internal class EmulatorController(
     val pc10HintBitmapState = mutableStateOf<Bitmap?>(null)
     private var fdsPollJob: Job? = null
     private val pc10Pixels = IntArray(256 * 240); private val pc10Bitmaps = arrayOfNulls<Bitmap>(2); private var pc10BufferIdx = 0
-    @Volatile var turboRateHz: Int = 15; @Volatile var isActivityResumed = false; @Volatile var emuThread: Thread? = null
+    @Volatile var turboRateHz: Int = 15; @Volatile var player2TurboRateHz: Int = 15
+    @Volatile var isActivityResumed = false; @Volatile var emuThread: Thread? = null
     private val vsyncSeq = AtomicLong(0L); private val lastVsyncNs = AtomicLong(0L); @Volatile private var choreographerActive = false
     private val vsyncCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -71,12 +74,9 @@ internal class EmulatorController(
             else choreographerActive = false
         }
     }
-    private var sensorManager: SensorManager? = null; private var powerManager: PowerManager? = null
-    private var thermalListenerObj: Any? = null; private var sensorListenerRef: SensorEventListener? = null
-    @Volatile private var activeDepth3dMode = 0; @Volatile private var depthUsesRotationVector = false
-    @Volatile private var hasDepthBaseline = false; @Volatile private var baseDepthPitch = 0f
-    @Volatile private var baseDepthRoll = 0f; @Volatile private var smoothDepthTiltX = 0f; @Volatile private var smoothDepthTiltY = 0f
-    private val depthRotMatrix = FloatArray(9); private val depthRemappedMatrix = FloatArray(9); private val depthOrientAngles = FloatArray(3)
+    private var powerManager: PowerManager? = null
+    private var thermalListenerObj: Any? = null
+    private val depthMotion = EmulatorDepthMotionHelper(activity)
     lateinit var surfaceHost: EmulatorSurfaceHost; lateinit var inputBridge: EmulatorInputBridge
     lateinit var saveManager: EmulatorSaveStateManager; lateinit var netplayBridge: EmulatorNetplayBridge; lateinit var raBridge: EmulatorRaBridge
 
@@ -84,9 +84,9 @@ internal class EmulatorController(
         sensorListener: SensorEventListener, surfaceHost: EmulatorSurfaceHost, inputBridge: EmulatorInputBridge,
         saveManager: EmulatorSaveStateManager, netplayBridge: EmulatorNetplayBridge, raBridge: EmulatorRaBridge,
     ) {
-        this.sensorListenerRef = sensorListener; this.surfaceHost = surfaceHost; this.inputBridge = inputBridge
+        this.surfaceHost = surfaceHost; this.inputBridge = inputBridge
         this.saveManager = saveManager; this.netplayBridge = netplayBridge; this.raBridge = raBridge
-        sensorManager = activity.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        depthMotion.attach(sensorListener)
         powerManager = activity.getSystemService(Context.POWER_SERVICE) as? PowerManager
     }
 
@@ -133,6 +133,12 @@ internal class EmulatorController(
 
     fun bootNativeCore(rom: RomEntry, streamedRomPath: String? = null) {
         romEntry = rom; activeSystem = rom.consoleSystem
+        isBootCompleted.set(false)
+        val initialLoggedIn = RetroAchievementsClient.isLoggedIn()
+        val initialHardcore = initialLoggedIn && RetroAchievementsClient.isHardcore()
+        raBridge.lastRaLoggedInState = initialLoggedIn
+        raBridge.raHardcoreActive.set(initialHardcore)
+        raBridge.raHardcoreActiveState.value = initialHardcore
         activityScope.launch(Dispatchers.IO) {
             val lower = rom.fileName.lowercase()
             val isRawNes = lower.endsWith(".nes") || lower.endsWith(".fds") || lower.endsWith(".unf") || lower.endsWith(".unif")
@@ -186,7 +192,9 @@ internal class EmulatorController(
                 activeCoreLabelState.value = resolvedCore
             }
             sessionStartMs = System.currentTimeMillis(); refreshFdsStatus(); pollPc10Hint()
-            surfaceHost.syncPostProcessConfig(); startEmulationLoop(); raBridge.initSessionOnBoot(rom, cachedRom)
+            surfaceHost.syncPostProcessConfig()
+            isBootCompleted.set(true)
+            startEmulationLoop(); raBridge.initSessionOnBoot(rom, cachedRom)
         }
     }
 
@@ -229,6 +237,7 @@ internal class EmulatorController(
             consecutiveSlowFrames = 0; realtimeSkipNextFrame = false
 
             while (isRunning.get()) {
+                try {
                 if (awaitPausedIfNeeded()) {
                     nextTickNs = System.nanoTime()
                     consecutiveSlowFrames = 0
@@ -242,16 +251,23 @@ internal class EmulatorController(
                 val effFfMult = ffPace.effectiveMult
                 val stepsPerTick = ffPace.stepsPerTick
                 if (rewindHeld.get() && !raBridge.raHardcoreActive.get()) {
-                    if (!wasRewinding) { wasRewinding = true; rewindAccumulator.reset(); NativeCore.nativeSetRewindActive(nativeHandle, true); NativeCore.nativeAudioPause(shouldMuteAudio()) }
-                    val rwSteps = rewindAccumulator.nextStepCount(cfg.rewindSpeedMultiplier)
+                    if (!wasRewinding) {
+                        wasRewinding = true
+                        rewindAccumulator.reset()
+                        nextTickNs = System.nanoTime()
+                        NativeCore.nativeSetRewindActive(nativeHandle, true)
+                        NativeCore.nativeAudioPause(shouldMuteAudio())
+                    }
+                    val rwSteps = rewindAccumulator.nextStepCount(cfg.rewindSpeedMultiplier, cfg.rewindInterval)
                     if (rwSteps > 0) stepRewindFramesLocked(rwSteps)
                     frameCounter++
-                    val stepNs = surfaceHost.targetFrameDurationNs; val rem = nextTickNs + stepNs - System.nanoTime()
-                    nextTickNs = System.nanoTime()
-                    if (rem > 0L) sleepUntilNs(nextTickNs + rem.coerceAtMost(stepNs), isThermalThrottled.get())
+                    val stepNs = surfaceHost.targetFrameDurationNs
+                    val nowNs = System.nanoTime()
+                    nextTickNs = (nextTickNs + stepNs).coerceIn(nowNs - stepNs * 2L, nowNs + stepNs * 2L)
+                    if (nextTickNs > nowNs) sleepUntilNs(nextTickNs, isThermalThrottled.get())
                     continue
                 }
-                if (wasRewinding) { wasRewinding = false; rewindAccumulator.reset(); NativeCore.nativeSetRewindActive(nativeHandle, false); NativeCore.nativeAudioPause(shouldMuteAudio()) }
+                if (wasRewinding) { wasRewinding = false; rewindAccumulator.reset(); nextTickNs = System.nanoTime(); NativeCore.nativeSetRewindActive(nativeHandle, false); NativeCore.nativeAudioPause(shouldMuteAudio()) }
 
                 if (effFfMult != lastFfMult) {
                     lastFfMult = effFfMult
@@ -259,12 +275,17 @@ internal class EmulatorController(
                 }
                 val halfPeriod = (30 / turboRateHz.coerceIn(5, 30)).coerceAtLeast(1)
                 val turboPulse = ((frameCounter / halfPeriod) % 2) == 0
+                val p2HalfPeriod = (30 / player2TurboRateHz.coerceIn(5, 30)).coerceAtLeast(1)
+                val p2TurboPulse = ((frameCounter / p2HalfPeriod) % 2) == 0
                 val p1Combined = inputBridge.computeFrameP1Mask(turboPulse); val frameVsyncSeq = vsyncSeq.get()
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
                         if (!netplayBridge.syncEmulationFrameLocked(nativeHandle, frameCounter, p1Combined)) {
                             NativeCore.nativeSetKeys(nativeHandle, p1Combined)
-                            for (slot in 1..3) NativeCore.nativeSetPlayerKeys(nativeHandle, slot, inputBridge.computeFrameSlotMask(slot, turboPulse))
+                            for (slot in 1..3) {
+                                val slotPulse = if (slot == 1) p2TurboPulse else turboPulse
+                                NativeCore.nativeSetPlayerKeys(nativeHandle, slot, inputBridge.computeFrameSlotMask(slot, slotPulse))
+                            }
                         }
                         for (i in 0 until stepsPerTick) NativeCore.nativeRunFrame(nativeHandle)
                     }
@@ -294,12 +315,21 @@ internal class EmulatorController(
 
                 frameCounter++; fpsCount++
                 val nowMs = System.currentTimeMillis(); val elapsedMs = nowMs - fpsLastMs
-                if (elapsedMs >= 500L) { fpsValueState.intValue = ((fpsCount * 1000L) / elapsedMs).toInt().coerceAtLeast(0); fpsCount = 0; fpsLastMs = nowMs }
+                if (elapsedMs >= 500L) {
+                    val computedFps = ((fpsCount * 1000L) / elapsedMs).toInt().coerceAtLeast(0)
+                    fpsCount = 0; fpsLastMs = nowMs
+                    activity.runOnUiThread { fpsValueState.intValue = computedFps }
+                }
                 if (activeSystem == ConsoleSystem.FDS && frameCounter % 30 == 0) refreshFdsStatus()
                 if (activeSystem == ConsoleSystem.PLAYCHOICE10 && frameCounter % 15 == 0) pollPc10Hint()
                 if (frameCounter % 300 == 0) saveManager.flushSramIfDirty()
                 val slow = slowMotion.get() && !ff
                 nextTickNs = paceNextFrame(nextTickNs, ff, slow, isUnlimitedFf, effFfMult, stepsPerTick, thermal, frameGenActive, frameVsyncSeq)
+                } catch (t: Throwable) {
+                    Log.e("StormNesEmu", "Emulation loop recovered from error", t)
+                    nextTickNs = System.nanoTime()
+                    LockSupport.parkNanos(4_000_000L)
+                }
             }
         }, "StormNesEmuThread").apply { start() }
     }
@@ -311,12 +341,14 @@ internal class EmulatorController(
                 for (i in 0 until count.coerceAtLeast(1)) { if (NativeCore.nativeRewindStep(nativeHandle) == 0) didRewind = true else break }
                 NativeCore.nativeFlushRewindAudio(nativeHandle)
                 avail = NativeCore.nativeRewindAvailableFrames(nativeHandle)
-                saveManager.rewindFramesState.intValue = avail
             }
         }
+        val availSnapshot = avail
+        activity.runOnUiThread { saveManager.rewindFramesState.intValue = availSnapshot }
         if (didRewind) surfaceHost.requestVideoRender()
         if (!didRewind || avail <= 0) {
-            rewindHeld.set(false); rewindHeldState.value = false
+            rewindHeld.set(false)
+            activity.runOnUiThread { rewindHeldState.value = false }
             val h = nativeHandle; if (h != 0L) NativeCore.nativeSetRewindActive(h, false)
             NativeCore.nativeAudioPause(shouldMuteAudio())
             if (!didRewind) showToast(activity.getString(R.string.toast_rewind_empty))
@@ -415,6 +447,7 @@ internal class EmulatorController(
     fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) {
         val cfg = NesPrefs.coreConfigState.value; val hc = raBridge.raHardcoreActive.get(); val thermal = isThermalThrottled.get()
         turboRateHz = cfg.turboRateHz.coerceIn(5, 30)
+        player2TurboRateHz = cfg.player2TurboRateHz.coerceIn(5, 30)
         val effRewindMb = if (is32BitRuntime) cfg.rewindBufferMb.coerceIn(1, 16) else cfg.rewindBufferMb
         NativeCore.nativeSetConfig(
             h, compilerModeResolver(cfg), cfg.regionMode, cfg.nesPalette, cfg.removeSpriteLimit,
@@ -434,7 +467,8 @@ internal class EmulatorController(
         runCatching { NativeCore.nativeSetEmulationThreadTuning(opt != NativeCore.OPT_LITE, true) }
         NativeCore.getRomInfo(h)?.let { info ->
             val coreName = info.activeCore.ifBlank { NativeCore.CORE_BRAND_NAME }
-            activeCoreLabelState.value = coreName; RetroAchievementsClient.currentCoreName = coreName
+            RetroAchievementsClient.currentCoreName = coreName
+            activity.runOnUiThread { activeCoreLabelState.value = coreName }
         }
     }
 
@@ -548,8 +582,12 @@ internal class EmulatorController(
     fun refreshFdsStatus() {
         if (activeSystem != ConsoleSystem.FDS) return
         val status = IntArray(4)
-        if (coreLock.withLock { nativeHandle != 0L && NativeCore.nativeFdsGetStatus(nativeHandle, status) == 0 } && !status.contentEquals(fdsStatusState.value)) {
-            fdsStatusState.value = status
+        if (coreLock.withLock { nativeHandle != 0L && NativeCore.nativeFdsGetStatus(nativeHandle, status) == 0 }) {
+            activity.runOnUiThread {
+                if (!status.contentEquals(fdsStatusState.value)) {
+                    fdsStatusState.value = status
+                }
+            }
         }
     }
 
@@ -586,52 +624,8 @@ internal class EmulatorController(
         showToast(activity.getString(R.string.action_coin)); if (closePause) setPaused(false)
     }
     fun triggerZapperOffscreenReload() = inputBridge.triggerZapperOffscreenReload()
-    fun onDepthModeChanged(dMode: Int) {
-        if (dMode != NativeCore.DEPTH_3D_GYRO_PARALLAX) {
-            smoothDepthTiltX = 0f; smoothDepthTiltY = 0f; hasDepthBaseline = false
-            runCatching { NativeCore.nativeSetDepth3dTilt(0f, 0f) }
-        }
-        if (dMode != activeDepth3dMode) { activeDepth3dMode = dMode; if (isActivityResumed) registerMotionSensorsIfNeeded() }
-    }
-
-    private fun registerMotionSensorsIfNeeded() {
-        val mgr = sensorManager ?: return; val listener = sensorListenerRef ?: return
-        mgr.unregisterListener(listener); depthUsesRotationVector = false; hasDepthBaseline = false; smoothDepthTiltX = 0f; smoothDepthTiltY = 0f
-        if (NesPrefs.coreConfigState.value.depth3dMode != NativeCore.DEPTH_3D_GYRO_PARALLAX) return
-        val rot = mgr.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: mgr.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        if (rot != null) { depthUsesRotationVector = true; mgr.registerListener(listener, rot, SensorManager.SENSOR_DELAY_GAME) }
-        else mgr.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { mgr.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
-    }
-
-    fun onSensorChanged(event: SensorEvent?) {
-        if (event == null || nativeHandle == 0L || NesPrefs.coreConfigState.value.depth3dMode != NativeCore.DEPTH_3D_GYRO_PARALLAX) return
-        @Suppress("DEPRECATION") val dispRot = activity.windowManager?.defaultDisplay?.rotation ?: Surface.ROTATION_0
-        if (event.sensor.type == Sensor.TYPE_GAME_ROTATION_VECTOR || event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
-            SensorManager.getRotationMatrixFromVector(depthRotMatrix, event.values)
-            val (ax, ay) = when (dispRot) {
-                Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
-                Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
-                Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
-                else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
-            }
-            SensorManager.remapCoordinateSystem(depthRotMatrix, ax, ay, depthRemappedMatrix)
-            SensorManager.getOrientation(depthRemappedMatrix, depthOrientAngles)
-            updateDepthParallaxTilt(depthOrientAngles[2], depthOrientAngles[1])
-        } else if (event.sensor.type == Sensor.TYPE_ACCELEROMETER && !depthUsesRotationVector) {
-            val ax = event.values[0] / 9.81f; val ay = event.values[1] / 9.81f
-            val (rx, ry) = when (dispRot) {
-                Surface.ROTATION_90 -> -ay to ax; Surface.ROTATION_180 -> -ax to -ay; Surface.ROTATION_270 -> ay to -ax; else -> ax to ay
-            }
-            updateDepthParallaxTilt(rx.coerceIn(-1f, 1f), ry.coerceIn(-1f, 1f))
-        }
-    }
-
-    private fun updateDepthParallaxTilt(rawRoll: Float, rawPitch: Float) {
-        if (!hasDepthBaseline) { baseDepthRoll = rawRoll; baseDepthPitch = rawPitch; hasDepthBaseline = true; return }
-        smoothDepthTiltX += (((rawRoll - baseDepthRoll) / 0.42f).coerceIn(-1f, 1f) - smoothDepthTiltX) * 0.18f
-        smoothDepthTiltY += (((rawPitch - baseDepthPitch) / 0.42f).coerceIn(-1f, 1f) - smoothDepthTiltY) * 0.18f
-        NativeCore.nativeSetDepth3dTilt(smoothDepthTiltX.coerceIn(-1f, 1f), smoothDepthTiltY.coerceIn(-1f, 1f))
-    }
+    fun onDepthModeChanged(dMode: Int) = depthMotion.onDepthModeChanged(dMode, isActivityResumed)
+    fun onSensorChanged(event: SensorEvent?) = depthMotion.onSensorChanged(event, nativeHandle)
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun registerThermalListenerApi29() {
@@ -639,7 +633,10 @@ internal class EmulatorController(
         val init = pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
         if (isThermalThrottled.getAndSet(init) != init) applyCoreConfig()
         val l = (thermalListenerObj as? PowerManager.OnThermalStatusChangedListener) ?: PowerManager.OnThermalStatusChangedListener { s ->
-            val t = s >= PowerManager.THERMAL_STATUS_MODERATE; if (isThermalThrottled.getAndSet(t) != t) applyCoreConfig()
+            val t = s >= PowerManager.THERMAL_STATUS_MODERATE
+            if (isThermalThrottled.getAndSet(t) != t) {
+                activity.runOnUiThread { applyCoreConfig() }
+            }
         }.also { thermalListenerObj = it }
         runCatching { pm.addThermalStatusListener(l) }
     }
@@ -655,11 +652,11 @@ internal class EmulatorController(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) registerThermalListenerApi29()
         raBridge.onResumeSync(); applyCoreConfig(); surfaceHost.requestVideoRender()
         if (!showPauseMenuState.value) { isPaused.set(false); pauseLock.withLock { pauseCondition.signalAll() }; ensureChoreographerRunning(); NativeCore.nativeAudioPause(shouldMuteAudio()) }
-        registerMotionSensorsIfNeeded()
+        depthMotion.registerIfNeeded()
     }
     fun onPause() {
         isActivityResumed = false; isPaused.set(true); stopChoreographer(); inputBridge.clearAllOnPause()
-        NativeCore.nativeAudioPause(true); saveManager.flushSram(); sensorListenerRef?.let { sensorManager?.unregisterListener(it) }
+        NativeCore.nativeAudioPause(true); saveManager.flushSram(); depthMotion.unregister()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) unregisterThermalListenerApi29()
         surfaceHost.onPause()
     }

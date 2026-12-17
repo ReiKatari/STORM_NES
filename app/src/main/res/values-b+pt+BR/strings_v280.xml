@@ -205,4 +205,5 @@
     <string name="overlay_left_mode_arcade_lever">Controle esquerdo: Alavanca arcade 8 direções</string>
     <string name="overlay_left_mode_arcade_floating">Controle esquerdo: Analógico arcade flutuante</string>
     <string name="input_stick_deadzone">Zona morta do analógico</string>
+    <string name="input_assigned_controller">Controle atribuído</string>
 </resources>

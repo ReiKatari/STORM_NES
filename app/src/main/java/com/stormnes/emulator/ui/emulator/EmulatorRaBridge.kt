@@ -1,6 +1,7 @@
 package com.stormnes.emulator.ui.emulator
 
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import com.stormnes.emulator.R
 import com.stormnes.emulator.data.NesPrefs
@@ -12,6 +13,7 @@ import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.ui.ra.RaActiveLeaderboardData
 import com.stormnes.emulator.ui.ra.RaMeasuredProgress
 import com.stormnes.emulator.ui.ra.RaUnlockToastData
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,6 +49,7 @@ internal class EmulatorRaBridge(
 
     @Volatile var activeRaHash: String = ""
     @Volatile var lastRaLoggedInState = false
+    @Volatile var activeRaSession: RaGameSession? = null
 
     private var raPollJob: Job? = null
     private var raPingJob: Job? = null
@@ -55,28 +58,35 @@ internal class EmulatorRaBridge(
     private var raMeasuredPillJob: Job? = null
 
     suspend fun initSessionOnBoot(rom: RomEntry, cachedRom: File?) {
-        lastRaLoggedInState = RetroAchievementsClient.isLoggedIn()
-        if (!lastRaLoggedInState) return
-        val loadedHash = controller.coreLock.withLock {
-            val h = controller.nativeHandle
-            if (h != 0L) NativeCore.raGetLoadedRomHash(h) else null
-        }
-        val raHash = loadedHash?.takeIf { it.isNotBlank() }
-            ?: (cachedRom ?: RomRepository.materializeRomToCache(context, rom))?.let { f ->
-                NativeCore.nativeComputeRaHash(f.absolutePath, rom.platform)
+        try {
+            lastRaLoggedInState = RetroAchievementsClient.isLoggedIn()
+            if (!lastRaLoggedInState) return
+            val loadedHash = controller.coreLock.withLock {
+                val h = controller.nativeHandle
+                if (h != 0L) NativeCore.raGetLoadedRomHash(h) else null
             }
-        if (raHash.isNullOrBlank()) return
-        activeRaHash = raHash
-        val session = RetroAchievementsClient.lookupGameSession(raHash) ?: return
-        val activeHc = raHardcoreActive.get()
-        RetroAchievementsClient.startSession(session.gameId, raHash, activeHc)
-        controller.coreLock.withLock {
-            val h = controller.nativeHandle
-            if (h != 0L) activateRaRuntimeLocked(h, session, activeHc)
+            val raHash = loadedHash?.takeIf { it.isNotBlank() }
+                ?: (cachedRom ?: RomRepository.materializeRomToCache(context, rom))?.let { f ->
+                    NativeCore.nativeComputeRaHash(f.absolutePath, rom.platform)
+                }
+            if (raHash.isNullOrBlank()) return
+            activeRaHash = raHash
+            val session = RetroAchievementsClient.lookupGameSession(raHash) ?: return
+            val activeHc = raHardcoreActive.get()
+            RetroAchievementsClient.startSession(session.gameId, raHash, activeHc)
+            controller.coreLock.withLock {
+                val h = controller.nativeHandle
+                if (h != 0L) activateRaRuntimeLocked(h, session, activeHc)
+            }
+            activeRaSession = session
+            withContext(Dispatchers.Main) { raSessionState.value = session }
+            showRaStartupBanner(session, activeHc)
+            startRaLoops()
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Log.w("StormNesRa", "RA session init failed", t)
         }
-        withContext(Dispatchers.Main) { raSessionState.value = session }
-        showRaStartupBanner(session, activeHc)
-        startRaLoops()
     }
 
     fun refreshRaSessionAsync() {
@@ -84,6 +94,7 @@ internal class EmulatorRaBridge(
         if (!RetroAchievementsClient.isLoggedIn()) {
             raPollJob?.cancel()
             raPingJob?.cancel()
+            activeRaSession = null
             raSessionState.value = null
             if (raHardcoreActive.get()) {
                 raHardcoreActive.set(false)
@@ -99,35 +110,42 @@ internal class EmulatorRaBridge(
             return
         }
         activityScope.launch(Dispatchers.IO) {
-            val loadedHash = controller.coreLock.withLock {
-                val h = controller.nativeHandle
-                if (h != 0L) NativeCore.raGetLoadedRomHash(h) else null
-            }
-            val raHash = loadedHash?.takeIf { it.isNotBlank() }
-                ?: RomRepository.materializeRomToCache(context, rom)?.let { cachedRom ->
-                    NativeCore.nativeComputeRaHash(cachedRom.absolutePath, rom.platform)
-                }
-                ?: return@launch
-            activeRaHash = raHash
-            val session = RetroAchievementsClient.lookupGameSession(raHash) ?: return@launch
-            val wasNull = raSessionState.value == null
-            withContext(Dispatchers.Main) { raSessionState.value = session }
-            if (wasNull) {
-                val activeHc = RetroAchievementsClient.isHardcore()
-                raHardcoreActive.set(activeHc)
-                withContext(Dispatchers.Main) { raHardcoreActiveState.value = activeHc }
-                RetroAchievementsClient.startSession(session.gameId, raHash, activeHc)
-                controller.coreLock.withLock {
+            try {
+                val loadedHash = controller.coreLock.withLock {
                     val h = controller.nativeHandle
-                    if (h != 0L) {
-                        NativeCore.setHardcoreMode(h, activeHc)
-                        controller.applyCoreConfigLocked(h, rom)
-                        if (activeHc) NativeCore.nativeCheatsClear(h)
-                        activateRaRuntimeLocked(h, session, activeHc)
-                    }
+                    if (h != 0L) NativeCore.raGetLoadedRomHash(h) else null
                 }
-                showRaStartupBanner(session, activeHc)
-                startRaLoops()
+                val raHash = loadedHash?.takeIf { it.isNotBlank() }
+                    ?: RomRepository.materializeRomToCache(context, rom)?.let { cachedRom ->
+                        NativeCore.nativeComputeRaHash(cachedRom.absolutePath, rom.platform)
+                    }
+                    ?: return@launch
+                activeRaHash = raHash
+                val session = RetroAchievementsClient.lookupGameSession(raHash) ?: return@launch
+                val wasNull = activeRaSession == null
+                activeRaSession = session
+                withContext(Dispatchers.Main) { raSessionState.value = session }
+                if (wasNull) {
+                    val activeHc = RetroAchievementsClient.isHardcore()
+                    raHardcoreActive.set(activeHc)
+                    withContext(Dispatchers.Main) { raHardcoreActiveState.value = activeHc }
+                    RetroAchievementsClient.startSession(session.gameId, raHash, activeHc)
+                    controller.coreLock.withLock {
+                        val h = controller.nativeHandle
+                        if (h != 0L) {
+                            NativeCore.setHardcoreMode(h, activeHc)
+                            controller.applyCoreConfigLocked(h, rom)
+                            if (activeHc) NativeCore.nativeCheatsClear(h)
+                            activateRaRuntimeLocked(h, session, activeHc)
+                        }
+                    }
+                    showRaStartupBanner(session, activeHc)
+                    startRaLoops()
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Log.w("StormNesRa", "RA session refresh failed", t)
             }
         }
     }
@@ -212,6 +230,7 @@ internal class EmulatorRaBridge(
     }
 
     fun onResumeSync() {
+        if (!controller.isBootCompleted.get() || controller.nativeHandle == 0L) return
         val isLoggedInNow = RetroAchievementsClient.isLoggedIn()
         val wantHardcore = isLoggedInNow && NesPrefs.isRaHardcore()
         val wasHardcore = raHardcoreActive.get()
@@ -349,18 +368,24 @@ internal class EmulatorRaBridge(
             while (isActive && controller.isRunning.get()) {
                 delay(100L)
                 if (controller.isPaused.get() || controller.nativeHandle == 0L) continue
-                events.clear()
-                var rpText = ""
-                controller.coreLock.withLock {
-                    val h = controller.nativeHandle
-                    if (h != 0L) rpText = pollRaRuntimeLocked(h, events)
-                }
-                if (rpText.isNotBlank() || events.isNotEmpty()) {
-                    val snapshot = if (events.isNotEmpty()) events.toList() else emptyList()
-                    withContext(Dispatchers.Main) {
-                        if (rpText.isNotBlank()) raRichPresenceState.value = rpText
-                        for (ev in snapshot) handleRaEvent(ev)
+                try {
+                    events.clear()
+                    var rpText = ""
+                    controller.coreLock.withLock {
+                        val h = controller.nativeHandle
+                        if (h != 0L) rpText = pollRaRuntimeLocked(h, events)
                     }
+                    if (rpText.isNotBlank() || events.isNotEmpty()) {
+                        val snapshot = if (events.isNotEmpty()) events.toList() else emptyList()
+                        withContext(Dispatchers.Main) {
+                            if (rpText.isNotBlank()) raRichPresenceState.value = rpText
+                            for (ev in snapshot) handleRaEvent(ev)
+                        }
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (t: Throwable) {
+                    Log.w("StormNesRa", "RA poll tick failed", t)
                 }
             }
         }
@@ -368,15 +393,27 @@ internal class EmulatorRaBridge(
         raPingJob = activityScope.launch(Dispatchers.IO) {
             delay(5_000L)
             while (isActive && controller.isRunning.get()) {
-                val sess = raSessionState.value
-                val hash = activeRaHash
-                if (sess != null && hash.isNotBlank() && controller.nativeHandle != 0L) {
-                    val rp = controller.coreLock.withLock {
-                        val h = controller.nativeHandle
-                        if (h != 0L) NativeCore.raGetRichPresence(h).orEmpty() else ""
+                try {
+                    val sess = activeRaSession
+                    val hash = activeRaHash
+                    if (sess != null && hash.isNotBlank() && controller.nativeHandle != 0L) {
+                        val rp = controller.coreLock.withLock {
+                            val h = controller.nativeHandle
+                            if (h != 0L) NativeCore.raGetRichPresence(h).orEmpty() else ""
+                        }
+                        if (rp.isNotBlank()) {
+                            withContext(Dispatchers.Main) { raRichPresenceState.value = rp }
+                        }
+                        runCatching {
+                            RetroAchievementsClient.sendPing(sess.gameId, hash, rp, raHardcoreActive.get())
+                        }.onFailure { err ->
+                            Log.w("StormNesRa", "RA ping failed", err)
+                        }
                     }
-                    if (rp.isNotBlank()) raRichPresenceState.value = rp
-                    RetroAchievementsClient.sendPing(sess.gameId, hash, rp, raHardcoreActive.get())
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (t: Throwable) {
+                    Log.w("StormNesRa", "RA ping loop error", t)
                 }
                 delay(120_000L)
             }
@@ -399,7 +436,9 @@ internal class EmulatorRaBridge(
                 val updatedList = sess.achievements.map {
                     if (it.id == id) it.copy(unlocked = true, unlockedCasual = true, unlockedHardcore = it.unlockedHardcore || isHc) else it
                 }
-                raSessionState.value = sess.copy(achievements = updatedList)
+                val updatedSession = sess.copy(achievements = updatedList)
+                activeRaSession = updatedSession
+                raSessionState.value = updatedSession
                 raPrimedMapState.value = raPrimedMapState.value - id
                 raMeasuredMapState.value = raMeasuredMapState.value - id
                 controller.coreLock.withLock {

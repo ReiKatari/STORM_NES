@@ -1,8 +1,11 @@
 package com.stormnes.emulator.ui.ra
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,9 +44,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -60,7 +65,10 @@ import com.stormnes.emulator.data.RetroAchievementsClient
 import com.stormnes.emulator.ui.common.StormChoiceOption
 import com.stormnes.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormnes.emulator.ui.common.StormDsDialogScaffold
+import com.stormnes.emulator.ui.common.StormRequestInitialFocus
 import com.stormnes.emulator.ui.common.StormSettingsChoiceDialog
+import com.stormnes.emulator.ui.common.stormGamepadTextField
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonColors
 import com.stormnes.emulator.ui.theme.watermelon
@@ -204,13 +212,16 @@ internal fun RaSettingsExtraDialogs(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
+                                val retestSrc = remember { MutableInteractionSource() }
+                                val closeSrc = remember { MutableInteractionSource() }
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(colors.surface2)
                                         .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                                        .clickable { onRetestConnection() }
+                                        .stormTvFocusRing(retestSrc, shape = RoundedCornerShape(12.dp))
+                                        .clickable(interactionSource = retestSrc, indication = LocalIndication.current) { onRetestConnection() }
                                         .padding(vertical = 12.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -228,7 +239,8 @@ internal fun RaSettingsExtraDialogs(
                                         .weight(1f)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(colors.green)
-                                        .clickable { onDismissTestConnModal() }
+                                        .stormTvFocusRing(closeSrc, shape = RoundedCornerShape(12.dp))
+                                        .clickable(interactionSource = closeSrc, indication = LocalIndication.current) { onDismissTestConnModal() }
                                         .padding(vertical = 12.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -312,6 +324,9 @@ fun RetroAchievementsLoginModal(
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    val usernameFocus = remember { FocusRequester() }
+    val passwordFocus = remember { FocusRequester() }
+    StormRequestInitialFocus(usernameFocus, Unit)
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -350,6 +365,7 @@ fun RetroAchievementsLoginModal(
                             color = if (username.isNotEmpty()) colors.green.copy(alpha = 0.65f) else colors.line,
                             shape = RoundedCornerShape(12.dp),
                         )
+                        .pointerInput(Unit) { detectTapGestures { runCatching { usernameFocus.requestFocus() } } }
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                 ) {
                     Icon(
@@ -379,7 +395,9 @@ fun RetroAchievementsLoginModal(
                             ),
                             cursorBrush = SolidColor(colors.green),
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .stormGamepadTextField(usernameFocus, shape = RoundedCornerShape(8.dp), singleLine = true),
                         )
                     }
                 }
@@ -404,6 +422,7 @@ fun RetroAchievementsLoginModal(
                             color = if (password.isNotEmpty()) colors.green.copy(alpha = 0.65f) else colors.line,
                             shape = RoundedCornerShape(12.dp),
                         )
+                        .pointerInput(Unit) { detectTapGestures { runCatching { passwordFocus.requestFocus() } } }
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                 ) {
                     Icon(
@@ -442,17 +461,22 @@ fun RetroAchievementsLoginModal(
                                 autoCorrectEnabled = false,
                                 keyboardType = KeyboardType.Password,
                             ),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .stormGamepadTextField(passwordFocus, shape = RoundedCornerShape(8.dp), singleLine = true),
                         )
                     }
                     Spacer(Modifier.width(8.dp))
+                    val visSrc = remember { MutableInteractionSource() }
                     Icon(
                         imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                         contentDescription = null,
                         tint = colors.text3,
                         modifier = Modifier
-                            .size(20.dp)
-                            .clickable { passwordVisible = !passwordVisible },
+                            .size(22.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .stormTvFocusRing(visSrc, shape = RoundedCornerShape(6.dp))
+                            .clickable(interactionSource = visSrc, indication = LocalIndication.current) { passwordVisible = !passwordVisible },
                     )
                 }
             }
@@ -481,13 +505,16 @@ fun RetroAchievementsLoginModal(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                val cancelSrc = remember { MutableInteractionSource() }
+                val signInSrc = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.surface2)
                         .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                        .clickable { onDismiss() }
+                        .stormTvFocusRing(cancelSrc, shape = RoundedCornerShape(12.dp))
+                        .clickable(interactionSource = cancelSrc, indication = LocalIndication.current) { onDismiss() }
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -506,7 +533,8 @@ fun RetroAchievementsLoginModal(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (busy) colors.surface2 else colors.green)
-                        .clickable(enabled = !busy) {
+                        .stormTvFocusRing(signInSrc, shape = RoundedCornerShape(12.dp))
+                        .clickable(interactionSource = signInSrc, indication = LocalIndication.current, enabled = !busy) {
                             scope.launch {
                                 busy = true
                                 errorMsg = null

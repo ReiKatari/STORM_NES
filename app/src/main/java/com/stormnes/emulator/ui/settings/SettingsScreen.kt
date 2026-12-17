@@ -250,6 +250,7 @@ internal fun SettingsScreen(
                     onOpenChoice = { activeChoiceDialog = it },
                     onOpenVulkanDriverSheet = { showVulkanDriverSheet = true },
                     onImportShader = onImportShader,
+                    onOpenBezelDialog = { bezelDialogSystem = it },
                 )
                 SettingsPage.AUDIO -> SettingsAudioSection(
                     cfg = cfg,
@@ -266,7 +267,10 @@ internal fun SettingsScreen(
                     onOpenSkinDialog = { skinDialogSystem = it },
                     onOpenBezelDialog = { bezelDialogSystem = it },
                     onOpenOverlayDialog = { overlayDialogSystem = it },
-                    onOpenGamepadPage = { currentPageName = SettingsPage.GAMEPAD.name },
+                    onOpenGamepadPage = { player ->
+                        onSelectInputPlayer(player.coerceIn(0, 3))
+                        currentPageName = SettingsPage.GAMEPAD.name
+                    },
                 )
                 SettingsPage.GAMEPAD -> SettingsInputSection(
                     awaitingAction = awaitingAction,

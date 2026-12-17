@@ -58,7 +58,11 @@ import com.stormnes.emulator.R
 import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.model.PhysicalAction
+import com.stormnes.emulator.ui.common.StormChoiceOption
+import com.stormnes.emulator.ui.common.StormDsPreferenceCard
 import com.stormnes.emulator.ui.common.StormDsSeekBarPreferenceCard
+import com.stormnes.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormnes.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormnes.emulator.ui.emulator.applyP1P2PortSwap
 import com.stormnes.emulator.ui.emulator.detectPhysicalGamepadDevices
 import com.stormnes.emulator.ui.emulator.overlay.ButtonThemeManager
@@ -136,18 +140,30 @@ fun PhysicalInputSetupContent(
         im?.registerInputDeviceListener(listener, Handler(Looper.getMainLooper()))
         onDispose { im?.unregisterInputDeviceListener(listener) }
     }
-    val swapP1P2 = NesPrefs.coreConfigState.value.swapPlayer1And2Ports
-    val connectedDevices = remember(deviceTick, swapP1P2) {
+    val coreCfgState = NesPrefs.coreConfigState.value
+    val swapP1P2 = coreCfgState.swapPlayer1And2Ports
+    val p1PrefDesc = coreCfgState.player1DeviceDescriptor
+    val p2PrefDesc = coreCfgState.player2DeviceDescriptor
+    var showAssignDeviceDialog by remember { mutableStateOf(false) }
+    val connectedDevices = remember(deviceTick, swapP1P2, p1PrefDesc, p2PrefDesc) {
         val im = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
-        detectPhysicalGamepadDevices(im).map { (dev, rawSlot) ->
+        detectPhysicalGamepadDevices(im, p1PrefDesc, p2PrefDesc).map { (dev, rawSlot) ->
             Triple(dev.id, dev.name.orEmpty().ifBlank { "Gamepad" }, applyP1P2PortSwap(rawSlot, swapP1P2))
         }.sortedBy { it.third }
+    }
+    val connectedDeviceSpecs = remember(deviceTick, p1PrefDesc, p2PrefDesc) {
+        val im = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
+        detectPhysicalGamepadDevices(im, p1PrefDesc, p2PrefDesc).map { (dev, _) ->
+            val desc = dev.descriptor.orEmpty().ifBlank { dev.name.orEmpty() }
+            val label = dev.name.orEmpty().ifBlank { desc.ifBlank { "Gamepad" } }
+            desc to label
+        }.distinctBy { it.first }
     }
     val activeStyle = remember(NesPrefs.overlayStateFor(ConsoleSystem.NES).value.buttonStyle) {
         ButtonThemeManager.resolve(NesPrefs.overlayStateFor(ConsoleSystem.NES).value.buttonStyle)
     }
 
-    val playerActions = if (activePlayer == 0) PhysicalAction.entries else CONSOLE_ACTIONS + TURBO_ACTIONS
+    val playerActions = if (activePlayer == 0) PhysicalAction.entries else CONSOLE_ACTIONS + TURBO_ACTIONS + HOTKEY_ACTIONS
     val mappedCount = remember(refreshTick, awaitingAction, activePlayer) {
         playerActions.count { NesPrefs.getPlayerKeyCodeForAction(activePlayer, it) != 0 }
     }
@@ -447,6 +463,18 @@ fun PhysicalInputSetupContent(
 
         run {
             val coreCfg = NesPrefs.coreConfigState.value
+            if (activePlayer == 0 || activePlayer == 1) {
+                val curDesc = if (activePlayer == 0) coreCfg.player1DeviceDescriptor else coreCfg.player2DeviceDescriptor
+                val assignedLabel = connectedDeviceSpecs.firstOrNull { it.first.equals(curDesc, ignoreCase = true) || it.second.equals(curDesc, ignoreCase = true) }?.second
+                    ?: curDesc.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.auto)
+                StormDsPreferenceCard(
+                    title = "${stringResource(R.string.input_assigned_controller)} (${activePlayer + 1}P)",
+                    summary = assignedLabel,
+                    horizontalPadding = 0.dp,
+                    onClick = { showAssignDeviceDialog = true },
+                )
+            }
             val dz = if (activePlayer == 0) coreCfg.player1DeadzonePercent else coreCfg.player2DeadzonePercent
             StormDsSeekBarPreferenceCard(
                 title = "${stringResource(R.string.input_stick_deadzone)} (${activePlayer + 1}P)",
@@ -464,6 +492,16 @@ fun PhysicalInputSetupContent(
                     }
                 },
             )
+            if (activePlayer == 1) {
+                StormDsSwitchPreferenceCard(
+                    title = "${stringResource(R.string.overlay_haptics)} (2P)",
+                    checked = coreCfg.player2VibrationEnabled,
+                    horizontalPadding = 0.dp,
+                    onCheckedChange = { enabled ->
+                        NesPrefs.updateCoreConfig { it.copy(player2VibrationEnabled = enabled) }
+                    },
+                )
+            }
         }
 
         InputSectionHeader(
@@ -491,23 +529,26 @@ fun PhysicalInputSetupContent(
         Spacer(Modifier.height(4.dp))
 
         InputSectionHeader(
-            title = stringResource(R.string.ctrl_turbo_section),
+            title = "${stringResource(R.string.ctrl_turbo_section)} (${activePlayer + 1}P)",
             icon = Icons.Filled.Bolt,
             accent = Color(0xFFF59E0B),
         )
-        if (activePlayer == 0) {
+        run {
             val coreCfg = NesPrefs.coreConfigState.value
+            val activeTurboHz = if (activePlayer == 1) coreCfg.player2TurboRateHz else coreCfg.turboRateHz
             StormDsSeekBarPreferenceCard(
-                title = stringResource(R.string.ctrl_turbo_rate),
-                valueText = "${coreCfg.turboRateHz} Hz",
-                value = coreCfg.turboRateHz.toFloat(),
+                title = "${stringResource(R.string.ctrl_turbo_rate)} (${activePlayer + 1}P)",
+                valueText = "$activeTurboHz Hz",
+                value = activeTurboHz.toFloat(),
                 valueRange = 5f..30f,
                 steps = 24,
                 formatValue = { "${kotlin.math.round(it).toInt().coerceIn(5, 30)} Hz" },
                 horizontalPadding = 0.dp,
                 onValueChangeFinished = { v ->
                     val hz = kotlin.math.round(v).toInt().coerceIn(5, 30)
-                    NesPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
+                    NesPrefs.updateCoreConfig {
+                        if (activePlayer == 1) it.copy(player2TurboRateHz = hz) else it.copy(turboRateHz = hz)
+                    }
                 },
             )
         }
@@ -552,165 +593,71 @@ fun PhysicalInputSetupContent(
                     },
                 )
             }
+        }
 
-            Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(4.dp))
 
-            InputSectionHeader(
-                title = stringResource(R.string.input_group_hotkeys),
-                icon = Icons.Filled.Bolt,
-                accent = colors.green,
-            )
-            HOTKEY_ACTIONS.forEach { action ->
-                val keyCode = remember(refreshTick, awaitingAction, activePlayer) {
-                    NesPrefs.getPlayerKeyCodeForAction(activePlayer, action)
-                }
-                InputRow3D(
-                    action = action,
-                    keyCode = keyCode,
-                    style = activeStyle,
-                    isBeingConfigured = awaitingAction == action,
-                    onClick = { onStartBind(action) },
-                    onClearClick = {
-                        NesPrefs.clearPlayerKeyCodeForAction(activePlayer, action)
-                        refreshTick++
-                    },
-                )
+        InputSectionHeader(
+            title = "${stringResource(R.string.input_group_hotkeys)} (${activePlayer + 1}P)",
+            icon = Icons.Filled.Bolt,
+            accent = colors.green,
+        )
+        HOTKEY_ACTIONS.forEach { action ->
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer) {
+                NesPrefs.getPlayerKeyCodeForAction(activePlayer, action)
             }
+            InputRow3D(
+                action = action,
+                keyCode = keyCode,
+                style = activeStyle,
+                isBeingConfigured = awaitingAction == action,
+                onClick = { onStartBind(action) },
+                onClearClick = {
+                    NesPrefs.clearPlayerKeyCodeForAction(activePlayer, action)
+                    refreshTick++
+                },
+            )
         }
     }
-}
 
-@Composable
-internal fun InputSummaryCard3D(
-    mappedCount: Int,
-    totalCount: Int,
-    style: NesButtonStyle,
-    onAutoMap: () -> Unit,
-    onClearAll: () -> Unit,
-) {
-    val colors = watermelon
-    val shape = RoundedCornerShape(16.dp)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Color.Black.copy(alpha = if (colors.isDark) 0.45f else 0.14f))
-            .padding(bottom = 3.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(colors.surface2, colors.surface)))
-                .border(1.2.dp, style.glow.copy(alpha = 0.45f), shape)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Mini3DCap("A", style.btnATop to style.btnABottom, style.glow)
-                    Mini3DCap("B", style.btnBTop to style.btnBBottom, style.glow)
-                    Mini3DCap("L", style.shoulderTop to style.shoulderBottom, style.glow)
-                    Mini3DCap("R", style.shoulderTop to style.shoulderBottom, style.glow)
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.ctrl_gamepad),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green.copy(alpha = 0.40f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.input_mapped_count_fmt, mappedCount, totalCount),
-                            color = colors.green,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+    if (showAssignDeviceDialog && (activePlayer == 0 || activePlayer == 1)) {
+        val coreCfg = NesPrefs.coreConfigState.value
+        val curDesc = if (activePlayer == 0) coreCfg.player1DeviceDescriptor else coreCfg.player2DeviceDescriptor
+        val optionValues = buildList {
+            add("" to stringResource(R.string.auto))
+            connectedDeviceSpecs.forEach { (desc, label) -> add(desc to label) }
+            if (curDesc.isNotBlank() && connectedDeviceSpecs.none { it.first.equals(curDesc, ignoreCase = true) }) {
+                add(curDesc to curDesc)
+            }
+        }
+        val selectedIdx = optionValues.indexOfFirst { it.first.equals(curDesc, ignoreCase = true) }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = "${stringResource(R.string.input_assigned_controller)} (${activePlayer + 1}P)",
+            subtitle = optionValues[selectedIdx].second,
+            icon = Icons.Filled.SportsEsports,
+            options = optionValues.map { StormChoiceOption(it.second) },
+            selectedIndex = selectedIdx,
+            onSelect = { idx ->
+                val chosenDesc = optionValues.getOrElse(idx) { "" to "" }.first
+                NesPrefs.updateCoreConfig { cfgNow ->
+                    if (activePlayer == 0) {
+                        val clearP2 = chosenDesc.isNotBlank() && cfgNow.player2DeviceDescriptor.equals(chosenDesc, ignoreCase = true)
+                        cfgNow.copy(
+                            player1DeviceDescriptor = chosenDesc,
+                            player2DeviceDescriptor = if (clearP2) "" else cfgNow.player2DeviceDescriptor,
+                        )
+                    } else {
+                        val clearP1 = chosenDesc.isNotBlank() && cfgNow.player1DeviceDescriptor.equals(chosenDesc, ignoreCase = true)
+                        cfgNow.copy(
+                            player1DeviceDescriptor = if (clearP1) "" else cfgNow.player1DeviceDescriptor,
+                            player2DeviceDescriptor = chosenDesc,
                         )
                     }
                 }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Elevated3DActionButton(
-                    label = stringResource(R.string.input_auto_map),
-                    icon = Icons.Filled.AutoFixHigh,
-                    accent = colors.green,
-                    onClick = onAutoMap,
-                    modifier = Modifier.weight(1f),
-                )
-                Elevated3DActionButton(
-                    label = stringResource(R.string.input_clear_all),
-                    icon = Icons.Filled.DeleteOutline,
-                    accent = colors.red,
-                    onClick = onClearAll,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Elevated3DActionButton(
-    label: String,
-    icon: ImageVector,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = watermelon
-    val shape = RoundedCornerShape(11.dp)
-    val btnSrc = remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(accent.copy(alpha = if (colors.isDark) 0.25f else 0.16f))
-            .padding(bottom = 2.5.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.18f), colors.surface2)))
-                .border(1.1.dp, accent.copy(alpha = 0.55f), shape)
-                .stormTvFocusRing(btnSrc, shape = shape)
-                .clickable(interactionSource = btnSrc, indication = LocalIndication.current, onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = label,
-                color = colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+                showAssignDeviceDialog = false
+                deviceTick++
+            },
+            onDismiss = { showAssignDeviceDialog = false },
+        )
     }
 }

@@ -51,6 +51,7 @@ import com.stormnes.emulator.ui.common.StormPlatformDropdown
 import com.stormnes.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormnes.emulator.ui.emulator.overlay.OverlayCustomizationKit
 import com.stormnes.emulator.ui.emulator.overlay.formatFastForwardLabel
+import com.stormnes.emulator.ui.emulator.overlay.formatRewindSpeedLabel
 import com.stormnes.emulator.ui.emulator.skin.NesSkinId
 import com.stormnes.emulator.ui.emulator.skin.SystemBezelStyle
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
@@ -68,7 +69,7 @@ internal fun SettingsOverlaySection(
     onOpenSkinDialog: (ConsoleSystem) -> Unit,
     onOpenBezelDialog: (ConsoleSystem) -> Unit,
     onOpenOverlayDialog: (ConsoleSystem) -> Unit,
-    onOpenGamepadPage: () -> Unit,
+    onOpenGamepadPage: (Int) -> Unit,
 ) {
     val colors = watermelon
     val ov = NesPrefs.overlayStateFor(controlsTabSystem).value
@@ -387,6 +388,12 @@ internal fun SettingsOverlaySection(
         summary = formatFastForwardLabel(cfg.fastForwardMultiplier, stringResource(R.string.ff_speed_unlimited)),
         onClick = { onOpenChoice(SettingsChoiceKind.FAST_FORWARD_SPEED) },
     )
+    StormDsPreferenceCard(
+        title = stringResource(R.string.rewind_speed_title),
+        summary = formatRewindSpeedLabel(cfg.rewindSpeedMultiplier),
+        enabled = cfg.rewindEnabled,
+        onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED) },
+    )
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.ff_mode_hold_title),
         summary = stringResource(R.string.ff_mode_hold_sub),
@@ -400,8 +407,15 @@ internal fun SettingsOverlaySection(
 
     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
     StormDsPreferenceCard(
-        title = stringResource(R.string.ctrl_gamepad),
-        summary = stringResource(R.string.ctrl_gamepad_sub),
-        onClick = onOpenGamepadPage,
+        title = "${stringResource(R.string.ctrl_gamepad)} - ${stringResource(R.string.player_n_fmt, 1)}",
+        summary = cfg.player1DeviceDescriptor.takeIf { it.isNotBlank() }?.let { "${stringResource(R.string.ctrl_gamepad_sub)} - $it" }
+            ?: stringResource(R.string.ctrl_gamepad_sub),
+        onClick = { onOpenGamepadPage(0) },
+    )
+    StormDsPreferenceCard(
+        title = "${stringResource(R.string.ctrl_gamepad)} - ${stringResource(R.string.player_n_fmt, 2)}",
+        summary = cfg.player2DeviceDescriptor.takeIf { it.isNotBlank() }?.let { "${stringResource(R.string.ctrl_gamepad_sub)} - $it" }
+            ?: stringResource(R.string.ctrl_gamepad_sub),
+        onClick = { onOpenGamepadPage(1) },
     )
 }

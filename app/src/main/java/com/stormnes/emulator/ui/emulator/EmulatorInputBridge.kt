@@ -146,7 +146,59 @@ internal fun isRealPhysicalGamepadDevice(
     return hasGamepadSrc || hasGamepadButtons || hasJoystickAxes
 }
 
-internal fun detectPhysicalGamepadDevices(im: InputManager?): List<Pair<InputDevice, Int>> {
+internal fun resolveExplicitPlayerAssignments(
+    devices: List<Triple<Int, String, Pair<String, Int>>>, // id, descriptor, (name, controllerNumber)
+    player1Descriptor: String = "",
+    player2Descriptor: String = "",
+): Map<Int, Int> {
+    val result = LinkedHashMap<Int, Int>(devices.size)
+    val usedSlots = BooleanArray(4)
+    val assignedIds = HashSet<Int>(devices.size)
+
+    fun bindPreferred(pref: String, targetSlot: Int) {
+        val clean = pref.trim()
+        if (clean.isBlank() || usedSlots[targetSlot]) return
+        val match = devices.firstOrNull { (id, desc, nameCn) ->
+            id !in assignedIds && (desc.equals(clean, ignoreCase = true) || nameCn.first.equals(clean, ignoreCase = true))
+        }
+        if (match != null) {
+            usedSlots[targetSlot] = true
+            assignedIds.add(match.first)
+            result[match.first] = targetSlot
+        }
+    }
+
+    bindPreferred(player1Descriptor, 0)
+    bindPreferred(player2Descriptor, 1)
+
+    val unassigned = ArrayList<Triple<Int, String, Pair<String, Int>>>()
+    for (d in devices) {
+        if (d.first in assignedIds) continue
+        val cn = d.third.second
+        if (cn in 1..4 && !usedSlots[cn - 1]) {
+            usedSlots[cn - 1] = true
+            assignedIds.add(d.first)
+            result[d.first] = cn - 1
+        } else {
+            unassigned.add(d)
+        }
+    }
+    for (d in unassigned) {
+        val freeSlot = usedSlots.indexOfFirst { !it }
+        val slot = if (freeSlot >= 0) {
+            usedSlots[freeSlot] = true
+            freeSlot
+        } else 0
+        result[d.first] = slot
+    }
+    return result
+}
+
+internal fun detectPhysicalGamepadDevices(
+    im: InputManager?,
+    player1Descriptor: String = "",
+    player2Descriptor: String = "",
+): List<Pair<InputDevice, Int>> {
     if (im == null) return emptyList()
     val padDevices = ArrayList<InputDevice>()
     for (id in im.inputDeviceIds) {
@@ -161,27 +213,12 @@ internal fun detectPhysicalGamepadDevices(im: InputManager?): List<Pair<InputDev
             padDevices.add(dev)
         }
     }
-    val usedSlots = BooleanArray(4)
-    val assignments = ArrayList<Pair<InputDevice, Int>>(padDevices.size)
-    val unassigned = ArrayList<InputDevice>()
-    for (dev in padDevices) {
-        val cn = dev.controllerNumber
-        if (cn in 1..4 && !usedSlots[cn - 1]) {
-            usedSlots[cn - 1] = true
-            assignments.add(dev to (cn - 1))
-        } else {
-            unassigned.add(dev)
-        }
-    }
-    for (dev in unassigned) {
-        val freeSlot = usedSlots.indexOfFirst { !it }
-        val slot = if (freeSlot >= 0) {
-            usedSlots[freeSlot] = true
-            freeSlot
-        } else 0
-        assignments.add(dev to slot)
-    }
-    return assignments
+    val mapped = resolveExplicitPlayerAssignments(
+        devices = padDevices.map { dev -> Triple(dev.id, dev.descriptor.orEmpty(), dev.name.orEmpty() to dev.controllerNumber) },
+        player1Descriptor = player1Descriptor,
+        player2Descriptor = player2Descriptor,
+    )
+    return padDevices.map { dev -> dev to (mapped[dev.id] ?: 0) }
 }
 
 internal fun routeCombinedSlotMasks(
@@ -321,7 +358,8 @@ internal class EmulatorInputBridge(
 
     fun refreshConnectedGamepadState() {
         val im = inputManagerRef ?: context.getSystemService(InputManager::class.java) ?: return
-        val assignments = detectPhysicalGamepadDevices(im)
+        val cfg = NesPrefs.coreConfigState.value
+        val assignments = detectPhysicalGamepadDevices(im, cfg.player1DeviceDescriptor, cfg.player2DeviceDescriptor)
         val slotMap = SparseIntArray()
         for ((dev, slot) in assignments) {
             slotMap.put(dev.id, slot)

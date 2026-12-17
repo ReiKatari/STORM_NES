@@ -211,8 +211,10 @@ internal class EmulatorSurfaceHost(
             if (useVulkanState.value) {
                 useVulkanState.value = false
                 activeBackendLabelState.value = "GLES"
-                glView?.onResume()
-                glView?.requestRender()
+                glView?.post {
+                    glView?.onResume()
+                    glView?.requestRender()
+                }
                 controller.showToast(activity.getString(R.string.toast_vulkan_fallback))
                 refreshTelemetryAsync(false)
             }
@@ -241,7 +243,7 @@ internal class EmulatorSurfaceHost(
             }
         }
         if (rendered) vkRenderFailures.set(0)
-        else if (vkRenderFailures.incrementAndGet() >= 20) fallbackToOpenGlFromVulkan()
+        else if (vkRenderFailures.incrementAndGet() >= 45) fallbackToOpenGlFromVulkan()
     }
 
     fun requestVideoRender() {
@@ -491,7 +493,10 @@ internal class EmulatorSurfaceHost(
                     vulkanReady.set(false)
                     useVulkanState.value = false
                     activeBackendLabelState.value = "GLES"
-                    glView?.onResume()
+                    glView?.post {
+                        glView?.onResume()
+                        glView?.requestRender()
+                    }
                     controller.showToast(activity.getString(R.string.toast_vulkan_fallback))
                     refreshTelemetryAsync(false)
                 }

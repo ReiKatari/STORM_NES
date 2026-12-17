@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.os.Bundle
+import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.stormnes.emulator.netplay.StormNetplayUiSync
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -79,6 +81,7 @@ import com.stormnes.emulator.ui.theme.AppOrientationManager
 import com.stormnes.emulator.ui.theme.AppThemeManager
 import com.stormnes.emulator.ui.theme.StormWatermelonTheme
 import com.stormnes.emulator.ui.theme.Theme
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -98,7 +101,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val activityScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, throwable ->
+            Log.e("StormNesEmu", "Uncaught coroutine exception in EmulatorActivity", throwable)
+        },
+    )
 
     private lateinit var controller: EmulatorController
     private lateinit var surfaceHost: EmulatorSurfaceHost
@@ -264,7 +271,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             LaunchedEffect(overlayProfile.shaderOverlay, coreCfg.fsrSharpness, coreCfg.fsrQualityMode, coreCfg.frameGenerationEnabled) {
                 surfaceHost.syncPostProcessConfig(); surfaceHost.requestVideoRender()
             }
-            LaunchedEffect(coreCfg.turboRateHz) { controller.turboRateHz = coreCfg.turboRateHz.coerceIn(5, 30) }
+            LaunchedEffect(coreCfg.turboRateHz, coreCfg.player2TurboRateHz) {
+                controller.turboRateHz = coreCfg.turboRateHz.coerceIn(5, 30)
+                controller.player2TurboRateHz = coreCfg.player2TurboRateHz.coerceIn(5, 30)
+            }
             BackHandler { handleEmulatorBackPressed() }
 
             BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Color.Black)) {
@@ -426,6 +436,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val coverPath = remember(rom) {
                 BoxArtRepository.getCachedBoxArtPath(this@EmulatorActivity, rom, allowLibretro = true, allowRa = true)
             }
+            LaunchedEffect(StormNetplayUiSync.statusVersion.intValue) { netplayBridge.refreshLinkStatus(controller.nativeHandle) }
             PauseMenuOverlay(
                 rom = rom, system = activeSystem, boxArtPath = coverPath, sessionStartMs = controller.sessionStartMs,
                 activeCoreName = controller.activeCoreLabelState.value.ifBlank { NativeCore.CORE_BRAND_NAME },

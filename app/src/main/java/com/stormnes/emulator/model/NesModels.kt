@@ -534,6 +534,11 @@ data class NesCoreConfig(
     val swapPlayer1And2Ports: Boolean = false,
     val player1DeadzonePercent: Int = 30,
     val player2DeadzonePercent: Int = 30,
+    val player1DeviceDescriptor: String = "",
+    val player2DeviceDescriptor: String = "",
+    val player2TurboRateHz: Int = 15,
+    val player2VibrationEnabled: Boolean = true,
+    val player2RightStickMapping: String = RightStickMapping.AB_LR.key,
 )
 
 enum class FastForwardMode(val prefValue: String) {

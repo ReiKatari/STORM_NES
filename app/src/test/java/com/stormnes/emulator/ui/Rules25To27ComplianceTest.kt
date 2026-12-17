@@ -150,7 +150,7 @@ class Rules25To27ComplianceTest {
     @Test
     fun rule27UnifiedSpeedHotkeyGesturesAndMutualExclusion() {
         assertEquals(260L, SPEED_HOTKEY_HOLD_MS)
-        assertEquals(280L, SPEED_HOTKEY_DOUBLE_TAP_MS)
+        assertEquals(450L, SPEED_HOTKEY_DOUBLE_TAP_MS)
 
         var active = false
         var radialOpened = 0
@@ -166,20 +166,20 @@ class Rules25To27ComplianceTest {
         assertTrue("Short tap must toggle ON", active)
         assertEquals(0, radialOpened)
 
-        assertFalse(ctrl.onPointerDown(600L))
-        ctrl.onPointerUp(700L)
+        assertFalse(ctrl.onPointerDown(800L))
+        ctrl.onPointerUp(900L)
         assertFalse("Second spaced tap must toggle OFF", active)
         assertEquals(0, radialOpened)
 
         // 2. Hold >= 260ms activates momentarily and turns OFF on release without opening radial menu
-        assertFalse(ctrl.onPointerDown(1000L))
+        assertFalse(ctrl.onPointerDown(1500L))
         assertTrue(ctrl.onHoldThresholdElapsed())
         assertTrue("Hold must activate momentarily", active)
         assertEquals(0, radialOpened)
-        ctrl.onPointerUp(1400L)
+        ctrl.onPointerUp(1900L)
         assertFalse("Releasing hold must turn OFF", active)
 
-        // 3. Fast double-tap (<= 280ms) restores pre-tap state (OFF) and opens radial menu
+        // 3. Fast double-tap (<= 450ms) restores pre-tap state (OFF) and opens radial menu
         active = false
         assertFalse(ctrl.onPointerDown(2000L))
         ctrl.onPointerUp(2080L)

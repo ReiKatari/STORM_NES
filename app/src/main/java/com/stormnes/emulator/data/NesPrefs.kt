@@ -164,6 +164,7 @@ object NesPrefs {
         pauseTileOrderState.value = NesInputAndRaPrefsHelper.loadPauseTileOrder(appCtx)
         activeQuickSlotState.intValue = getActiveQuickSlot()
         continuePlayingCollapsedState.value = prefs.getBoolean("continue_playing_shelf_collapsed", false)
+        installedVulkanDriversState.value = loadInstalledVulkanDrivers()
         warmupAsync(appCtx)
     }
 
@@ -584,9 +585,14 @@ object NesPrefs {
 
     private fun loadInstalledVulkanDrivers(): List<InstalledVulkanDriver> {
         val raw = prefs.getString("installed_vulkan_drivers", null) ?: return emptyList()
-        return runCatching { json.decodeFromString<List<InstalledVulkanDriver>>(raw) }
+        val parsed = runCatching { json.decodeFromString<List<InstalledVulkanDriver>>(raw) }
             .getOrDefault(emptyList())
             .filter { java.io.File(it.soPath).isFile }
+        val enriched = parsed.map { com.stormnes.emulator.vulkandriver.VulkanDriverManager.enrichDriverFromDisk(it) }
+        if (enriched != parsed && ::prefs.isInitialized) {
+            prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(enriched)).apply()
+        }
+        return enriched
     }
 
     fun getInstalledVulkanDrivers(): List<InstalledVulkanDriver> {
@@ -597,7 +603,7 @@ object NesPrefs {
     fun saveInstalledVulkanDrivers(drivers: List<InstalledVulkanDriver>) {
         installedVulkanDriversState.value = drivers
         if (::prefs.isInitialized) {
-            prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).apply()
+            prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).commit()
         }
     }
 

@@ -205,4 +205,5 @@
     <string name="overlay_left_mode_arcade_lever">Contrôle gauche : Levier arcade 8 directions</string>
     <string name="overlay_left_mode_arcade_floating">Contrôle gauche : Stick arcade flottant</string>
     <string name="input_stick_deadzone">Zone morte du stick</string>
+    <string name="input_assigned_controller">Manette attribuée</string>
 </resources>

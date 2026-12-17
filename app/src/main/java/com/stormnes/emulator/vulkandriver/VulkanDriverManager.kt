@@ -11,6 +11,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -142,6 +147,78 @@ object VulkanDriverManager {
         NesPrefs.updateCoreConfig { it.copy(customVulkanDriverPath = "") }
     }
 
+    fun enrichDriverFromDisk(driver: InstalledVulkanDriver): InstalledVulkanDriver {
+        val needsMeta = driver.driverVersion.isNullOrBlank() || driver.author.isNullOrBlank() || driver.description.isNullOrBlank()
+        if (!needsMeta) return driver
+        val searchDir = File(driver.driverDir).takeIf { it.isDirectory }
+            ?: File(driver.soPath).parentFile?.takeIf { it.isDirectory }
+            ?: return driver
+        val diskMeta = readDriverMetadata(searchDir).let { m ->
+            if (m.name == null && m.driverVersion == null && m.packageVersion == null && searchDir.parentFile != null) {
+                readDriverMetadata(searchDir.parentFile!!)
+            } else {
+                m
+            }
+        }
+        val ver = driver.driverVersion?.takeIf { it.isNotBlank() }
+            ?: diskMeta.driverVersion?.takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+            ?: diskMeta.packageVersion?.takeIf { it.isNotBlank() }
+        val author = driver.author?.takeIf { it.isNotBlank() } ?: diskMeta.author
+        val desc = driver.description?.takeIf { it.isNotBlank() } ?: diskMeta.description
+        val vendor = driver.vendor?.takeIf { it.isNotBlank() } ?: diskMeta.vendor
+        val name = if (driver.displayName.isBlank() || driver.displayName == driver.soFileName) {
+            diskMeta.name?.takeIf { it.isNotBlank() } ?: driver.displayName
+        } else {
+            driver.displayName
+        }
+        return driver.copy(
+            displayName = name,
+            author = author,
+            vendor = vendor,
+            driverVersion = ver,
+            description = desc,
+        )
+    }
+
+    fun findInstalledDriverByPath(
+        path: String,
+        installedDrivers: List<InstalledVulkanDriver> = NesPrefs.getInstalledVulkanDrivers(),
+    ): InstalledVulkanDriver? {
+        val clean = path.trim()
+        if (clean.isBlank()) return null
+        val targetCanon = runCatching { File(clean).canonicalPath }.getOrDefault(clean)
+        val matched = installedDrivers.firstOrNull { drv ->
+            drv.soPath == clean ||
+                runCatching { File(drv.soPath).canonicalPath }.getOrDefault(drv.soPath) == targetCanon
+        }
+        if (matched != null) return enrichDriverFromDisk(matched)
+        val soFile = File(clean)
+        if (!soFile.isFile) return null
+        val dir = soFile.parentFile ?: return null
+        val meta = readDriverMetadata(dir).let { m ->
+            if (m.name == null && m.driverVersion == null && m.packageVersion == null && dir.parentFile != null) {
+                readDriverMetadata(dir.parentFile!!)
+            } else {
+                m
+            }
+        }
+        val ver = meta.driverVersion?.takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+            ?: meta.packageVersion?.takeIf { it.isNotBlank() }
+        val baseName = meta.name?.takeIf { it.isNotBlank() } ?: soFile.name
+        return InstalledVulkanDriver(
+            id = "disk_${soFile.name}",
+            driverDir = dir.absolutePath,
+            soPath = soFile.absolutePath,
+            soFileName = soFile.name,
+            displayName = baseName,
+            author = meta.author,
+            vendor = meta.vendor,
+            driverVersion = ver,
+            description = meta.description,
+            minApi = meta.minApi,
+        )
+    }
+
     fun deleteDriver(context: Context, driverId: String) {
         val currentList = NesPrefs.getInstalledVulkanDrivers()
         val target = currentList.firstOrNull { it.id == driverId } ?: return
@@ -224,6 +301,7 @@ object VulkanDriverManager {
         fallbackDisplayName: String,
         sourceRepo: String?,
         assetFileName: String?,
+        fallbackVersion: String? = null,
         onProgress: (bytesRead: Long, totalBytes: Long, percent: Int) -> Unit,
     ): Result<InstalledVulkanDriver> = withContext(Dispatchers.IO) {
         val profile = VulkanDriverRepository.detectGpuProfile(context)
@@ -289,6 +367,7 @@ object VulkanDriverManager {
                     sourceRepo = sourceRepo,
                     assetFileName = assetFileName ?: url.substringAfterLast('/'),
                     profile = profile,
+                    fallbackVersion = fallbackVersion,
                 )
                 return@withContext Result.success(installed)
             } catch (ce: CancellationException) {
@@ -315,6 +394,7 @@ object VulkanDriverManager {
         sourceRepo: String?,
         assetFileName: String?,
         profile: GpuDeviceProfile,
+        fallbackVersion: String? = null,
     ): InstalledVulkanDriver {
         validateArchiveFile(zipFile)
 
@@ -348,10 +428,15 @@ object VulkanDriverManager {
 
             val versionSuffix = metadata.driverVersion
                 ?.takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+                ?: metadata.packageVersion?.takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+                ?: fallbackVersion?.trim()?.removePrefix("v")?.removePrefix("V")
+                    ?.takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
             val importedDisplayName = when {
                 !metadata.name.isNullOrBlank() && versionSuffix != null && !metadata.name.contains(versionSuffix, ignoreCase = true) ->
                     "${metadata.name} ($versionSuffix)"
                 !metadata.name.isNullOrBlank() -> metadata.name
+                fallbackDisplayName.isNotBlank() && versionSuffix != null && !fallbackDisplayName.contains(versionSuffix, ignoreCase = true) ->
+                    "$fallbackDisplayName ($versionSuffix)"
                 fallbackDisplayName.isNotBlank() -> fallbackDisplayName
                 else -> StormNesApplication.appString(R.string.vk_custom_driver_fallback)
             }
@@ -400,7 +485,7 @@ object VulkanDriverManager {
                 displayName = importedDisplayName,
                 author = metadata.author,
                 vendor = metadata.vendor,
-                driverVersion = metadata.driverVersion,
+                driverVersion = versionSuffix ?: metadata.driverVersion,
                 description = resolvedDesc,
                 minApi = metadata.minApi,
                 sourceRepo = sourceRepo,
@@ -542,18 +627,19 @@ object VulkanDriverManager {
         if (metaFile.length() > MAX_META_SIZE_BYTES) return DriverMetadata()
 
         return runCatching {
-            val json = JSONObject(metaFile.readText(Charsets.UTF_8))
+            val obj = Json.parseToJsonElement(metaFile.readText(Charsets.UTF_8)).jsonObject
+            fun str(key: String): String? =
+                obj[key]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
+            val minApiVal = obj["minApi"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }
             DriverMetadata(
-                name = json.optString("name").takeIf { it.isNotBlank() },
-                description = json.optString("description").takeIf { it.isNotBlank() },
-                author = json.optString("author").takeIf { it.isNotBlank() },
-                packageVersion = json.optString("packageVersion").takeIf { it.isNotBlank() },
-                vendor = json.optString("vendor").takeIf { it.isNotBlank() },
-                driverVersion = json.optString("driverVersion").takeIf { it.isNotBlank() },
-                minApi = if (json.has("minApi") && !json.isNull("minApi")) {
-                    json.optInt("minApi", -1).takeIf { it > 0 }
-                } else null,
-                libraryName = json.optString("libraryName").takeIf { it.isNotBlank() },
+                name = str("name"),
+                description = str("description"),
+                author = str("author"),
+                packageVersion = str("packageVersion"),
+                vendor = str("vendor"),
+                driverVersion = str("driverVersion") ?: str("version") ?: str("packageVersion"),
+                minApi = minApiVal,
+                libraryName = str("libraryName"),
             )
         }.getOrDefault(DriverMetadata())
     }

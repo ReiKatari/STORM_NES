@@ -205,4 +205,5 @@
     <string name="overlay_left_mode_arcade_lever">Kontrol kiri: Tuas Arcade 8 Arah</string>
     <string name="overlay_left_mode_arcade_floating">Kontrol kiri: Stik Arcade Melayang</string>
     <string name="input_stick_deadzone">Deadzone Stik</string>
+    <string name="input_assigned_controller">Pengontrol yang ditetapkan</string>
 </resources>

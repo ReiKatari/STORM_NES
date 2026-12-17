@@ -3,11 +3,16 @@ package com.stormnes.emulator.ui.ra
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,9 +70,11 @@ import com.stormnes.emulator.data.RaGameSession
 import com.stormnes.emulator.ui.common.GamepadHint
 import com.stormnes.emulator.ui.common.GamepadHintsFooter
 import com.stormnes.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormnes.emulator.ui.common.StormRequestInitialFocus
 import com.stormnes.emulator.ui.common.UnifiedBackButton
 import com.stormnes.emulator.ui.common.stormHorizontalSafePadding
 import com.stormnes.emulator.ui.common.stormTopSystemBarPadding
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonColors
 import com.stormnes.emulator.ui.theme.WatermelonMono
@@ -90,8 +97,8 @@ fun WatermelonAchievementCard(
         modifier = modifier
             .clip(shape)
             .background(if (isFocused) colors.surface3 else colors.surface2)
-            .let { if (isFocused) it.border(2.dp, colors.red, shape) else it }
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .stormTvFocusRing(interactionSource, shape = shape)
+            .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 11.dp),
     ) {
         AchievementBadgeBox(
@@ -252,7 +259,7 @@ fun AchievementDetailOverlay(
                     false
                 }
             }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() },
+            .pointerInput(Unit) { detectTapGestures { onClose() } },
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -263,7 +270,7 @@ fun AchievementDetailOverlay(
                 .clip(RoundedCornerShape(18.dp))
                 .background(colors.surface)
                 .border(1.dp, colors.line, RoundedCornerShape(18.dp))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .pointerInput(Unit) { detectTapGestures { } }
                 .padding(horizontal = 22.dp, vertical = 22.dp),
         ) {
             AchievementBadgeBox(
@@ -427,16 +434,20 @@ fun GameAchievementsDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
-        StormDialogImmersiveEffect()
+        StormDialogImmersiveEffect(onBack = handleBack)
+        val initialFocus = remember { FocusRequester() }
+        val signInFocus = remember { FocusRequester() }
+        if (detailAchievement == null) {
+            StormRequestInitialFocus(
+                focusRequester = if (!isLoggedIn && onOpenLogin != null) signInFocus else initialFocus,
+                key = Triple(isLoggedIn, isLoading, session != null),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = if (colors.isDark) 0.82f else 0.65f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss,
-                ),
+                .pointerInput(Unit) { detectTapGestures { onDismiss() } },
             contentAlignment = Alignment.BottomCenter,
         ) {
             Column(
@@ -447,11 +458,7 @@ fun GameAchievementsDialog(
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
                     .padding(bottom = 16.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    ),
+                    .pointerInput(Unit) { detectTapGestures { } },
             ) {
                 Box(
                     modifier = Modifier
@@ -496,12 +503,15 @@ fun GameAchievementsDialog(
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
+                            val resumeSrc = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(colors.surface2)
                                     .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                                    .clickable(onClick = onDismiss)
+                                    .focusRequester(initialFocus)
+                                    .stormTvFocusRing(resumeSrc, shape = RoundedCornerShape(8.dp))
+                                    .clickable(interactionSource = resumeSrc, indication = LocalIndication.current, onClick = onDismiss)
                                     .padding(horizontal = 10.dp, vertical = 5.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -557,11 +567,14 @@ fun GameAchievementsDialog(
                                             )
                                             if (onOpenLogin != null) {
                                                 val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
+                                                val loginSrc = remember { MutableInteractionSource() }
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(10.dp))
                                                         .background(colors.green)
-                                                        .clickable { onOpenLogin() }
+                                                        .focusRequester(signInFocus)
+                                                        .stormTvFocusRing(loginSrc, shape = RoundedCornerShape(10.dp))
+                                                        .clickable(interactionSource = loginSrc, indication = LocalIndication.current) { onOpenLogin() }
                                                         .padding(horizontal = 18.dp, vertical = 10.dp),
                                                 ) {
                                                     Text(

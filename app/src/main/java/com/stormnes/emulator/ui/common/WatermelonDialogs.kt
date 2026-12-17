@@ -4,9 +4,11 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -69,7 +71,16 @@ import com.stormnes.emulator.ui.theme.findComponentActivity
 import com.stormnes.emulator.ui.theme.watermelon
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StormDialogImmersiveEffect() {
+fun StormDialogImmersiveEffect(
+    onBack: (() -> Unit)? = null,
+    onPrevTab: (() -> Unit)? = null,
+    onNextTab: (() -> Unit)? = null,
+) {
+    StormDialogGamepadInputEffect(
+        onBack = onBack,
+        onPrevTab = onPrevTab,
+        onNextTab = onNextTab,
+    )
     val view = LocalView.current
     val context = LocalContext.current
     val dialogWindow = (view.parent as? DialogWindowProvider)?.window
@@ -161,16 +172,12 @@ fun StormModalDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
-        StormDialogImmersiveEffect()
+        StormDialogImmersiveEffect(onBack = onDismissRequest)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.54f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismissRequest,
-                ),
+                .pointerInput(Unit) { detectTapGestures { onDismissRequest() } },
         ) {
             Box(
                 modifier = Modifier
@@ -189,11 +196,7 @@ fun StormModalDialog(
                     modifier = Modifier
                         .widthIn(max = maxWidth)
                         .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        ),
+                        .pointerInput(Unit) { detectTapGestures { } },
                     contentAlignment = Alignment.Center,
                     content = content,
                 )
@@ -343,7 +346,7 @@ fun StormDsDialogScaffold(
             decorFitsSystemWindows = false,
         ),
     ) {
-        StormDialogImmersiveEffect()
+        StormDialogImmersiveEffect(onBack = onDismiss)
         if (fullScreen) {
             Box(
                 modifier = Modifier
@@ -439,11 +442,7 @@ fun StormDsDialogScaffold(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = if (colors.isDark) 0.82f else 0.65f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onDismiss,
-                    ),
+                    .pointerInput(Unit) { detectTapGestures { onDismiss() } },
                 contentAlignment = if (isLandscape || fillHeight) Alignment.BottomCenter else Alignment.Center,
             ) {
                 Column(
@@ -456,11 +455,7 @@ fun StormDsDialogScaffold(
                         .stormTopSystemBarPadding()
                         .stormHorizontalSafePadding()
                         .padding(bottom = StormBackButtonBottomPadding)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        ),
+                        .pointerInput(Unit) { detectTapGestures { } },
                 ) {
                     val cardHeightModifier = when {
                         isLandscape -> Modifier.fillMaxHeight()
@@ -584,16 +579,12 @@ fun StormDsCompactConfirmDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
-        StormDialogImmersiveEffect()
+        StormDialogImmersiveEffect(onBack = onDismiss)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = if (colors.isDark) 0.68f else 0.55f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss,
-                ),
+                .pointerInput(Unit) { detectTapGestures { onDismiss() } },
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -605,11 +596,7 @@ fun StormDsCompactConfirmDialog(
                     .clip(RoundedCornerShape(20.dp))
                     .background(colors.surface)
                     .border(1.dp, colors.line, RoundedCornerShape(20.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
+                    .pointerInput(Unit) { detectTapGestures { } }
                     .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 16.dp),
             ) {
                 Icon(

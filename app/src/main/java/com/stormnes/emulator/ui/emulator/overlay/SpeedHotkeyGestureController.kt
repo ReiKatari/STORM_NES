@@ -24,13 +24,13 @@ import kotlinx.coroutines.launch
 import kotlin.math.hypot
 
 internal const val SPEED_HOTKEY_HOLD_MS = 260L
-internal const val SPEED_HOTKEY_DOUBLE_TAP_MS = 280L
+internal const val SPEED_HOTKEY_DOUBLE_TAP_MS = 450L
 
 /**
  * Unified 3-gesture state machine for Fast Forward and Rewind hotkeys:
  * - Single short tap (< 260ms) -> Toggle ON / OFF
  * - Press-and-hold (>= 260ms) -> Momentary active while held, OFF on release
- * - Fast double-tap (2nd down <= 280ms after 1st short tap up) -> Restore pre-tap state & open speed radial wheel
+ * - Fast double-tap (2nd down <= 450ms after 1st short tap up) -> Restore pre-tap state & open speed radial wheel
  */
 internal class SpeedHotkeyGestureController(
     private val isActive: () -> Boolean,
@@ -128,6 +128,7 @@ internal fun Modifier.speedHotkeyGestures(
     val curActive by rememberUpdatedState(isActive)
     val curSetActive by rememberUpdatedState(onSetActive)
     val curSelectSpeed by rememberUpdatedState(onSelectSpeed)
+    val curSpeeds by rememberUpdatedState(speeds)
     val curHaptics by rememberUpdatedState(hapticsEnabled)
     var triggerCenterRoot by remember { mutableStateOf(Offset.Zero) }
     var triggerTopLeftRoot by remember { mutableStateOf(Offset.Zero) }
@@ -152,7 +153,7 @@ internal fun Modifier.speedHotkeyGestures(
             triggerCenterRoot = b.center
             triggerTopLeftRoot = b.topLeft
         }
-        .pointerInput(radialState, speeds, controller) {
+        .pointerInput(radialState, controller) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 down.consume()
@@ -179,9 +180,10 @@ internal fun Modifier.speedHotkeyGestures(
                             controller.onPointerUp(SystemClock.uptimeMillis())
                             if (wasRadialDrag) {
                                 val chosen = radialState.hoveredSector
-                                if (maxDrag >= dragActivatePx && chosen in speeds.indices) {
+                                val activeSpeeds = curSpeeds
+                                if (maxDrag >= dragActivatePx && chosen in activeSpeeds.indices) {
                                     triggerHapticTick(vibrator, curHaptics)
-                                    curSelectSpeed(speeds[chosen].multiplier)
+                                    curSelectSpeed(activeSpeeds[chosen].multiplier)
                                     radialState.close()
                                 } else {
                                     radialState.hoveredSector = -1
@@ -197,7 +199,7 @@ internal fun Modifier.speedHotkeyGestures(
                             val ch = radialState.containerH.coerceAtLeast(ringRadiusPx * 2.5f)
                             val menuCenter = resolveClampedRadialCenter(radialState.anchorRoot, cw, ch, ringRadiusPx + chipRadiusPx, safeMarginPx)
                             val nextSector = if (maxDrag >= dragActivatePx) {
-                                resolveRadialSectorIndex((triggerTopLeftRoot + change.position) - menuCenter, deadRadiusPx, speeds.size) ?: -1
+                                resolveRadialSectorIndex((triggerTopLeftRoot + change.position) - menuCenter, deadRadiusPx, curSpeeds.size) ?: -1
                             } else {
                                 -1
                             }

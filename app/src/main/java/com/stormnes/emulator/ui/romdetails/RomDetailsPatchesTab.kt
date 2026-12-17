@@ -1,9 +1,12 @@
 package com.stormnes.emulator.ui.romdetails
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,10 +46,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -61,6 +66,9 @@ import com.stormnes.emulator.data.RomRepository
 import com.stormnes.emulator.model.CheatItem
 import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.ui.common.StormDsDialogScaffold
+import com.stormnes.emulator.ui.common.StormRequestInitialFocus
+import com.stormnes.emulator.ui.common.stormGamepadTextField
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.ui.theme.Manrope
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonMono
@@ -142,12 +150,14 @@ fun RomCheatsTab(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
+                        val addSrc = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFFFF0055).copy(alpha = 0.45f))
-                                .clickable {
+                                .stormTvFocusRing(addSrc, shape = RoundedCornerShape(8.dp))
+                                .clickable(interactionSource = addSrc, indication = LocalIndication.current) {
                                     editingCheat = null
                                     showEditor = true
                                 }
@@ -194,12 +204,14 @@ fun RomCheatsTab(
         // Search Filter Bar
         if (cheats.isNotEmpty()) {
             item(key = "cheats_search") {
+                val searchFocus = remember { FocusRequester() }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.surface2)
                         .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .pointerInput(Unit) { detectTapGestures { runCatching { searchFocus.requestFocus() } } }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -224,7 +236,9 @@ fun RomCheatsTab(
                             singleLine = true,
                             textStyle = TextStyle(color = colors.text, fontSize = 13.sp, fontFamily = SpaceGrotesk),
                             cursorBrush = SolidColor(Color(0xFFFF0055)),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .stormGamepadTextField(searchFocus, shape = RoundedCornerShape(8.dp), singleLine = true),
                         )
                     }
                     if (searchQuery.isNotEmpty()) {
@@ -302,6 +316,9 @@ fun RomCheatsTab(
         var name by remember(editingCheat) { mutableStateOf(editingCheat?.name ?: "") }
         var code by remember(editingCheat) { mutableStateOf(editingCheat?.code ?: "") }
         val onAccent = if (colors.green.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
+        val nameFocus = remember { FocusRequester() }
+        val codeFocus = remember { FocusRequester() }
+        StormRequestInitialFocus(nameFocus, editingCheat?.id ?: "new")
 
         StormDsDialogScaffold(
             onDismiss = { showEditor = false },
@@ -332,6 +349,7 @@ fun RomCheatsTab(
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.surface2)
                         .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .pointerInput(Unit) { detectTapGestures { runCatching { nameFocus.requestFocus() } } }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     if (name.isEmpty()) {
@@ -343,7 +361,9 @@ fun RomCheatsTab(
                         singleLine = true,
                         textStyle = TextStyle(color = colors.text, fontFamily = SpaceGrotesk, fontSize = 14.5.sp),
                         cursorBrush = SolidColor(colors.green),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .stormGamepadTextField(nameFocus, shape = RoundedCornerShape(8.dp), singleLine = true),
                     )
                 }
 
@@ -360,6 +380,7 @@ fun RomCheatsTab(
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.surface2)
                         .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .pointerInput(Unit) { detectTapGestures { runCatching { codeFocus.requestFocus() } } }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     if (code.isEmpty()) {
@@ -370,16 +391,20 @@ fun RomCheatsTab(
                         onValueChange = { code = it },
                         textStyle = TextStyle(color = Color(0xFF4ADE80), fontFamily = FontFamily.Monospace, fontSize = 13.sp),
                         cursorBrush = SolidColor(colors.green),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .stormGamepadTextField(codeFocus, shape = RoundedCornerShape(8.dp), singleLine = false),
                     )
                 }
 
+                val saveSrc = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.green)
-                        .clickable {
+                        .stormTvFocusRing(saveSrc, shape = RoundedCornerShape(12.dp))
+                        .clickable(interactionSource = saveSrc, indication = LocalIndication.current) {
                             val cleanCode = code.trim()
                             if (cleanCode.isBlank()) return@clickable
                             val cleanName = name.trim().ifBlank { cleanCode.take(24) }

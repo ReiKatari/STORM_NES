@@ -8,9 +8,11 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,8 +39,11 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.DashboardCustomize
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +72,8 @@ import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.ui.common.LocalIsTvMode
 import com.stormnes.emulator.ui.common.StormBackButtonBottomPadding
+import com.stormnes.emulator.ui.common.StormChoiceOption
+import com.stormnes.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormnes.emulator.ui.common.stormModalBackBarReservedHeight
 import com.stormnes.emulator.ui.common.StormRequestInitialFocus
 import com.stormnes.emulator.ui.common.UnifiedBackButton
@@ -74,7 +82,12 @@ import com.stormnes.emulator.ui.common.stormHorizontalSafePadding
 import com.stormnes.emulator.ui.common.stormTopSystemBarPadding
 import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.ui.common.tvOverscanPadding
+import com.stormnes.emulator.ui.emulator.overlay.FAST_FORWARD_RADIAL_SPEEDS
 import com.stormnes.emulator.ui.emulator.overlay.Pc10HintInfo
+import com.stormnes.emulator.ui.emulator.overlay.REWIND_RADIAL_SPEEDS
+import com.stormnes.emulator.ui.emulator.overlay.formatFastForwardLabel
+import com.stormnes.emulator.ui.emulator.overlay.formatRewindSpeedLabel
+import com.stormnes.emulator.ui.emulator.overlay.isUnlimitedFastForward
 import com.stormnes.emulator.ui.ra.GameAchievementsDialog
 import com.stormnes.emulator.ui.ra.RaMeasuredProgress
 import com.stormnes.emulator.ui.settings.VideoInterlockCompactLine
@@ -92,7 +105,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.platform.LocalResources
 
-private enum class PauseSubDialog { NONE, SLOTS, VIDEO, AUDIO_MIXER, CHEATS, SENSORS, NETPLAY, ACHIEVEMENTS, CUSTOMIZER }
+private enum class PauseSubDialog { NONE, SLOTS, VIDEO, AUDIO_MIXER, CHEATS, SENSORS, NETPLAY, ACHIEVEMENTS, CUSTOMIZER, SPEED_FF, SPEED_REWIND }
 
 private enum class ConfirmAction { NONE, RESET, EXIT }
 
@@ -255,7 +268,7 @@ fun PauseMenuOverlay(
     val reservedBackBar = stormModalBackBarReservedHeight()
     Box(
         modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (colors.isDark) 0.84f else 0.68f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onResume() },
+            .pointerInput(Unit) { detectTapGestures { onResume() } },
     ) {
         Box(
             modifier = Modifier.fillMaxSize().stormTopSystemBarPadding().stormHorizontalSafePadding().tvOverscanPadding(isTv)
@@ -265,7 +278,7 @@ fun PauseMenuOverlay(
             Column(
                 modifier = Modifier.widthIn(max = panelMaxWidth).fillMaxWidth()
                     .let { if (isLandscape) it.fillMaxHeight() else it }
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
+                    .pointerInput(Unit) { detectTapGestures { } },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 PauseTopTelemetryCard(
@@ -297,6 +310,54 @@ fun PauseMenuOverlay(
 
                 VideoInterlockCompactLine(state = pauseVideoInterlock, modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 2.dp)) { subDialog = PauseSubDialog.VIDEO }
                 PauseNetplayStatusBanner(linkStatus = linkStatus, onOpenMultiplayer = { subDialog = PauseSubDialog.NETPLAY }, modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 2.dp))
+
+                // Quick Speed Pickers (Fast-Forward & Rewind Speed - directly accessible on both Touch & Gamepad)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalEdge, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val ffSpeedSrc = remember { MutableInteractionSource() }
+                    val rwSpeedSrc = remember { MutableInteractionSource() }
+                    val ffLabelText = formatFastForwardLabel(cfg.fastForwardMultiplier, stringResource(R.string.ff_speed_unlimited))
+                    val rwLabelText = formatRewindSpeedLabel(cfg.rewindSpeedMultiplier)
+                    Row(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                            .stormTvFocusRing(ffSpeedSrc, shape = RoundedCornerShape(10.dp))
+                            .clickable(interactionSource = ffSpeedSrc, indication = LocalIndication.current) { subDialog = PauseSubDialog.SPEED_FF }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                            Icon(Icons.Filled.FastForward, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(stringResource(R.string.pause_fast_forward), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Text(ffLabelText, color = colors.green, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                            .stormTvFocusRing(rwSpeedSrc, shape = RoundedCornerShape(10.dp))
+                            .clickable(interactionSource = rwSpeedSrc, indication = LocalIndication.current) {
+                                if (raHardcoreActive) onHardcoreBlocked(resources.getString(R.string.ra_hardcore_blocked_rewind))
+                                else subDialog = PauseSubDialog.SPEED_REWIND
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                            Icon(Icons.Filled.History, contentDescription = null, tint = Color(0xFFA855F7), modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(stringResource(R.string.pause_rewind), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Text(rwLabelText, color = Color(0xFFA855F7), fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(gridColumns),
@@ -373,7 +434,7 @@ fun PauseMenuOverlay(
         }
 
         Box(
-            modifier = Modifier.align(Alignment.BottomCenter).stormHorizontalSafePadding().padding(bottom = StormBackButtonBottomPadding),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().stormHorizontalSafePadding().padding(bottom = StormBackButtonBottomPadding),
             contentAlignment = Alignment.Center,
         ) { UnifiedBackButton(onClick = onResume) }
     }
@@ -434,6 +495,50 @@ fun PauseMenuOverlay(
             },
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
+        PauseSubDialog.SPEED_FF -> {
+            val maxWord = stringResource(R.string.ff_speed_unlimited)
+            val selIdx = FAST_FORWARD_RADIAL_SPEEDS.indexOfFirst { opt ->
+                if (opt.isUnlimited) isUnlimitedFastForward(cfg.fastForwardMultiplier)
+                else kotlin.math.abs(cfg.fastForwardMultiplier - opt.multiplier) < 0.08f
+            }.let { if (it >= 0) it else 1 }
+            val opts = FAST_FORWARD_RADIAL_SPEEDS.map { opt ->
+                StormChoiceOption(if (opt.isUnlimited) maxWord else opt.label)
+            }
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.ff_speed_title),
+                subtitle = opts[selIdx].title,
+                icon = Icons.Filled.Speed,
+                options = opts,
+                selectedIndex = selIdx,
+                onSelect = { idx ->
+                    val chosen = FAST_FORWARD_RADIAL_SPEEDS.getOrElse(idx) { FAST_FORWARD_RADIAL_SPEEDS[1] }.multiplier
+                    NesPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = chosen) }
+                    onConfigApplied()
+                    subDialog = PauseSubDialog.NONE
+                },
+                onDismiss = { subDialog = PauseSubDialog.NONE },
+            )
+        }
+        PauseSubDialog.SPEED_REWIND -> {
+            val selIdx = REWIND_RADIAL_SPEEDS.indexOfFirst { opt ->
+                kotlin.math.abs(cfg.rewindSpeedMultiplier - opt.multiplier) < 0.08f
+            }.let { if (it >= 0) it else 1 }
+            val opts = REWIND_RADIAL_SPEEDS.map { StormChoiceOption(it.label) }
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.rewind_speed_title),
+                subtitle = opts[selIdx].title,
+                icon = Icons.Filled.History,
+                options = opts,
+                selectedIndex = selIdx,
+                onSelect = { idx ->
+                    val chosen = REWIND_RADIAL_SPEEDS.getOrElse(idx) { REWIND_RADIAL_SPEEDS[1] }.multiplier
+                    NesPrefs.updateCoreConfig { it.copy(rewindSpeedMultiplier = chosen) }
+                    onConfigApplied()
+                    subDialog = PauseSubDialog.NONE
+                },
+                onDismiss = { subDialog = PauseSubDialog.NONE },
+            )
+        }
         PauseSubDialog.NONE -> {}
     }
 }
@@ -446,14 +551,14 @@ private fun PauseConfirmationModal(isReset: Boolean, onCancel: () -> Unit, onCon
     BackHandler { onCancel() }
     Box(
         modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onCancel() },
+            .pointerInput(Unit) { detectTapGestures { onCancel() } },
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(28.dp).widthIn(max = 330.dp).clip(RoundedCornerShape(20.dp))
                 .background(colors.surface).border(1.dp, colors.line, RoundedCornerShape(20.dp))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
+                .pointerInput(Unit) { detectTapGestures { } }
                 .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 16.dp),
         ) {
             Icon(if (isReset) Icons.Filled.RestartAlt else Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = colors.red, modifier = Modifier.size(34.dp))

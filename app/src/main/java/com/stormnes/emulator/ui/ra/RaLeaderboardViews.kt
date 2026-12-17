@@ -1,9 +1,11 @@
 package com.stormnes.emulator.ui.ra
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +60,7 @@ import com.stormnes.emulator.data.RaGameSession
 import com.stormnes.emulator.data.RaLeaderboard
 import com.stormnes.emulator.data.RaLeaderboardEntry
 import com.stormnes.emulator.data.RetroAchievementsClient
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.ui.theme.Manrope
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonColors
@@ -380,6 +383,7 @@ fun WatermelonAchievementList(
                     BucketLabel(stringResource(R.string.ra_tab_leaderboards))
                 }
                 items(session.leaderboards, key = { "lb_${it.id}" }) { lb ->
+                    val lbSrc = remember(lb.id) { MutableInteractionSource() }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -387,7 +391,8 @@ fun WatermelonAchievementList(
                             .padding(bottom = 8.dp)
                             .clip(RoundedCornerShape(13.dp))
                             .background(colors.surface2)
-                            .clickable {
+                            .stormTvFocusRing(lbSrc, shape = RoundedCornerShape(13.dp))
+                            .clickable(interactionSource = lbSrc, indication = LocalIndication.current) {
                                 selectedLb = lb
                                 lbEntries = emptyList()
                                 lbLoading = true
@@ -610,6 +615,7 @@ private fun <T> ConsoleChipRow(
     ) {
         items(options) { option ->
             val isSelected = option == selected
+            val chipSrc = remember(option) { MutableInteractionSource() }
             Text(
                 text = label(option),
                 color = if (isSelected) Color.White else colors.text3,
@@ -621,7 +627,8 @@ private fun <T> ConsoleChipRow(
                 modifier = Modifier
                     .clip(RoundedCornerShape(13.dp))
                     .background(if (isSelected) colors.red else colors.surface2)
-                    .clickable { onSelected(option) }
+                    .stormTvFocusRing(chipSrc, shape = RoundedCornerShape(13.dp))
+                    .clickable(interactionSource = chipSrc, indication = LocalIndication.current) { onSelected(option) }
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
@@ -632,12 +639,14 @@ private fun <T> ConsoleChipRow(
 private fun MissableToggleChip(active: Boolean, onToggle: () -> Unit) {
     val colors = watermelon
     val gold = Color(0xFFFACC15)
+    val chipSrc = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(RoundedCornerShape(13.dp))
             .background(if (active) gold else colors.surface2)
-            .clickable(onClick = onToggle)
+            .stormTvFocusRing(chipSrc, shape = RoundedCornerShape(13.dp))
+            .clickable(interactionSource = chipSrc, indication = LocalIndication.current, onClick = onToggle)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Icon(

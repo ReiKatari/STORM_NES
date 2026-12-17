@@ -205,4 +205,5 @@
     <string name="overlay_left_mode_arcade_lever">Left control: 8-Way Arcade Lever</string>
     <string name="overlay_left_mode_arcade_floating">Left control: Floating Arcade Stick</string>
     <string name="input_stick_deadzone">Stick Deadzone</string>
+    <string name="input_assigned_controller">Assigned controller</string>
 </resources>

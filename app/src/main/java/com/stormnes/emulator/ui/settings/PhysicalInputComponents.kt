@@ -24,8 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Cached
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Eject
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
@@ -440,3 +442,138 @@ private fun formatKeyCodeChip(keyCode: Int): Pair<ImageVector, String> {
 
 @Composable
 internal fun actionLabel(action: PhysicalAction): String = stringResource(actionLabelRes(action))
+
+@Composable
+internal fun InputSummaryCard3D(
+    mappedCount: Int,
+    totalCount: Int,
+    style: NesButtonStyle,
+    onAutoMap: () -> Unit,
+    onClearAll: () -> Unit,
+) {
+    val colors = watermelon
+    val shape = RoundedCornerShape(16.dp)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color.Black.copy(alpha = if (colors.isDark) 0.45f else 0.14f))
+            .padding(bottom = 3.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(colors.surface2, colors.surface)))
+                .border(1.2.dp, style.glow.copy(alpha = 0.45f), shape)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Mini3DCap("A", style.btnATop to style.btnABottom, style.glow)
+                    Mini3DCap("B", style.btnBTop to style.btnBBottom, style.glow)
+                    Mini3DCap("L", style.shoulderTop to style.shoulderBottom, style.glow)
+                    Mini3DCap("R", style.shoulderTop to style.shoulderBottom, style.glow)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.ctrl_gamepad),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colors.greenDim)
+                            .border(1.dp, colors.green.copy(alpha = 0.40f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.input_mapped_count_fmt, mappedCount, totalCount),
+                            color = colors.green,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Elevated3DActionButton(
+                    label = stringResource(R.string.input_auto_map),
+                    icon = Icons.Filled.AutoFixHigh,
+                    accent = colors.green,
+                    onClick = onAutoMap,
+                    modifier = Modifier.weight(1f),
+                )
+                Elevated3DActionButton(
+                    label = stringResource(R.string.input_clear_all),
+                    icon = Icons.Filled.DeleteOutline,
+                    accent = colors.red,
+                    onClick = onClearAll,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Elevated3DActionButton(
+    label: String,
+    icon: ImageVector,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    val shape = RoundedCornerShape(11.dp)
+    val btnSrc = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(accent.copy(alpha = if (colors.isDark) 0.25f else 0.16f))
+            .padding(bottom = 2.5.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.18f), colors.surface2)))
+                .border(1.1.dp, accent.copy(alpha = 0.55f), shape)
+                .stormTvFocusRing(btnSrc, shape = shape)
+                .clickable(interactionSource = btnSrc, indication = LocalIndication.current, onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = label,
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

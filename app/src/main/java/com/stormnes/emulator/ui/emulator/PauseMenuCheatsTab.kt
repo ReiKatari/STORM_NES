@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,6 +46,8 @@ import com.stormnes.emulator.model.CheatItem
 import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.ui.common.StormDsDialogScaffold
 import com.stormnes.emulator.ui.common.StormDsSwitch
+import com.stormnes.emulator.ui.common.StormRequestInitialFocus
+import com.stormnes.emulator.ui.common.stormGamepadTextField
 import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
@@ -75,6 +78,11 @@ internal fun CheatsDialog(
             modifier = Modifier.weight(1f, fill = false).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            val nameFocus = remember { FocusRequester() }
+            val codeFocus = remember { FocusRequester() }
+            val nameSrc = remember { MutableInteractionSource() }
+            val codeSrc = remember { MutableInteractionSource() }
+            StormRequestInitialFocus(nameFocus, "cheats_dialog")
             val tfColors = TextFieldDefaults.outlinedTextFieldColors(
                 textColor = colors.text,
                 focusedBorderColor = colors.green,
@@ -87,15 +95,22 @@ internal fun CheatsDialog(
                 onValueChange = { newName = it },
                 label = { Text(stringResource(R.string.cheat_name_hint)) },
                 singleLine = true,
+                interactionSource = nameSrc,
                 colors = tfColors,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .stormGamepadTextField(nameFocus, shape = RoundedCornerShape(8.dp), singleLine = true, interactionSource = nameSrc),
             )
             OutlinedTextField(
                 value = newCode,
                 onValueChange = { newCode = it },
                 label = { Text(stringResource(R.string.cheat_code_hint)) },
+                singleLine = true,
+                interactionSource = codeSrc,
                 colors = tfColors,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .stormGamepadTextField(codeFocus, shape = RoundedCornerShape(8.dp), singleLine = true, interactionSource = codeSrc),
             )
             val addSrc = remember { MutableInteractionSource() }
             Box(

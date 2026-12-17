@@ -73,6 +73,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
     private float _fastForwardMult = 1.0f;
     private float _rewindSpeedMult = 1.0f;
     private float _rewindStepAccum;
+    private int _rewindInterval = 1;
     private bool _fastForwardActive;
     private volatile bool _muteAudioOnFastForward;
     private volatile bool _swapP1P2Ports;
@@ -231,6 +232,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
         cfg.rewind_enabled = (settings.RewindEnabled && !effHardcore) ? 1 : 0;
         cfg.rewind_buffer_mb = Math.Clamp(settings.RewindBufferMb, 4, 128);
         cfg.rewind_interval = Math.Clamp(settings.RewindInterval, 1, 10);
+        _rewindInterval = cfg.rewind_interval;
         cfg.dynamic_rate_control = settings.DynamicRateControl ? 1 : 0;
         cfg.drc_max_skew = Math.Clamp(settings.DrcMaxSkew, 0.001f, 0.05f);
         cfg.optimization_profile = (int)settings.OptimizationProfile;
@@ -958,8 +960,9 @@ public sealed unsafe class NesEmulatorSession : IDisposable
                         NativeCoreBindings.storm_nes_flush_rewind_audio(_ctx);
                         _audioOut.ResetQueue();
                     }
-                    _rewindStepAccum += _rewindSpeedMult;
+                    _rewindStepAccum += _rewindSpeedMult / Math.Max(1, _rewindInterval);
                     bool didRewind = false;
+                    bool stepFailed = false;
                     while (_rewindStepAccum >= 1f)
                     {
                         _rewindStepAccum -= 1f;
@@ -970,6 +973,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
                         else
                         {
                             _rewindStepAccum = 0f;
+                            stepFailed = true;
                             break;
                         }
                     }
@@ -980,7 +984,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
                     rumble = 0f;
                     _lastRumble = 0f;
                     rwAvail = NativeCoreBindings.storm_nes_rewind_available_frames(_ctx);
-                    if (!didRewind || rwAvail <= 0)
+                    if (stepFailed || rwAvail <= 0)
                     {
                         _latchedRewindActive = false;
                         _keyboardRewindHeld = false;

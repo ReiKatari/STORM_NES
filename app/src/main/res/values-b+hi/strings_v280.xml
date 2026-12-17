@@ -205,4 +205,5 @@
     <string name="overlay_left_mode_arcade_lever">बायां नियंत्रण: 8-दिशा आर्केड लीवर</string>
     <string name="overlay_left_mode_arcade_floating">बायां नियंत्रण: फ़्लोटिंग आर्केड स्टिक</string>
     <string name="input_stick_deadzone">स्टिक डेडज़ोन</string>
+    <string name="input_assigned_controller">नियत नियंत्रक</string>
 </resources>

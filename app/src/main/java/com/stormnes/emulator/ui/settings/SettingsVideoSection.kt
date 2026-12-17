@@ -28,6 +28,7 @@ import com.stormnes.emulator.model.NesCoreConfig
 import com.stormnes.emulator.ui.common.NES_PALETTE_RES_IDS
 import com.stormnes.emulator.ui.common.StormChoiceOption
 import com.stormnes.emulator.ui.common.StormDsPreferenceCard
+import com.stormnes.emulator.ui.emulator.skin.SystemBezelStyle
 import com.stormnes.emulator.ui.common.StormDsPreferenceCategory
 import com.stormnes.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormnes.emulator.ui.common.StormDsSwitchPreferenceCard
@@ -50,6 +51,7 @@ internal fun SettingsVideoSection(
     onOpenChoice: (SettingsChoiceKind) -> Unit,
     onOpenVulkanDriverSheet: () -> Unit,
     onImportShader: (ConsoleSystem) -> Unit,
+    onOpenBezelDialog: ((ConsoleSystem) -> Unit)? = null,
 ) {
     val colors = watermelon
     val vkSupported = gfxTelemetry.vulkanSupported
@@ -92,12 +94,12 @@ internal fun SettingsVideoSection(
         StormDsPreferenceCategory(stringResource(R.string.vid_vulkan_driver_cat))
         val installedDrivers = NesPrefs.installedVulkanDriversState.value
         val activeDriverObj = cfg.customVulkanDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-            installedDrivers.firstOrNull { it.soPath == path }
+            VulkanDriverManager.findInstalledDriverByPath(path, installedDrivers)
         }
         val activeDriverSub = if (cfg.customVulkanDriverPath.isBlank()) {
             stringResource(R.string.vid_driver_active_system)
         } else {
-            val name = activeDriverObj?.displayName ?: File(cfg.customVulkanDriverPath).name
+            val name = activeDriverObj?.formattedDetailedLabel() ?: File(cfg.customVulkanDriverPath).name
             stringResource(R.string.vid_driver_active_custom_fmt, name)
         }
         StormDsPreferenceCard(
@@ -351,5 +353,19 @@ internal fun SettingsVideoSection(
                 isWarning = true,
             )
         }
+    }
+    if (onOpenBezelDialog != null) {
+        val activeTabOverlay = NesPrefs.overlayStateFor(shaderTabSystem).value
+        val bezelLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2
+        StormDsPreferenceCard(
+            title = stringResource(R.string.ctrl_bezel_fmt, shaderTabSystem.label),
+            summary = if (bezelLocked) {
+                stringResource(R.string.video_interlock_locked_by_skin)
+            } else {
+                stringResource(SystemBezelStyle.fromKey(activeTabOverlay.bezelStyle).labelRes)
+            },
+            enabled = !bezelLocked,
+            onClick = { onOpenBezelDialog(shaderTabSystem) },
+        )
     }
 }

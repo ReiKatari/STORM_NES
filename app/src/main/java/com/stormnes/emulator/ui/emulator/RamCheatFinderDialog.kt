@@ -1,8 +1,10 @@
 package com.stormnes.emulator.ui.emulator
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -40,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormnes.emulator.R
 import com.stormnes.emulator.ui.common.StormDsDialogScaffold
+import com.stormnes.emulator.ui.common.StormRequestInitialFocus
+import com.stormnes.emulator.ui.common.stormGamepadTextField
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonMono
@@ -78,6 +84,9 @@ fun RamCheatFinderDialog(
     var matchCount by remember { mutableIntStateOf(-1) }
     var hits by remember { mutableStateOf<List<RamSearchHit>>(emptyList()) }
     var statusText by remember { mutableStateOf(resources.getString(R.string.ram_hint_initial)) }
+    val searchFieldFocus = remember { FocusRequester() }
+    val writeFieldFocus = remember { FocusRequester() }
+    StormRequestInitialFocus(searchFieldFocus, Unit)
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -99,12 +108,14 @@ fun RamCheatFinderDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     regions.forEach { (reg, lblRes) ->
                         val active = selectedRegion == reg
+                        val regSrc = remember(reg) { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(if (active) colors.green else colors.surface2)
-                                .clickable { selectedRegion = reg }
+                                .stormTvFocusRing(regSrc, shape = RoundedCornerShape(9.dp))
+                                .clickable(interactionSource = regSrc, indication = LocalIndication.current) { selectedRegion = reg }
                                 .padding(vertical = 7.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -116,12 +127,14 @@ fun RamCheatFinderDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     listOf(1 to R.string.ram_8bit, 2 to R.string.ram_16bit, 4 to R.string.ram_32bit).forEach { (sz, lblRes) ->
                         val active = valueSize == sz
+                        val szSrc = remember(sz) { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(if (active) Color(0xFF38BDF8) else colors.surface2)
-                                .clickable { valueSize = sz }
+                                .stormTvFocusRing(szSrc, shape = RoundedCornerShape(9.dp))
+                                .clickable(interactionSource = szSrc, indication = LocalIndication.current) { valueSize = sz }
                                 .padding(vertical = 6.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -145,7 +158,9 @@ fun RamCheatFinderDialog(
                         label = { Text(stringResource(R.string.ram_search_val)) },
                         singleLine = true,
                         colors = tfColors,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .stormGamepadTextField(searchFieldFocus, shape = RoundedCornerShape(8.dp), singleLine = true),
                     )
                     OutlinedTextField(
                         value = writeInput,
@@ -153,7 +168,9 @@ fun RamCheatFinderDialog(
                         label = { Text(stringResource(R.string.ram_write_val)) },
                         singleLine = true,
                         colors = tfColors,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .stormGamepadTextField(writeFieldFocus, shape = RoundedCornerShape(8.dp), singleLine = true),
                     )
                 }
 
@@ -261,11 +278,13 @@ fun RamCheatFinderDialog(
 
 @Composable
 private fun RamBtn(label: String, bg: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(bg)
-            .clickable(onClick = onClick)
+            .stormTvFocusRing(src, shape = RoundedCornerShape(8.dp))
+            .clickable(interactionSource = src, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {

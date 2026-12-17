@@ -68,6 +68,7 @@ internal data class PendingDriverInstall(
     val urls: List<String>,
     val sourceRepo: String,
     val assetFileName: String,
+    val fallbackVersion: String? = null,
 )
 
 @Composable

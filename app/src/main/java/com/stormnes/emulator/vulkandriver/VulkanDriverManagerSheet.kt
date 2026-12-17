@@ -161,6 +161,7 @@ fun VulkanDriverManagerSheet(
                 fallbackDisplayName = req.displayName,
                 sourceRepo = req.sourceRepo,
                 assetFileName = req.assetFileName,
+                fallbackVersion = req.fallbackVersion,
             ) { bytes, total, pct ->
                 downloadState = DriverDownloadState.Downloading(
                     key = req.downloadKey,
@@ -192,6 +193,7 @@ fun VulkanDriverManagerSheet(
             urls = asset.allUrls(),
             sourceRepo = repo.id,
             assetFileName = asset.name,
+            fallbackVersion = release.tagName.takeIf { it.isNotBlank() },
         )
         val warn8xx = gpuProfile.isAdrenoTurnipCapable &&
             VulkanDriverRepository.isDriverPotentiallyIncompatibleWithAdreno8xx(
@@ -228,6 +230,7 @@ fun VulkanDriverManagerSheet(
                 urls = urls,
                 sourceRepo = "storm_driver",
                 assetFileName = liveAsset?.name ?: "STORM_DRIVER_${latestVer}.zip",
+                fallbackVersion = liveRelease?.tagName?.takeIf { it.isNotBlank() } ?: latestVer,
             )
         )
     }
@@ -282,7 +285,7 @@ fun VulkanDriverManagerSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        StormDialogImmersiveEffect()
+        StormDialogImmersiveEffect(onBack = onDismiss)
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = colors.bg,

@@ -75,6 +75,7 @@ Java_ru_stormgames_nes_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) 
     static thread_local uint32_t applied_gen = 0;
     static thread_local storm::AdpfHintSession adpf;
     static thread_local int64_t adpf_last_target_ns = 0;
+    static thread_local uint32_t adpf_report_div = 0;
 
     uint32_t cur_gen = g_thread_policy_gen.load(std::memory_order_relaxed);
     if (applied_gen != cur_gen) {
@@ -101,8 +102,12 @@ Java_ru_stormgames_nes_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) 
     int rc = storm_nes_run_frame(ctx);
     const auto t1 = std::chrono::steady_clock::now();
     if (adpf_on && rc == 0) {
-        const int64_t elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count();
-        adpf.report_actual_duration(elapsed_ns);
+        if ((++adpf_report_div & 7u) == 0u) {
+            const int64_t elapsed_ns = std::clamp<int64_t>(
+                static_cast<int64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count()),
+                static_cast<int64_t>(100000), static_cast<int64_t>(100000000));
+            adpf.report_actual_duration(elapsed_ns);
+        }
     }
     if (rc == 0) storm::pp_bump_frame_seq();
     return rc;

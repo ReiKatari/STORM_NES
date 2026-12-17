@@ -205,4 +205,5 @@
     <string name="overlay_left_mode_arcade_lever">Control izquierdo: Palanca arcade 8 vías</string>
     <string name="overlay_left_mode_arcade_floating">Control izquierdo: Joystick arcade flotante</string>
     <string name="input_stick_deadzone">Zona muerta del stick</string>
+    <string name="input_assigned_controller">Mando asignado</string>
 </resources>
