@@ -134,7 +134,7 @@ class StormNesTesterFixesTest {
 
         val header = File(dir, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserHeader.kt").readText()
         assertTrue("Home header must expose Full Exit button & confirm dialog", header.contains("showFullExitConfirm"))
-        assertTrue("Home header must use STORM GCW-style StormIconDropdown Sort Bar (E256)", header.contains("StormIconDropdown") && header.contains("Icons.Filled.SortByAlpha"))
+        assertTrue("Home header must use STORM GCW-style StormIconDropdown Sort Bar (E256)", header.contains("StormIconDropdown") && header.contains("R.drawable.ic_sort_az"))
     }
 
     @Test
