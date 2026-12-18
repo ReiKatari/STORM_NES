@@ -80,7 +80,6 @@ internal fun SettingsOverlaySection(
     val dpadStyleLabel = stringResource(
         when (ov.effectiveDpadStyle(controlsTabSystem)) {
             "classic" -> R.string.dpad_style_classic
-            "disc" -> R.string.dpad_style_disc
             else -> R.string.dpad_style_sculpted
         },
     )
@@ -260,16 +259,16 @@ internal fun SettingsOverlaySection(
 
     StormDsPreferenceCategory(stringResource(sectionTitleRes))
     val bezelIsActive = !ov.bezelStyle.equals("none", ignoreCase = true)
-    val skinLocked = bezelIsActive || cfg.aspectMode == 2 || cfg.depth3dMode != 0
-    val bezelLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2
-    if (bezelIsActive) {
+    val skinLocked = (!cfg.autoSkinBezelOrientation && bezelIsActive) || cfg.aspectMode == 2 || cfg.depth3dMode != 0
+    val bezelLocked = (!cfg.autoSkinBezelOrientation && cfg.consoleSkinEnabled) || cfg.aspectMode == 2
+    if (!cfg.autoSkinBezelOrientation && bezelIsActive) {
         InterlockInlineHint(
             message = stringResource(R.string.video_interlock_locked_by_bezel),
             actionLabel = stringResource(R.string.video_interlock_disable_bezel),
             isWarning = true,
             onAction = { NesPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(bezelStyle = "none") } },
         )
-    } else if (cfg.consoleSkinEnabled) {
+    } else if (!cfg.autoSkinBezelOrientation && cfg.consoleSkinEnabled) {
         InterlockInlineHint(
             message = stringResource(R.string.video_interlock_locked_by_skin),
             actionLabel = stringResource(R.string.video_interlock_disable_skin),
@@ -278,14 +277,22 @@ internal fun SettingsOverlaySection(
         )
     }
     StormDsSwitchPreferenceCard(
+        title = stringResource(R.string.auto_skin_bezel_title),
+        summary = stringResource(R.string.auto_skin_bezel_sub),
+        checked = cfg.autoSkinBezelOrientation,
+        onCheckedChange = { c -> NesPrefs.setAutoSkinBezelOrientation(c, controlsTabSystem) },
+    )
+    StormDsSwitchPreferenceCard(
         title = stringResource(R.string.ctrl_skin_enabled),
         summary = if (skinLocked) stringResource(R.string.video_interlock_locked_by_bezel) else stringResource(R.string.ctrl_skin_enabled_sub),
-        checked = cfg.consoleSkinEnabled && !bezelIsActive,
+        checked = cfg.consoleSkinEnabled && (cfg.autoSkinBezelOrientation || !bezelIsActive),
         enabled = !skinLocked,
         onCheckedChange = { c ->
             NesPrefs.setConsoleSkinEnabled(c)
             if (c) {
-                NesPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(bezelStyle = "none") }
+                if (!cfg.autoSkinBezelOrientation) {
+                    NesPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(bezelStyle = "none") }
+                }
                 if (cfg.aspectMode == 2 || cfg.depth3dMode != 0) {
                     onUpdateConfig {
                         it.copy(

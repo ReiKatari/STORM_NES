@@ -303,10 +303,12 @@ object NesPrefs {
 
     fun setConsoleSkinEnabled(enabled: Boolean) {
         if (enabled) {
-            ConsoleSystem.entries.forEach { sys ->
-                val cur = getOverlayProfile(sys)
-                if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
-                    saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+            if (!coreConfigState.value.autoSkinBezelOrientation) {
+                ConsoleSystem.entries.forEach { sys ->
+                    val cur = getOverlayProfile(sys)
+                    if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                        saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                    }
                 }
             }
             updateCoreConfig {
@@ -321,6 +323,28 @@ object NesPrefs {
         }
     }
 
+    fun setAutoSkinBezelOrientation(enabled: Boolean, activeSystem: ConsoleSystem? = null) {
+        if (enabled) {
+            val targets = activeSystem?.let { listOf(it) } ?: ConsoleSystem.entries
+            targets.forEach { sys ->
+                val cur = getOverlayProfile(sys)
+                if (cur.bezelStyle.isBlank() || cur.bezelStyle.equals("none", ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = "hardware_art"))
+                }
+            }
+            updateCoreConfig {
+                it.copy(
+                    autoSkinBezelOrientation = true,
+                    consoleSkinEnabled = true,
+                    aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
+                    depth3dMode = 0,
+                )
+            }
+        } else {
+            updateCoreConfig { it.copy(autoSkinBezelOrientation = false) }
+        }
+    }
+
     private fun loadCoreConfig(): NesCoreConfig {
         val raw = prefs.getString("core_config_json", null)
         if (!raw.isNullOrBlank()) {
@@ -331,11 +355,17 @@ object NesPrefs {
                 } else {
                     decoded.sgwDirectPlayEnabled
                 }
-                return sanitizeCoreConfig(decoded.copy(sgwDirectPlayEnabled = directPlayPref))
+                val autoSkinBezelPref = if (prefs.contains("auto_skin_bezel_orientation")) {
+                    prefs.getBoolean("auto_skin_bezel_orientation", decoded.autoSkinBezelOrientation)
+                } else {
+                    decoded.autoSkinBezelOrientation
+                }
+                return sanitizeCoreConfig(decoded.copy(sgwDirectPlayEnabled = directPlayPref, autoSkinBezelOrientation = autoSkinBezelPref))
             }
         }
         val directPlay = prefs.getBoolean("sgw_direct_play_enabled", false)
-        return NesCoreConfig(sgwDirectPlayEnabled = directPlay)
+        val autoSkinBezel = prefs.getBoolean("auto_skin_bezel_orientation", false)
+        return NesCoreConfig(sgwDirectPlayEnabled = directPlay, autoSkinBezelOrientation = autoSkinBezel)
     }
 
     fun updateCoreConfig(transform: (NesCoreConfig) -> NesCoreConfig) {
@@ -346,6 +376,7 @@ object NesPrefs {
             prefs.edit()
                 .putString("core_config_json", json.encodeToString(next))
                 .putBoolean("sgw_direct_play_enabled", next.sgwDirectPlayEnabled)
+                .putBoolean("auto_skin_bezel_orientation", next.autoSkinBezelOrientation)
                 .apply()
         }
     }
@@ -385,7 +416,7 @@ object NesPrefs {
         val prev = getOverlayProfile(system)
         val rawNext = transform(prev)
         val next = normalizeOverlayProfile(system, rawNext)
-        if (!next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
+        if (!next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled && !coreConfigState.value.autoSkinBezelOrientation) {
             updateCoreConfig { it.copy(consoleSkinEnabled = false) }
         }
         saveOverlayProfile(system, next)

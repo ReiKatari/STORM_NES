@@ -354,9 +354,15 @@ internal fun SettingsVideoSection(
             )
         }
     }
+    StormDsSwitchPreferenceCard(
+        title = stringResource(R.string.auto_skin_bezel_title),
+        summary = stringResource(R.string.auto_skin_bezel_sub),
+        checked = cfg.autoSkinBezelOrientation,
+        onCheckedChange = { c -> NesPrefs.setAutoSkinBezelOrientation(c, shaderTabSystem) },
+    )
     if (onOpenBezelDialog != null) {
         val activeTabOverlay = NesPrefs.overlayStateFor(shaderTabSystem).value
-        val bezelLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2
+        val bezelLocked = (!cfg.autoSkinBezelOrientation && cfg.consoleSkinEnabled) || cfg.aspectMode == 2
         StormDsPreferenceCard(
             title = stringResource(R.string.ctrl_bezel_fmt, shaderTabSystem.label),
             summary = if (bezelLocked) {

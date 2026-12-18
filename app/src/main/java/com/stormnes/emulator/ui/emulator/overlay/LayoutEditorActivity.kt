@@ -288,7 +288,13 @@ private fun LayoutEditorScreen(
 
             val nativeW = 256
             val nativeH = 240
-            val activeSkin = if (coreCfg.consoleSkinEnabled) {
+            val effectiveSkinEnabled = if (coreCfg.autoSkinBezelOrientation) !isLandscape else coreCfg.consoleSkinEnabled
+            val effectiveBezelStyle = if (coreCfg.autoSkinBezelOrientation) {
+                if (isLandscape) profile.bezelStyle.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: "hardware_art" else "none"
+            } else {
+                profile.bezelStyle
+            }
+            val activeSkin = if (effectiveSkinEnabled) {
                 NesSkinId.fromKey(NesPrefs.getSkinKey(activeSystem), activeSystem)
             } else {
                 NesSkinId.NONE
@@ -316,10 +322,10 @@ private fun LayoutEditorScreen(
                     dimmingPercent = NesPrefs.getSkinDimming(activeSystem),
                     modifier = Modifier.fillMaxSize(),
                 )
-            } else if (!hideSkinNow && SystemBezelStyle.fromKey(profile.bezelStyle) != SystemBezelStyle.NONE) {
+            } else if (!hideSkinNow && SystemBezelStyle.fromKey(effectiveBezelStyle) != SystemBezelStyle.NONE) {
                 ConsoleBezelOverlayView(
                     system = activeSystem,
-                    profile = profile,
+                    profile = if (profile.bezelStyle == effectiveBezelStyle) profile else profile.copy(bezelStyle = effectiveBezelStyle),
                     screenRect = viewportRect,
                     modifier = Modifier.fillMaxSize(),
                 )

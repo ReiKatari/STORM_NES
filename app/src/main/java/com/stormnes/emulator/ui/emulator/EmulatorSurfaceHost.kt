@@ -156,10 +156,17 @@ internal class EmulatorSurfaceHost(
         val sys = controller.activeSystem
         val cfg = NesPrefs.coreConfigState.value
         val ov = NesPrefs.getOverlayProfile(sys)
-        val activeScreen = if (cw > ch) ov.landscapeScreen else ov.portraitScreen
-        val skinId = if (cfg.consoleSkinEnabled) NesSkinId.fromKey(NesPrefs.getSkinKey(sys), sys) else NesSkinId.NONE
-        val cutout = if (skinId == NesSkinId.NONE && SystemBezelStyle.fromKey(ov.bezelStyle) != SystemBezelStyle.NONE) {
-            BezelRepository.getCutoutSpec(activity, ov.bezelStyle, sys)
+        val isLandscape = cw > ch
+        val activeScreen = if (isLandscape) ov.landscapeScreen else ov.portraitScreen
+        val effectiveSkinEnabled = if (cfg.autoSkinBezelOrientation) !isLandscape else cfg.consoleSkinEnabled
+        val effectiveBezelStyle = if (cfg.autoSkinBezelOrientation) {
+            if (isLandscape) ov.bezelStyle.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: "hardware_art" else "none"
+        } else {
+            ov.bezelStyle
+        }
+        val skinId = if (effectiveSkinEnabled) NesSkinId.fromKey(NesPrefs.getSkinKey(sys), sys) else NesSkinId.NONE
+        val cutout = if (skinId == NesSkinId.NONE && SystemBezelStyle.fromKey(effectiveBezelStyle) != SystemBezelStyle.NONE) {
+            BezelRepository.getCutoutSpec(activity, effectiveBezelStyle, sys)
         } else null
         val rect = PlayfieldLayoutSolver.solve(
             containerW = cw, containerH = ch,

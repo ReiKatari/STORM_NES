@@ -1,0 +1,530 @@
+{
+  "version": 1,
+  "skins": [
+    {
+      "id": "dendy__classic_3d",
+      "platform": "dendy",
+      "style": "classic_3d",
+      "assetFile": "dendy/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "dendy__pearl_white_3d",
+      "platform": "dendy",
+      "style": "pearl_white_3d",
+      "assetFile": "dendy/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "dendy__cobalt_matte_3d",
+      "platform": "dendy",
+      "style": "cobalt_matte_3d",
+      "assetFile": "dendy/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "dendy__obsidian_3d",
+      "platform": "dendy",
+      "style": "obsidian_3d",
+      "assetFile": "dendy/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "dendy__atomic_smoke_3d",
+      "platform": "dendy",
+      "style": "atomic_smoke_3d",
+      "assetFile": "dendy/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "famicom__classic_3d",
+      "platform": "famicom",
+      "style": "classic_3d",
+      "assetFile": "famicom/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "famicom__pearl_white_3d",
+      "platform": "famicom",
+      "style": "pearl_white_3d",
+      "assetFile": "famicom/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "famicom__cobalt_matte_3d",
+      "platform": "famicom",
+      "style": "cobalt_matte_3d",
+      "assetFile": "famicom/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "famicom__obsidian_3d",
+      "platform": "famicom",
+      "style": "obsidian_3d",
+      "assetFile": "famicom/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "famicom__atomic_smoke_3d",
+      "platform": "famicom",
+      "style": "atomic_smoke_3d",
+      "assetFile": "famicom/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "fds__classic_3d",
+      "platform": "fds",
+      "style": "classic_3d",
+      "assetFile": "fds/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "fds__pearl_white_3d",
+      "platform": "fds",
+      "style": "pearl_white_3d",
+      "assetFile": "fds/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "fds__cobalt_matte_3d",
+      "platform": "fds",
+      "style": "cobalt_matte_3d",
+      "assetFile": "fds/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "fds__obsidian_3d",
+      "platform": "fds",
+      "style": "obsidian_3d",
+      "assetFile": "fds/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "fds__atomic_smoke_3d",
+      "platform": "fds",
+      "style": "atomic_smoke_3d",
+      "assetFile": "fds/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nes__classic_3d",
+      "platform": "nes",
+      "style": "classic_3d",
+      "assetFile": "nes/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nes__pearl_white_3d",
+      "platform": "nes",
+      "style": "pearl_white_3d",
+      "assetFile": "nes/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nes__cobalt_matte_3d",
+      "platform": "nes",
+      "style": "cobalt_matte_3d",
+      "assetFile": "nes/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nes__obsidian_3d",
+      "platform": "nes",
+      "style": "obsidian_3d",
+      "assetFile": "nes/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nes__atomic_smoke_3d",
+      "platform": "nes",
+      "style": "atomic_smoke_3d",
+      "assetFile": "nes/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nesmaker__classic_3d",
+      "platform": "nesmaker",
+      "style": "classic_3d",
+      "assetFile": "nesmaker/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nesmaker__pearl_white_3d",
+      "platform": "nesmaker",
+      "style": "pearl_white_3d",
+      "assetFile": "nesmaker/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nesmaker__cobalt_matte_3d",
+      "platform": "nesmaker",
+      "style": "cobalt_matte_3d",
+      "assetFile": "nesmaker/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nesmaker__obsidian_3d",
+      "platform": "nesmaker",
+      "style": "obsidian_3d",
+      "assetFile": "nesmaker/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "nesmaker__atomic_smoke_3d",
+      "platform": "nesmaker",
+      "style": "atomic_smoke_3d",
+      "assetFile": "nesmaker/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "playchoice10__classic_3d",
+      "platform": "playchoice10",
+      "style": "classic_3d",
+      "assetFile": "playchoice10/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "playchoice10__pearl_white_3d",
+      "platform": "playchoice10",
+      "style": "pearl_white_3d",
+      "assetFile": "playchoice10/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "playchoice10__cobalt_matte_3d",
+      "platform": "playchoice10",
+      "style": "cobalt_matte_3d",
+      "assetFile": "playchoice10/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "playchoice10__obsidian_3d",
+      "platform": "playchoice10",
+      "style": "obsidian_3d",
+      "assetFile": "playchoice10/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "playchoice10__atomic_smoke_3d",
+      "platform": "playchoice10",
+      "style": "atomic_smoke_3d",
+      "assetFile": "playchoice10/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "vs_system__classic_3d",
+      "platform": "vs_system",
+      "style": "classic_3d",
+      "assetFile": "vs_system/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "vs_system__pearl_white_3d",
+      "platform": "vs_system",
+      "style": "pearl_white_3d",
+      "assetFile": "vs_system/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "vs_system__cobalt_matte_3d",
+      "platform": "vs_system",
+      "style": "cobalt_matte_3d",
+      "assetFile": "vs_system/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "vs_system__obsidian_3d",
+      "platform": "vs_system",
+      "style": "obsidian_3d",
+      "assetFile": "vs_system/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "vs_system__atomic_smoke_3d",
+      "platform": "vs_system",
+      "style": "atomic_smoke_3d",
+      "assetFile": "vs_system/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    }
+  ]
+}

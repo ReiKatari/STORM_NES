@@ -164,7 +164,7 @@ object PlayfieldLayoutSolver {
                     val vFrac = (bezelCutout.bottom - bezelCutout.top).coerceIn(0.78f, 1.0f)
                     fullH * vFrac
                 }
-                else -> fullH * 0.88f
+                else -> fullH
             }
             var targetW: Float
             var targetH: Float
@@ -284,34 +284,38 @@ object PlayfieldLayoutSolver {
         if (isLandscape) {
             val symSafeX = maxOf(safeLeftPx, safeRightPx)
             val minWing = MIN_WING_DP * densityPx
+            val outerPad = 8f * densityPx
+            val outerEdgeX = maxOf(symSafeX, outerPad)
+            val maxWingW = 156f * densityPx
             val useSymWings = !forceStretch &&
-                symSafeX > 0f &&
-                gameRect.left >= symSafeX + minWing &&
-                (fullW - symSafeX) - gameRect.right >= minWing
-            val leftWing = if (useSymWings) {
-                Rect(
-                    left = symSafeX,
+                gameRect.left >= outerEdgeX + minWing &&
+                (fullW - outerEdgeX) - gameRect.right >= minWing
+            val leftWing: Rect
+            val rightWing: Rect
+            if (useSymWings) {
+                val rawLeftW = (gameRect.left - outerEdgeX).coerceAtLeast(0f)
+                val rawRightW = ((fullW - outerEdgeX) - gameRect.right).coerceAtLeast(0f)
+                val wingW = minOf(rawLeftW, rawRightW, maxWingW)
+                leftWing = Rect(
+                    left = outerEdgeX,
                     top = safeTopPx,
-                    right = gameRect.left,
+                    right = outerEdgeX + wingW,
+                    bottom = safeBottomY,
+                )
+                rightWing = Rect(
+                    left = fullW - outerEdgeX - wingW,
+                    top = safeTopPx,
+                    right = fullW - outerEdgeX,
                     bottom = safeBottomY,
                 )
             } else {
-                Rect(
+                leftWing = Rect(
                     left = safeLeftPx,
                     top = safeTopPx,
                     right = gameRect.left.coerceAtLeast(safeLeftPx),
                     bottom = safeBottomY,
                 )
-            }
-            val rightWing = if (useSymWings) {
-                Rect(
-                    left = gameRect.right,
-                    top = safeTopPx,
-                    right = fullW - symSafeX,
-                    bottom = safeBottomY,
-                )
-            } else {
-                Rect(
+                rightWing = Rect(
                     left = gameRect.right.coerceAtMost(safeRightX),
                     top = safeTopPx,
                     right = safeRightX,

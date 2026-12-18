@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ControlCamera
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.OpenWith
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -121,29 +120,20 @@ internal fun OverlayAppearanceTabContent(
             Canvas(modifier = Modifier.size(48.dp)) {
                 val c = Offset(size.width / 2f, size.height / 2f)
                 val r = size.minDimension * 0.44f
-                if (activeDpadStyle == "disc") {
-                    drawCircle(
-                        brush = Brush.verticalGradient(listOf(resolvedStyle.dpadBgTop, resolvedStyle.dpadBgBottom)),
-                        radius = r,
-                        center = c,
-                    )
-                    drawCircle(color = resolvedStyle.dpadBorder, radius = r, center = c, style = Stroke(width = 2.2f))
-                } else {
-                    val arm = r * 0.56f
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(listOf(resolvedStyle.dpadBgTop, resolvedStyle.dpadBgBottom)),
-                        topLeft = Offset(c.x - arm / 2f, c.y - r),
-                        size = Size(arm, r * 2f),
-                        cornerRadius = CornerRadius(4f, 4f),
-                    )
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(listOf(resolvedStyle.dpadBgTop, resolvedStyle.dpadBgBottom)),
-                        topLeft = Offset(c.x - r, c.y - arm / 2f),
-                        size = Size(r * 2f, arm),
-                        cornerRadius = CornerRadius(4f, 4f),
-                    )
-                    drawCircle(color = resolvedStyle.dpadBorder.copy(alpha = 0.7f), radius = arm * 0.35f, center = c)
-                }
+                val arm = r * 0.56f
+                drawRoundRect(
+                    brush = Brush.verticalGradient(listOf(resolvedStyle.dpadBgTop, resolvedStyle.dpadBgBottom)),
+                    topLeft = Offset(c.x - arm / 2f, c.y - r),
+                    size = Size(arm, r * 2f),
+                    cornerRadius = CornerRadius(4f, 4f),
+                )
+                drawRoundRect(
+                    brush = Brush.verticalGradient(listOf(resolvedStyle.dpadBgTop, resolvedStyle.dpadBgBottom)),
+                    topLeft = Offset(c.x - r, c.y - arm / 2f),
+                    size = Size(r * 2f, arm),
+                    cornerRadius = CornerRadius(4f, 4f),
+                )
+                drawCircle(color = resolvedStyle.dpadBorder.copy(alpha = 0.7f), radius = arm * 0.35f, center = c)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -197,7 +187,6 @@ internal fun OverlayAppearanceTabContent(
     val dpadChoices = listOf(
         Triple("sculpted", R.string.dpad_style_sculpted, Icons.Filled.Gamepad),
         Triple("classic", R.string.dpad_style_classic, Icons.Filled.AddCircleOutline),
-        Triple("disc", R.string.dpad_style_disc, Icons.Filled.RadioButtonUnchecked),
     )
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),

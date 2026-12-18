@@ -260,9 +260,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val skinDim = NesPrefs.skinDimmingStateFor(activeSystem).intValue
             val overlayProfile = NesPrefs.overlayStateFor(activeSystem).value
             val coreCfg = NesPrefs.coreConfigState.value
-            val skinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled) {
-                if (coreCfg.consoleSkinEnabled) NesSkinId.fromKey(skinKey, activeSystem) else NesSkinId.NONE
-            }
+            val baseSkinEnabled = coreCfg.consoleSkinEnabled
 
             LaunchedEffect(overlayProfile.retroArchShaderPath) {
                 val playable = ShaderRepository.resolvePlayableSlangpPath(this@EmulatorActivity, overlayProfile.retroArchShaderPath)
@@ -282,7 +280,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val wPx = with(density) { maxWidth.toPx() }.roundToInt().coerceAtLeast(1)
                 val hPx = with(density) { maxHeight.toPx() }.roundToInt().coerceAtLeast(1)
                 val isLandscape = wPx > hPx
-                val activeScreenCfg = if (isLandscape) overlayProfile.landscapeScreen else overlayProfile.portraitScreen
+                val effectiveAutoSkinEnabled = if (coreCfg.autoSkinBezelOrientation) !isLandscape else baseSkinEnabled
+                val effectiveBezelStyle = if (coreCfg.autoSkinBezelOrientation) {
+                    if (isLandscape) overlayProfile.bezelStyle.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: "hardware_art" else "none"
+                } else {
+                    overlayProfile.bezelStyle
+                }
+                val skinId = remember(skinKey, activeSystem, effectiveAutoSkinEnabled) {
+                    if (effectiveAutoSkinEnabled) NesSkinId.fromKey(skinKey, activeSystem) else NesSkinId.NONE
+                }
+                val effectiveOverlayProfile = remember(overlayProfile, effectiveBezelStyle) {
+                    if (overlayProfile.bezelStyle == effectiveBezelStyle) overlayProfile else overlayProfile.copy(bezelStyle = effectiveBezelStyle)
+                }
+                val activeScreenCfg = if (isLandscape) effectiveOverlayProfile.landscapeScreen else effectiveOverlayProfile.portraitScreen
 
                 LaunchedEffect(activeScreenCfg.rotationDeg) {
                     surfaceHost.activeRotationDeg = activeScreenCfg.rotationDeg
@@ -296,9 +306,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val safeT = vpSafeInsets.getTop(density).toFloat()
                 val safeR = vpSafeInsets.getRight(density, vpLayoutDir).toFloat()
                 val safeB = vpSafeInsets.getBottom(density).toFloat()
-                val activeBezelCutout by produceState<BezelCutoutSpec?>(null, activeSystem, overlayProfile.bezelStyle, skinId) {
-                    value = if (skinId == NesSkinId.NONE && SystemBezelStyle.fromKey(overlayProfile.bezelStyle) != SystemBezelStyle.NONE) {
-                        withContext(Dispatchers.IO) { BezelRepository.getCutoutSpec(this@EmulatorActivity, overlayProfile.bezelStyle, activeSystem) }
+                val activeBezelCutout by produceState<BezelCutoutSpec?>(null, activeSystem, effectiveBezelStyle, skinId) {
+                    value = if (skinId == NesSkinId.NONE && SystemBezelStyle.fromKey(effectiveBezelStyle) != SystemBezelStyle.NONE) {
+                        withContext(Dispatchers.IO) { BezelRepository.getCutoutSpec(this@EmulatorActivity, effectiveBezelStyle, activeSystem) }
                     } else null
                 }
 
@@ -356,9 +366,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val effectiveSkinId = if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) NesSkinId.NONE else skinId
 
                 ConsoleSkinOverlayView(effectiveSkinId, screenRect, dimmingPercent = skinDim, modifier = Modifier.fillMaxSize())
-                if (effectiveSkinId == NesSkinId.NONE && SystemBezelStyle.fromKey(overlayProfile.bezelStyle) != SystemBezelStyle.NONE &&
+                if (effectiveSkinId == NesSkinId.NONE && SystemBezelStyle.fromKey(effectiveBezelStyle) != SystemBezelStyle.NONE &&
                     (!isFullscreenMode || !activeScreenCfg.hideSkinInFullscreen)
-                ) ConsoleBezelOverlayView(activeSystem, overlayProfile, screenRect, Modifier.fillMaxSize())
+                ) ConsoleBezelOverlayView(activeSystem, effectiveOverlayProfile, screenRect, Modifier.fillMaxSize())
 
                 val hideGameplayForGamepad = coreCfg.hideTouchOnGamepad && (inputBridge.isGamepadConnectedState.value || isTv)
                 val showOverlayRoot = (coreCfg.showTouchControls && (!hideGameplayForGamepad || coreCfg.keepHotkeysOnGamepad)) ||

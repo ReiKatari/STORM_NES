@@ -70,6 +70,7 @@ import com.stormnes.emulator.R
 import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.ui.common.StormDsDialogScaffold
+import com.stormnes.emulator.ui.common.WatermelonSwitch
 import com.stormnes.emulator.ui.theme.Manrope
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonMono
@@ -172,6 +173,7 @@ fun BezelPickerDialog(
     val colors = watermelon
     var activeTab by remember { mutableStateOf(initialSystem) }
     val profile = NesPrefs.overlayStateFor(activeTab).value
+    val autoSkinBezel = NesPrefs.coreConfigState.value.autoSkinBezelOrientation
     val activeStyle = SystemBezelStyle.fromKey(profile.bezelStyle)
 
     val styles = remember(profile.customBezelPath) {
@@ -243,6 +245,39 @@ fun BezelPickerDialog(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, if (autoSkinBezel) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
+                        .clickable { NesPrefs.setAutoSkinBezelOrientation(!autoSkinBezel, activeTab) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                        Text(
+                            text = stringResource(R.string.auto_skin_bezel_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp,
+                        )
+                        Text(
+                            text = stringResource(R.string.auto_skin_bezel_sub),
+                            color = colors.text2,
+                            fontSize = 10.5.sp,
+                            lineHeight = 13.5.sp,
+                        )
+                    }
+                    WatermelonSwitch(
+                        checked = autoSkinBezel,
+                        onCheckedChange = { c -> NesPrefs.setAutoSkinBezelOrientation(c, activeTab) },
+                    )
+                }
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -283,7 +318,7 @@ fun BezelPickerDialog(
                         )
                         .stormTvFocusRing(cardSrc, shape = RoundedCornerShape(12.dp))
                         .clickable(interactionSource = cardSrc, indication = LocalIndication.current) {
-                            if (style != SystemBezelStyle.NONE) {
+                            if (style != SystemBezelStyle.NONE && !autoSkinBezel) {
                                 NesPrefs.setConsoleSkinEnabled(false)
                             }
                             NesPrefs.updateOverlayProfile(activeTab) {

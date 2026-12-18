@@ -130,7 +130,7 @@ class LibraryViewModel : ViewModel() {
     fun initialize(context: Context) {
         if (initialized) return
         initialized = true
-        val initialFilter = NesPrefs.getRomFilter()
+        val initialFilter = RomFilter.ALL
         val initialSort = NesPrefs.getRomSortMode()
         val initialAsc = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM
         val initialView = NesPrefs.getRomViewMode()

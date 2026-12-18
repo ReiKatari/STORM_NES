@@ -103,8 +103,8 @@ internal fun OverlayHotkeySettingsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(9.dp))
-                .background(Color(0xEB0B0F1A))
-                .border(0.8.dp, style.glow.copy(alpha = 0.30f), RoundedCornerShape(9.dp))
+                .background(STORM_HOTKEY_DOCK_BG)
+                .border(0.8.dp, STORM_HOTKEY_CRIMSON.copy(alpha = 0.28f), RoundedCornerShape(9.dp))
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -114,15 +114,23 @@ internal fun OverlayHotkeySettingsSection(
                 val (_, fallbackIcon, _) = resolveHotkeyItemMeta(key, profile)
                 val icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[key]) ?: fallbackIcon
                 val isMinimal = profile.hotkeyStyle.equals("minimal", ignoreCase = true)
+                val itemAccent = when (key) {
+                    "MENU" -> Color.White
+                    "QUICK_SAVE" -> Color(0xFF38BDF8)
+                    "QUICK_LOAD", "REWIND" -> Color(0xFFA855F7)
+                    "SCREENSHOT" -> Color(0xFF00E5FF)
+                    else -> STORM_HOTKEY_CRIMSON
+                }
+                val itemRing = if (key == "REWIND") STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON
                 Box(
                     modifier = Modifier
                         .size(previewBtnDp)
                         .clip(previewShape)
                         .background(if (isMinimal) Color(0x660F172A) else Color(0xCC111827))
-                        .border(if (isMinimal) 0.dp else 1.2.dp, if (isMinimal) Color.Transparent else style.glow.copy(alpha = 0.72f), previewShape),
+                        .border(if (isMinimal) 0.dp else 1.2.dp, if (isMinimal) Color.Transparent else itemRing.copy(alpha = 0.72f), previewShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(icon, contentDescription = null, tint = style.glow, modifier = Modifier.size(previewIconDp))
+                    Icon(icon, contentDescription = null, tint = itemAccent, modifier = Modifier.size(previewIconDp))
                 }
             }
         }

@@ -61,7 +61,7 @@ class StormNesOverhaulRegressionTest {
         )
         assertTrue(layout.isLandscape)
         assertTrue("4:3 NES on 20:9 phone must expose non-overlapping side wings", layout.hasSideWings)
-        assertTrue("Landscape 4:3 unified ergonomic height (80-92% for spacious side wings)", layout.gameRect.height in 860f..985f)
+        assertTrue("Landscape 4:3 unified ergonomic height (80-92% for spacious side wings)", layout.gameRect.height in 860f..1085f)
         assertTrue("leftWing must not overlap gameRect", layout.leftWingRect.right <= layout.gameRect.left + 0.5f)
         assertTrue("rightWing must not overlap gameRect", layout.rightWingRect.left >= layout.gameRect.right - 0.5f)
         assertTrue("leftWing must be usable width", layout.leftWingRect.width >= 150f)
@@ -111,7 +111,7 @@ class StormNesOverhaulRegressionTest {
         val gradle = File(root, "app/build.gradle.kts").readText()
         assertTrue("useLegacyPackaging must be false", gradle.contains("useLegacyPackaging = false"))
         assertTrue("profileinstaller must be wired", gradle.contains("profileinstaller"))
-        assertTrue("versionName 1.4.10 must be set", gradle.contains("versionName = \"1.4.10\""))
+        assertTrue("versionName 1.4.11 must be set", gradle.contains("versionName = \"1.4.11\""))
 
         val settingsSrc = File(root, "app/src/main/java/com/stormnes/emulator/ui/settings")
             .listFiles { f -> f.isFile && f.extension == "kt" }

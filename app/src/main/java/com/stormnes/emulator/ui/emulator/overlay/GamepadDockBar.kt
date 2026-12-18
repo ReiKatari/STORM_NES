@@ -30,6 +30,10 @@ import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.model.SystemOverlayProfile
 import kotlin.math.roundToInt
 
+internal val STORM_HOTKEY_DOCK_BG = Color(0xEB0B0F1A)
+internal val STORM_HOTKEY_CRIMSON = Color(0xFFEF4444)
+internal val STORM_HOTKEY_REWIND_RING = Color(0xFF00E5FF)
+
 internal data class DockActionCallbacks(
     val onOpenMenu: () -> Unit,
     val onRewindTap: () -> Unit,
@@ -169,7 +173,7 @@ private fun buildOrderedHotkeys(
             "QUICK_LOAD" -> if (showQuick && profile.showQuickLoadBtn) OrderedHotkeySpec("QUICK_LOAD", Icons.Filled.Upload, Color(0xFFA855F7), false) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); actions.onQuickLoad()
             } else null
-            "FAST_FORWARD" -> if (showQuick && profile.showFastForwardBtn) OrderedHotkeySpec("FAST_FORWARD", Icons.Filled.FastForward, glow, fastForwardActive) {
+            "FAST_FORWARD" -> if (showQuick && profile.showFastForwardBtn) OrderedHotkeySpec("FAST_FORWARD", Icons.Filled.FastForward, STORM_HOTKEY_CRIMSON, fastForwardActive) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); actions.onToggleFastForward()
             } else null
             "REWIND" -> if (showQuick && profile.showRewindBtn) OrderedHotkeySpec("REWIND", Icons.Filled.History, Color(0xFFA855F7), rewindActive) {
@@ -186,7 +190,7 @@ private fun buildOrderedHotkeys(
                     else -> Icons.Filled.Gamepad
                 }
                 val isHighlighted = if (meta.isArcadeSystem) curMode == 2 else curMode != 0
-                OrderedHotkeySpec("STICK_TOGGLE", stickIcon, glow, isHighlighted) {
+                OrderedHotkeySpec("STICK_TOGGLE", stickIcon, STORM_HOTKEY_CRIMSON, isHighlighted) {
                     triggerHapticTick(vibrator, profile.hapticsEnabled)
                     val nextMode = profile.nextLeftControlMode(system)
                     NesPrefs.updateOverlayProfile(system) {
@@ -204,7 +208,7 @@ private fun buildOrderedHotkeys(
                     Toast.makeText(context, context.getString(toastRes), Toast.LENGTH_SHORT).show()
                 }
             } else null
-            "SWAP_SIDES" -> if (showQuick && profile.showSwapSidesBtn) OrderedHotkeySpec("SWAP_SIDES", Icons.Filled.SwapHoriz, glow, profile.swapDpadAndStick) {
+            "SWAP_SIDES" -> if (showQuick && profile.showSwapSidesBtn) OrderedHotkeySpec("SWAP_SIDES", Icons.Filled.SwapHoriz, STORM_HOTKEY_CRIMSON, profile.swapDpadAndStick) {
                 triggerHapticTick(vibrator, profile.hapticsEnabled); NesPrefs.updateOverlayProfile(system) { it.copy(swapDpadAndStick = !it.swapDpadAndStick) }
             } else null
             else -> null
@@ -292,7 +296,7 @@ internal fun GamepadHotkeysAndDockLayer(
         val specs = listOf(
             FloatingBtnSpec(QuickActionId.MENU, profile.showMenuBtn || !showAnyQuick, "MENU", Icons.Filled.Menu, rects.menuCenter, rects.menuRadius * hotkeyScale, Color.White, false, actions.onOpenMenu),
             FloatingBtnSpec(QuickActionId.REWIND, showAnyQuick && profile.showRewindBtn, "REWIND", Icons.Filled.History, rects.rewindCenter, rects.rewindRadius * hotkeyScale, Color(0xFFA855F7), rewindGlowActive, actions.onRewindTap),
-            FloatingBtnSpec(QuickActionId.FAST_FORWARD, showAnyQuick && profile.showFastForwardBtn, "FAST_FORWARD", Icons.Filled.FastForward, rects.fastForwardCenter, rects.fastForwardRadius * hotkeyScale, style.glow, fastForwardActive, actions.onToggleFastForward),
+            FloatingBtnSpec(QuickActionId.FAST_FORWARD, showAnyQuick && profile.showFastForwardBtn, "FAST_FORWARD", Icons.Filled.FastForward, rects.fastForwardCenter, rects.fastForwardRadius * hotkeyScale, STORM_HOTKEY_CRIMSON, fastForwardActive, actions.onToggleFastForward),
             FloatingBtnSpec(QuickActionId.QUICK_SAVE, showAnyQuick && profile.showQuickSaveBtn, "QUICK_SAVE", Icons.Filled.Save, rects.quickSaveCenter, rects.quickSaveRadius * hotkeyScale, Color(0xFF38BDF8), false, actions.onQuickSave),
             FloatingBtnSpec(QuickActionId.QUICK_LOAD, showAnyQuick && profile.showQuickLoadBtn, "QUICK_LOAD", Icons.Filled.Upload, rects.quickLoadCenter, rects.quickLoadRadius * hotkeyScale, Color(0xFFA855F7), false, actions.onQuickLoad),
             FloatingBtnSpec(QuickActionId.SCREENSHOT, showAnyQuick && profile.showScreenshotBtn, "SCREENSHOT", Icons.Filled.CameraAlt, rects.screenshotCenter, rects.screenshotRadius * hotkeyScale, Color(0xFF00E5FF), false, actions.onTakeScreenshot),
@@ -312,7 +316,7 @@ internal fun GamepadHotkeysAndDockLayer(
                 FloatingQuickActionButton(
                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[spec.iconKey]) ?: spec.fallbackIcon,
                     center = spec.center, radiusPx = spec.radius, accent = spec.accent,
-                    borderGlow = if (isRw) Color(0xFF00E5FF) else style.glow,
+                    borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON,
                     active = spec.active, alpha = alpha, hotkeyStyle = profile.hotkeyStyle,
                     pulseWhenActive = usesRadialGesture,
                     gestureModifier = when {
@@ -389,8 +393,8 @@ internal fun GamepadHotkeysAndDockLayer(
             modifier = Modifier
                 .offset { IntOffset(dock.left.roundToInt(), dock.top.roundToInt()) }
                 .size(dockW, dockH)
-                .background(Color(0xEB0B0F1A))
-                .border(0.8.dp, style.glow.copy(alpha = 0.28f)),
+                .background(STORM_HOTKEY_DOCK_BG)
+                .border(0.8.dp, STORM_HOTKEY_CRIMSON.copy(alpha = 0.28f)),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -407,7 +411,7 @@ internal fun GamepadHotkeysAndDockLayer(
                     StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
                         accent = item.accent,
-                        borderGlow = if (isRw) Color(0xFF00E5FF) else style.glow,
+                        borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON,
                         active = item.active,
                         onClick = item.onClick, sizeDp = btnSize, iconSizeDp = iconSize, hotkeyStyle = profile.hotkeyStyle,
                         pulseWhenActive = isFf || isRw,
@@ -440,7 +444,7 @@ internal fun GamepadHotkeysAndDockLayer(
         val abWingHotkeys = orderedHotkeys.drop(splitIdx)
         val leftHotkeys = if (swapped) abWingHotkeys else dpadWingHotkeys
         val rightHotkeys = if (swapped) dpadWingHotkeys else abWingHotkeys
-        val wingHotkeyStyle = if (profile.hotkeyStyle.equals("circle", ignoreCase = true)) "rounded_square" else profile.hotkeyStyle
+        val wingHotkeyStyle = profile.hotkeyStyle
         val spacingDp = 6.dp
         val sharedWingW = minOf((lwDp - 6.dp).coerceAtLeast(78.dp), (rwDp - 6.dp).coerceAtLeast(78.dp))
         val dpadWingReservedDp = if (hasPlatformControls) 32.dp else 0.dp
@@ -456,10 +460,10 @@ internal fun GamepadHotkeysAndDockLayer(
         val symmetricBtnDp = minOf(desiredBtnDp, fitW, fitH).coerceIn(36.dp, 54.dp)
 
         @Composable
-        fun LandscapeWingColumn(wingRect: Rect, wingWidthDp: Dp, maxHeightDp: Dp, items: List<OrderedHotkeySpec>, isDpadSide: Boolean) {
+        fun LandscapeWingColumn(wingRect: Rect, wingWidthDp: Dp, maxHeightDp: Dp, items: List<OrderedHotkeySpec>, isDpadSide: Boolean, isLeftWing: Boolean) {
             Column(
                 modifier = Modifier.offset { IntOffset(wingRect.left.roundToInt(), (wingRect.top + topOffsetPx).roundToInt()) }.width(wingWidthDp).heightIn(max = maxHeightDp).clipToBounds().padding(horizontal = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = if (isLeftWing) Alignment.Start else Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (items.isNotEmpty()) LandscapeWingHotkeysGrid(items, profile, style.glow, wingHotkeyStyle, symmetricBtnDp, spacingDp, ffGestureMod, rwGestureMod)
@@ -469,8 +473,8 @@ internal fun GamepadHotkeysAndDockLayer(
             }
         }
 
-        LandscapeWingColumn(lw, lwDp, leftMaxHeightDp, leftHotkeys, isDpadSide = !swapped)
-        LandscapeWingColumn(rw, rwDp, rightMaxHeightDp, rightHotkeys, isDpadSide = swapped)
+        LandscapeWingColumn(lw, lwDp, leftMaxHeightDp, leftHotkeys, isDpadSide = !swapped, isLeftWing = true)
+        LandscapeWingColumn(rw, rwDp, rightMaxHeightDp, rightHotkeys, isDpadSide = swapped, isLeftWing = false)
     } else {
         val handle = effectiveLayout.edgeHandleRect
         val hx = if (handle != Rect.Zero) handle.left.roundToInt() else safeLeftPx.roundToInt()
@@ -497,7 +501,7 @@ internal fun GamepadHotkeysAndDockLayer(
                 StormDrawerIconButton(
                     icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
                     accent = item.accent,
-                    borderGlow = if (isRw) Color(0xFF00E5FF) else style.glow,
+                    borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON,
                     active = item.active,
                     onClick = item.onClick, sizeDp = btnSize, iconSizeDp = iconSize, hotkeyStyle = profile.hotkeyStyle,
                     pulseWhenActive = isFf || isRw,
@@ -587,7 +591,7 @@ private fun LandscapeWingHotkeysGrid(
                         StormDrawerIconButton(
                             icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides[item.key]) ?: item.fallbackIcon,
                             accent = item.accent,
-                            borderGlow = if (isRw) Color(0xFF00E5FF) else glow,
+                            borderGlow = if (isRw) STORM_HOTKEY_REWIND_RING else STORM_HOTKEY_CRIMSON,
                             active = item.active,
                             onClick = item.onClick, sizeDp = btnSizeDp, iconSizeDp = iconSize, hotkeyStyle = hotkeyStyle,
                             pulseWhenActive = isFf || isRw,

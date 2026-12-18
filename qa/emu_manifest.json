@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.10",
-  "version_code": 150,
-  "artifact_path": "releases/STORM_NES_1.4.10.apk",
-  "artifact_sha256": "c44a4c3e90028c8215e1e48e4b1652d2b4c3e9a47c0f53fec383c2f9797a9c4d",
+  "version": "1.4.11",
+  "version_code": 151,
+  "artifact_path": "releases/STORM_NES_1.4.11.apk",
+  "artifact_sha256": "c2765061156314dbcfb98b6c3b80607e2f1e9057b7d1a39c08099bb20a2d8511",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_NES_1.4.10.apk",
-      "sha256": "c44a4c3e90028c8215e1e48e4b1652d2b4c3e9a47c0f53fec383c2f9797a9c4d",
-      "size_bytes": 46889462
+      "path": "releases/STORM_NES_1.4.11.apk",
+      "sha256": "c2765061156314dbcfb98b6c3b80607e2f1e9057b7d1a39c08099bb20a2d8511",
+      "size_bytes": 47529635
     },
     "windows_setup": {
-      "path": "releases/STORM_NES_1.4.10_Setup.exe",
-      "sha256": "04c8304d27d450804807acd1c6e82caca6c8e1f537b2b4710458dc5c17b52e1e",
+      "path": "releases/STORM_NES_1.4.11_Setup.exe",
+      "sha256": "f172469dbf87e60915c8acf0bae13ee92d2b56b074c96d9fed57fb93ffdefcd7",
       "size_bytes": 128180128
     },
     "windows_zip": {
-      "path": "releases/STORM_NES_1.4.10_Windows.zip",
-      "sha256": "b878c6f32cffe8cfba006c7fbd4764e6962c1a23674c9a869bac058ad921ee21",
-      "size_bytes": 76169090
+      "path": "releases/STORM_NES_1.4.11_Windows.zip",
+      "sha256": "17792d963385253bc2b2f7214f46795dfe848e4ae714be82af4be523b6e02f14",
+      "size_bytes": 76169113
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 280,
+  "rules_version_audited": 285,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -72,9 +72,9 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "notes": "EQ8 Ultra 280-rule unified release",
-  "verified_at_utc": "2026-12-18T08:49:55Z",
-  "previous_version": "1.4.9",
+  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
+  "verified_at_utc": "2026-12-18T13:32:29Z",
+  "previous_version": "1.4.10",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",

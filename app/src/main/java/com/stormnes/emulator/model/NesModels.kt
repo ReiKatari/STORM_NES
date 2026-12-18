@@ -330,8 +330,6 @@ data class SystemOverlayProfile(
         val normalized = dpadStyle.trim().lowercase()
         return when (normalized) {
             "classic" -> "classic"
-            "disc" -> "disc"
-            "sculpted" -> "sculpted"
             else -> "sculpted"
         }
     }
@@ -524,6 +522,7 @@ data class NesCoreConfig(
     val autoLoadOnStart: Boolean = false,
     val periodicAutoSaveMin: Int = 0,
     val consoleSkinEnabled: Boolean = false,
+    val autoSkinBezelOrientation: Boolean = false,
     val turboRateHz: Int = 15,
     val showTouchControls: Boolean = true,
     val hideTouchOnGamepad: Boolean = true,
