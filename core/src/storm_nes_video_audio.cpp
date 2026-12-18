@@ -84,7 +84,8 @@ static bool get_core_variable(StormNesContext* ctx, struct retro_variable* var) 
         return set_val(opt_prof == STORM_OPT_LITE ? "Low" : "High");
     }
     if (std::strcmp(k, "fceumm_sndlowpass") == 0) {
-        return set_val(opt_prof == STORM_OPT_LITE ? "disabled" : "enabled");
+        // E243: Never force FCEUmm's 955 Hz SexyFilter2 low-pass mud filter (preserves crystal-clear 1.3.0 audio).
+        return set_val("disabled");
     }
     if (std::strcmp(k, "fceumm_apu_vrc6") == 0) return set_int((ctx->cfg.expansion_audio_vrc6 / 5) * 5);
     if (std::strcmp(k, "fceumm_apu_vrc7") == 0) return set_int((ctx->cfg.expansion_audio_vrc7 / 5) * 5);
@@ -138,7 +139,8 @@ static bool get_core_variable(StormNesContext* ctx, struct retro_variable* var) 
         return set_val("disabled");
     }
     if (std::strcmp(k, "nestopia_audio_filter") == 0) {
-        return set_val(opt_prof == STORM_OPT_LITE ? "disabled" : "enabled");
+        // E243: Keep Nestopia audio crisp without forced muffled low-pass filter.
+        return set_val("disabled");
     }
     if (std::strcmp(k, "nestopia_dmc_pop_reducer") == 0) {
         return set_val(opt_prof == STORM_OPT_HIGH_ACCURACY ? "enabled" : "disabled");

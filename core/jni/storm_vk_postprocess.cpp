@@ -243,6 +243,7 @@ bool VulkanRenderer::render(const uint32_t* rgba, int w, int h,
         return false;
     }
     if (img_idx >= swap_images_.size() || img_idx >= swap_framebuffers_.size() || img_idx >= render_done_sems_.size()) {
+        recreate_frame_img_avail_locked(slot);
         need_recreate_ = true;
         return true;
     }
@@ -528,6 +529,7 @@ bool VulkanRenderer::render(const uint32_t* rgba, int w, int h,
     vk_.resetFences(device_, 1, &slot.in_flight);
     VkResult sr = vk_.queueSubmit(queue_, 1, &si, slot.in_flight);
     if (sr != VK_SUCCESS) {
+        recreate_frame_img_avail_locked(slot);
         if (slot.in_flight) {
             vk_.destroyFence(device_, slot.in_flight, nullptr);
             slot.in_flight = VK_NULL_HANDLE;

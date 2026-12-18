@@ -105,16 +105,16 @@ class StormNesDirectivesTest {
 
         val acc = RewindSpeedAccumulator()
         val stepsHalf = (0 until 10).sumOf { acc.nextStepCount(0.5f) }
-        assertEquals(2, stepsHalf)
+        assertEquals(1, stepsHalf)
 
         acc.reset()
         val steps15 = (0 until 4).map { acc.nextStepCount(1.5f) }
-        assertEquals(listOf(1, 1, 1, 1), steps15)
+        assertEquals(listOf(0, 1, 0, 1), steps15)
 
         acc.reset()
-        assertEquals(25, (0 until 10).sumOf { acc.nextStepCount(3.0f) })
+        assertEquals(20, (0 until 10).sumOf { acc.nextStepCount(3.0f) })
         acc.reset()
-        assertEquals(4, acc.nextStepCount(4.0f))
+        assertEquals(35, (0 until 10).sumOf { acc.nextStepCount(4.0f) })
         assertEquals(1, resolveRewindTapSteps(0.5f))
         assertEquals(2, resolveRewindTapSteps(2.0f))
         assertEquals(4, resolveRewindTapSteps(4.0f))

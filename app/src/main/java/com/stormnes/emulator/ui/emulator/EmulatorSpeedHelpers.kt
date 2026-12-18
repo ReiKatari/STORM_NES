@@ -32,20 +32,20 @@ internal fun resolveFastForwardPace(ff: Boolean, rawMult: Float): FastForwardPac
 }
 
 /**
- * Calibrated rewind game-frames per 60Hz tick (REQ-F7):
- * 0.5x = 0.20 frames/tick (12 fps, 2.5x slower than old 0.5x for millisecond precision),
- * 1.0x = 0.50 (30 fps), 1.5x = 1.00 (60 fps), 2.0x = 1.50 (90 fps),
- * 3.0x = 2.50 (150 fps), 4.0x = 4.00 (240 fps).
+ * Calibrated rewind game-frames per 60Hz tick (E247 true slow-motion calibration):
+ * 0.5x = 0.10 frames/tick (6 fps ultra-smooth creeping slow-motion for millisecond control),
+ * 1.0x = 0.25 (15 fps), 1.5x = 0.50 (30 fps), 2.0x = 1.00 (60 fps = 1x real-time),
+ * 3.0x = 2.00 (120 fps), 4.0x = 3.50 (210 fps).
  */
 internal fun calibratedRewindFramesPerTick(multiplier: Float): Float {
     val m = if (multiplier.isFinite()) multiplier.coerceIn(0.5f, 4.0f) else 1.0f
     return when {
-        m <= 0.55f -> 0.20f
-        m <= 1.05f -> 0.50f
-        m <= 1.55f -> 1.00f
-        m <= 2.05f -> 1.50f
-        m <= 3.05f -> 2.50f
-        else -> 4.00f
+        m <= 0.55f -> 0.10f
+        m <= 1.05f -> 0.25f
+        m <= 1.55f -> 0.50f
+        m <= 2.05f -> 1.00f
+        m <= 3.05f -> 2.00f
+        else -> 3.50f
     }
 }
 

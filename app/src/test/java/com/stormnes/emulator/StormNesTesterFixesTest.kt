@@ -37,12 +37,12 @@ class StormNesTesterFixesTest {
     @Test
     fun rewindAccumulator_matchesCalibratedPrecisionCurveAcrossAllLevels() {
         val expectedPer120Ticks = linkedMapOf(
-            0.5f to 24,
-            1.0f to 60,
-            1.5f to 120,
-            2.0f to 180,
-            3.0f to 300,
-            4.0f to 480,
+            0.5f to 12,
+            1.0f to 30,
+            1.5f to 60,
+            2.0f to 120,
+            3.0f to 240,
+            4.0f to 420,
         )
         var prev = 0
         for ((mult, expected) in expectedPer120Ticks) {
@@ -57,13 +57,13 @@ class StormNesTesterFixesTest {
         val accHalfInt2 = RewindSpeedAccumulator()
         var stepsHalfInt2 = 0
         repeat(120) { stepsHalfInt2 += accHalfInt2.nextStepCount(0.5f, rewindInterval = 2) }
-        assertEquals("Rewind 0.5x at interval=2 should step 12 snapshots per 120 ticks", 12, stepsHalfInt2)
+        assertEquals("Rewind 0.5x at interval=2 should step 6 snapshots per 120 ticks", 6, stepsHalfInt2)
 
         val acc4xInt2 = RewindSpeedAccumulator()
         var steps4xInt2 = 0
         repeat(120) { steps4xInt2 += acc4xInt2.nextStepCount(4.0f, rewindInterval = 2) }
-        assertEquals("Rewind 4.0x at interval=2 should step 240 snapshots per 120 ticks", 240, steps4xInt2)
-        assertTrue("0.5x calibrated rate must be <= 0.25f", calibratedRewindFramesPerTick(0.5f) <= 0.25f)
+        assertEquals("Rewind 4.0x at interval=2 should step 210 snapshots per 120 ticks", 210, steps4xInt2)
+        assertTrue("0.5x calibrated rate must be true slow-motion <= 0.12f", calibratedRewindFramesPerTick(0.5f) <= 0.12f)
     }
 
     @Test
@@ -102,6 +102,17 @@ class StormNesTesterFixesTest {
         assertTrue("Oboe must configure TV-safe buffer size", oboe.contains("setBufferSizeInFrames"))
         val nesVa = File(dir, "core/src/storm_nes_video_audio.cpp").readText()
         assertTrue("FCEUmm must use High sound quality outside Lite", nesVa.contains("STORM_OPT_LITE ? \"Low\" : \"High\""))
+        assertFalse("FCEUmm must NOT force muffled low-pass filter by default (E243)", nesVa.contains("fceumm_sndlowpass\") == 0) {\n        return set_val(opt_prof"))
+        val vkSw = File(dir, "core/jni/storm_vk_swapchain.cpp").readText()
+        assertTrue("Vulkan swapchain must recreate img_avail semaphore on failure (E265)", vkSw.contains("recreate_frame_img_avail_locked"))
+        val vkInt = File(dir, "core/jni/storm_vk_internal.hpp").readText()
+        assertTrue("Vulkan must use safe_close_vk_lib for custom ICDs (E265)", vkInt.contains("safe_close_vk_lib"))
+        val surfHost = File(dir, "app/src/main/java/com/stormnes/emulator/ui/emulator/EmulatorSurfaceHost.kt").readText()
+        assertTrue("EmulatorSurfaceHost must lazily allocate only the active surface (E266)", surfHost.contains("if (wantVulkan) ensureVkView() else ensureGlView()"))
+        val dockBar = File(dir, "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay/GamepadDockBar.kt").readText()
+        assertTrue("Landscape wing hotkeys must be >= 46dp base (E250)", dockBar.contains("46.dp * hotkeyScale"))
+        val platLay = File(dir, "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay/GamepadPlatformLayouts.kt").readText()
+        assertTrue("Landscape top reserve must protect MIC/COIN from overlapping 2x2 hotkeys (E251)", platLay.contains("landscapeHotkeyReservePx"))
         val ctrl = File(dir, "app/src/main/java/com/stormnes/emulator/ui/emulator/EmulatorController.kt").readText()
         assertTrue("EmulatorController must skip Choreographer VSync when Vulkan FIFO is active", ctrl.contains("!surfaceHost.useVulkanState.value"))
 
@@ -117,11 +128,13 @@ class StormNesTesterFixesTest {
 
         val adpf = File(dir, "core/jni/storm_adpf.cpp").readText()
         assertTrue("ADPF must guard Android API < 34 and Rockchip SoCs", adpf.contains("is_adpf_safe_device()"))
+        assertTrue("ADPF must throttle and clamp duration reports (E266)", adpf.contains("tl_report_div"))
         val manifest = File(dir, "app/src/main/AndroidManifest.xml").readText()
         assertTrue("EmulatorActivity configChanges must cover uiMode and density", manifest.contains("uiMode|density"))
 
         val header = File(dir, "app/src/main/java/com/stormnes/emulator/ui/library/RomBrowserHeader.kt").readText()
         assertTrue("Home header must expose Full Exit button & confirm dialog", header.contains("showFullExitConfirm"))
+        assertTrue("Home header must use STORM GCW-style StormIconDropdown Sort Bar (E256)", header.contains("StormIconDropdown") && header.contains("Icons.Filled.SortByAlpha"))
     }
 
     @Test

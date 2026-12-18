@@ -76,10 +76,7 @@ void* VkFuncs::try_open_direct_icd(const std::string& driver_path, PFN_vkGetInst
 bool VkFuncs::load_library(const std::string& custom_driver_path,
                   const std::string& native_lib_dir,
                   const std::string& tmp_dir) {
-    if (lib) {
-        dlclose(lib);
-        lib = nullptr;
-    }
+    safe_close_vk_lib(lib, using_custom_driver);
     getInstanceProcAddr = nullptr;
     getDeviceProcAddr = nullptr;
     enumerateInstanceExtensionProperties = nullptr;
@@ -160,8 +157,7 @@ bool VkFuncs::load_library(const std::string& custom_driver_path,
         }
     }
     if (!getInstanceProcAddr) {
-        dlclose(lib);
-        lib = nullptr;
+        safe_close_vk_lib(lib, using_custom_driver);
         return false;
     }
     enumerateInstanceExtensionProperties = reinterpret_cast<PFN_vkEnumerateInstanceExtensionProperties>(
@@ -176,8 +172,7 @@ bool VkFuncs::load_library(const std::string& custom_driver_path,
         createInstance = reinterpret_cast<PFN_vkCreateInstance>(dlsym(lib, "vkCreateInstance"));
     }
     if (!createInstance) {
-        dlclose(lib);
-        lib = nullptr;
+        safe_close_vk_lib(lib, using_custom_driver);
         getInstanceProcAddr = nullptr;
         return false;
     }
@@ -236,7 +231,7 @@ bool VulkanRenderer::probe_info(std::string& out_device_name,
         return false;
     }
     if (!tmp.check_required_instance_extensions()) {
-        if (tmp.lib) dlclose(tmp.lib);
+        safe_close_vk_lib(tmp.lib, tmp.using_custom_driver);
         return false;
     }
 
@@ -262,7 +257,7 @@ bool VulkanRenderer::probe_info(std::string& out_device_name,
     }
     std::string inst_ver_str = format_vk_version(inst_ver);
     if (cres != VK_SUCCESS || inst == VK_NULL_HANDLE) {
-        if (tmp.lib) dlclose(tmp.lib);
+        safe_close_vk_lib(tmp.lib, tmp.using_custom_driver);
         return false;
     }
     tmp.load_instance(inst);
@@ -290,7 +285,7 @@ bool VulkanRenderer::probe_info(std::string& out_device_name,
         }
     }
     if (tmp.destroyInstance) tmp.destroyInstance(inst, nullptr);
-    if (tmp.lib) dlclose(tmp.lib);
+    safe_close_vk_lib(tmp.lib, tmp.using_custom_driver);
     if (ok) {
         probed_once_ = true;
         probe_ok_ = true;
@@ -598,7 +593,7 @@ void VulkanRenderer::destroy_locked() {
     if (surface_ && instance_ && vk_.destroySurfaceKHR) { vk_.destroySurfaceKHR(instance_, surface_, nullptr); surface_ = VK_NULL_HANDLE; }
     if (instance_ && vk_.destroyInstance) { vk_.destroyInstance(instance_, nullptr); instance_ = VK_NULL_HANDLE; }
     if (window_) { ANativeWindow_release(window_); window_ = nullptr; }
-    if (vk_.lib) { dlclose(vk_.lib); vk_.lib = nullptr; }
+    safe_close_vk_lib(vk_.lib, vk_.using_custom_driver);
     swap_images_.clear();
     raw_mirror_[0].clear();
     raw_mirror_[1].clear();

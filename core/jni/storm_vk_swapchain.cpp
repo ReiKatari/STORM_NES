@@ -43,6 +43,18 @@ void VulkanRenderer::transition_image(VkCommandBuffer cmd, VkImage img, VkImageL
     vk_.cmdPipelineBarrier(cmd, src_stage, dst_stage, 0, 0, nullptr, 0, nullptr, 1, &b);
 }
 
+void VulkanRenderer::recreate_frame_img_avail_locked(FrameSlot& slot) {
+    if (!device_) return;
+    if (slot.img_avail && vk_.destroySemaphore) {
+        vk_.destroySemaphore(device_, slot.img_avail, nullptr);
+        slot.img_avail = VK_NULL_HANDLE;
+    }
+    if (vk_.createSemaphore) {
+        VkSemaphoreCreateInfo sci{ VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, nullptr, 0 };
+        vk_.createSemaphore(device_, &sci, nullptr, &slot.img_avail);
+    }
+}
+
 bool VulkanRenderer::ensure_staging_locked(FrameSlot& slot, VkDeviceSize bytes) {
     if (slot.staging_buf && slot.staging_bytes >= bytes && slot.mapped_ptr) return true;
     if (slot.staging_buf || slot.staging_mem) {

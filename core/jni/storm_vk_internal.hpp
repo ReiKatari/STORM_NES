@@ -140,6 +140,15 @@ inline uint64_t vk_query_file_mtime(const std::string& path) {
     return static_cast<uint64_t>(st.st_mtime);
 }
 
+inline void safe_close_vk_lib(void*& lib, bool is_custom_driver) {
+    if (!lib) return;
+    // Never dlclose custom Mesa/Turnip/MaliSX2/adrenotools ICDs (background util_queue threads crash if unmapped).
+    if (!is_custom_driver) {
+        dlclose(lib);
+    }
+    lib = nullptr;
+}
+
 struct PushConstantsData {
     float v0[4];
     float v1[4];
@@ -330,6 +339,7 @@ private:
     void transition_image(VkCommandBuffer cmd, VkImage img, VkImageLayout old_l, VkImageLayout new_l,
                           VkAccessFlags src_acc, VkAccessFlags dst_acc,
                           VkPipelineStageFlags src_stage, VkPipelineStageFlags dst_stage);
+    void recreate_frame_img_avail_locked(FrameSlot& slot);
     std::string pipeline_cache_file_path() const;
     void save_pipeline_cache_locked();
     bool init_shared_descriptors_and_samplers_locked();

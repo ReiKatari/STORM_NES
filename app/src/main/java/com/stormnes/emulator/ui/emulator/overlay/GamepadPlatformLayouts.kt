@@ -488,7 +488,16 @@ private fun computeLandscapeControlRects(env: LayoutMeasureEnv): ResolvedControl
         return clampInWing(bL + pad + span * frac, bL, bR, qR)
     }
 
-    val topReserve = maxOf(qR * 2f + dpPx(10f), minOf(dpPx(50f), (wingBot - wingTop) * 0.16f))
+    // E250/E251: Reserve full height for the 2x2 landscape hotkey cluster (>= 46dp buttons + gap + platform toggle)
+    // so platform controls like Famicom MIC and Vs. System / PlayChoice-10 COIN NEVER overlap or clip hotkeys!
+    val wingH = (wingBot - wingTop).coerceAtLeast(dpPx(180f))
+    val hasPlatformToggleRow = system == ConsoleSystem.FAMICOM || system == ConsoleSystem.FDS ||
+        system == ConsoleSystem.VS_SYSTEM || system == ConsoleSystem.PLAYCHOICE10
+    val hkScale = profile.hotkeyScale.coerceIn(0.85f, 1.35f)
+    val estHotkeyBtnPx = dpPx((46f * hkScale).coerceIn(38f, 54f))
+    val estHotkeyBlockPx = estHotkeyBtnPx * 2f + dpPx(6f) + (if (hasPlatformToggleRow) dpPx(30f) else 0f) + dpPx(10f)
+    val landscapeHotkeyReservePx = maxOf(dpPx(100f), estHotkeyBlockPx).coerceAtMost(wingH * 0.35f)
+    val topReserve = maxOf(qR * 2f + dpPx(10f), landscapeHotkeyReservePx)
     val contentTop = (wingTop + topReserve).coerceAtMost(wingBot - dpPx(80f))
     val availWingH = (wingBot - contentTop).coerceAtLeast(dpPx(80f))
 
@@ -547,11 +556,14 @@ private fun computeLandscapeControlRects(env: LayoutMeasureEnv): ResolvedControl
         (wingBot - effStartH * 0.5f - dpPx(4f)).coerceAtLeast(contentTop + effStartH * 0.5f),
     )
 
-    val dpadMinY = shLCenter.y + effShLH * 0.5f + effDpadR + dpPx(8f)
+    val shLBottom = shLCenter.y + effShLH * 0.5f
     val dpadBottomLimit = selectC.y - effSelectH * 0.5f
-    val dpadMaxY = (dpadBottomLimit - effDpadR - dpPx(8f)).coerceAtLeast(dpadMinY)
+    val maxDpadVertR = ((dpadBottomLimit - shLBottom - dpPx(14f)) * 0.5f).coerceAtLeast(dpPx(20f))
+    val fitDpadR = minOf(effDpadR, maxDpadVertR)
+    val dpadMinY = shLBottom + fitDpadR + dpPx(7f)
+    val dpadMaxY = (dpadBottomLimit - fitDpadR - dpPx(7f)).coerceAtLeast(dpadMinY)
     val dpadC = Offset(
-        clampInWing(dpadCenterX, dpadBoundL, dpadBoundR, effDpadR),
+        clampInWing(dpadCenterX, dpadBoundL, dpadBoundR, fitDpadR),
         (contentTop + availWingH * 0.54f).coerceIn(dpadMinY, dpadMaxY),
     )
 
@@ -590,7 +602,7 @@ private fun computeLandscapeControlRects(env: LayoutMeasureEnv): ResolvedControl
     val abSlots = if (swapped) intArrayOf(2, 1, 0) else intArrayOf(0, 1, 2)
 
     return ResolvedControlRects(
-        dpadCenter = dpadC, dpadRadius = effDpadR, rightStickCenter = rightStickC, rightStickRadius = effRStickR,
+        dpadCenter = dpadC, dpadRadius = fitDpadR, rightStickCenter = rightStickC, rightStickRadius = effRStickR,
         btnACenter = btnA, btnARadius = effBtnAR, btnBCenter = btnB, btnBRadius = effBtnBR,
         turboACenter = Offset(clampInWing(btnA.x, abBoundL, abBoundR, turboAR), turboAY), turboARadius = turboAR,
         turboBCenter = Offset(clampInWing(btnB.x, abBoundL, abBoundR, turboBR), turboBY), turboBRadius = turboBR,

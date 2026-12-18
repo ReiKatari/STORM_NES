@@ -124,8 +124,15 @@ internal class EmulatorSurfaceHost(
         activeBackendLabelState.value = if (wantVulkan) "Vulkan" else "OpenGL"
         refreshTelemetryAsync(wantVulkan)
 
-        glView = createGlSurfaceView()
-        vkView = createVulkanSurfaceView()
+        if (wantVulkan) ensureVkView() else ensureGlView()
+    }
+
+    private fun ensureGlView(): GLSurfaceView {
+        return glView ?: createGlSurfaceView().also { glView = it }
+    }
+
+    private fun ensureVkView(): SurfaceView {
+        return vkView ?: createVulkanSurfaceView().also { vkView = it }
     }
 
     fun updateSafeInsets(left: Float, top: Float, right: Float, bottom: Float) {
@@ -211,10 +218,11 @@ internal class EmulatorSurfaceHost(
             if (useVulkanState.value) {
                 useVulkanState.value = false
                 activeBackendLabelState.value = "GLES"
-                glView?.post {
-                    if (glView?.isAttachedToWindow == true) {
-                        glView?.onResume()
-                        glView?.requestRender()
+                val gl = ensureGlView()
+                gl.post {
+                    if (gl.isAttachedToWindow) {
+                        gl.onResume()
+                        gl.requestRender()
                     }
                 }
                 controller.showToast(activity.getString(R.string.toast_vulkan_fallback))
@@ -313,6 +321,7 @@ internal class EmulatorSurfaceHost(
             if (wantVulkanResume) {
                 if (!useVulkanState.value) {
                     glView?.onPause()
+                    ensureVkView()
                     useVulkanState.value = true
                     activeBackendLabelState.value = "Vulkan"
                     refreshTelemetryAsync(true)
@@ -322,13 +331,14 @@ internal class EmulatorSurfaceHost(
             } else if (useVulkanState.value) {
                 vulkanReady.set(false)
                 vkLock.withLock { NativeCore.nativeVkDestroy() }
+                ensureGlView()
                 useVulkanState.value = false
                 activeBackendLabelState.value = "GLES"
                 refreshTelemetryAsync(false)
             }
         }
         if (!useVulkanState.value) {
-            glView?.onResume()
+            ensureGlView().onResume()
             glView?.requestRender()
         }
         val playableResumeShader = ShaderRepository.resolvePlayableSlangpPath(
@@ -361,6 +371,7 @@ internal class EmulatorSurfaceHost(
             } else {
                 useVulkanState.value = false
                 activeBackendLabelState.value = "GLES"
+                ensureGlView()
                 controller.showToast(activity.getString(R.string.toast_vulkan_fallback))
                 refreshTelemetryAsync(false)
             }

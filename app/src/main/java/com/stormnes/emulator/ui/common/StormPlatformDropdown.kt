@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +65,26 @@ data class StormDropdownOption<T>(
     val label: String,
     @DrawableRes val iconRes: Int? = null,
     val count: Int? = null,
+    val vectorIcon: ImageVector? = null,
+)
+
+@Composable
+fun <T> StormIconDropdown(
+    selected: T,
+    options: List<StormDropdownOption<T>>,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    accentColor: Color = watermelon.green,
+    compact: Boolean = false,
+) = StormOptionDropdown(
+    selectedKey = selected,
+    options = options,
+    onSelect = onSelect,
+    modifier = modifier,
+    highlighted = highlighted,
+    accentColor = accentColor,
+    compact = compact,
 )
 
 @Composable
@@ -117,6 +138,14 @@ fun <T> StormOptionDropdown(
                     modifier = Modifier
                         .size(if (compact) 18.dp else 20.dp)
                         .clip(RoundedCornerShape(4.dp)),
+                )
+                Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
+            } else if (active?.vectorIcon != null) {
+                Icon(
+                    imageVector = active.vectorIcon,
+                    contentDescription = null,
+                    tint = Color(0xFF00E5FF),
+                    modifier = Modifier.size(if (compact) 17.dp else 19.dp),
                 )
                 Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
             }
@@ -190,6 +219,14 @@ fun <T> StormOptionDropdown(
                                 modifier = Modifier
                                     .size(20.dp)
                                     .clip(RoundedCornerShape(4.dp)),
+                            )
+                            Spacer(Modifier.width(9.dp))
+                        } else if (opt.vectorIcon != null) {
+                            Icon(
+                                imageVector = opt.vectorIcon,
+                                contentDescription = null,
+                                tint = if (isSelected) Color(0xFF00E5FF) else colors.text2,
+                                modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(9.dp))
                         }
