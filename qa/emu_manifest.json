@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.12",
-  "version_code": 152,
-  "artifact_path": "releases/STORM_NES_1.4.12.apk",
-  "artifact_sha256": "47a182bbc1bd87631123503bba6100da24e4893c3bccd283a9ec187931af0ed6",
+  "version": "1.4.13",
+  "version_code": 153,
+  "artifact_path": "releases/STORM_NES_1.4.13.apk",
+  "artifact_sha256": "b843151c53224332c78e58914186802c737bec3a6802c65af230ce779b4114d3",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_NES_1.4.12.apk",
-      "sha256": "47a182bbc1bd87631123503bba6100da24e4893c3bccd283a9ec187931af0ed6",
-      "size_bytes": 47571585
+      "path": "releases/STORM_NES_1.4.13.apk",
+      "sha256": "b843151c53224332c78e58914186802c737bec3a6802c65af230ce779b4114d3",
+      "size_bytes": 47571589
     },
     "windows_setup": {
-      "path": "releases/STORM_NES_1.4.12_Setup.exe",
-      "sha256": "760eb7e11b9e436c409978e0d659e68583374b291c95c91d3b568f7e06631cd8",
+      "path": "releases/STORM_NES_1.4.13_Setup.exe",
+      "sha256": "f25305d4fa467ff354028944068346a3ad55c5c54c2ad0d787e5a0bbd3548380",
       "size_bytes": 128180128
     },
     "windows_zip": {
-      "path": "releases/STORM_NES_1.4.12_Windows.zip",
-      "sha256": "f347b047cf724923c4696a9b3414c0cdd6320f69c43c249e57b1f143ed7a3fa6",
-      "size_bytes": 76169151
+      "path": "releases/STORM_NES_1.4.13_Windows.zip",
+      "sha256": "468f9099fa7f6d467ef0c3ab78e075cd4cc305a74050cd1414e18003f2bfa38f",
+      "size_bytes": 76169080
     }
   },
   "device": {
@@ -73,8 +73,8 @@
     "windows_parity_verified": true
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-20T13:19:29Z",
-  "previous_version": "1.4.11",
+  "verified_at_utc": "2026-12-20T16:00:33Z",
+  "previous_version": "1.4.12",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",

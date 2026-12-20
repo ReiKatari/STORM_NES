@@ -149,7 +149,7 @@ fun RomBrowserScreen(
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    val focusCycle = rememberStormBlockFocusCycle(3)
+    val focusCycle = rememberStormBlockFocusCycle(4)
 
     val alphabetIndex = remember(roms, sortMode, sortAscending, useHeaderTitle) {
         if (sortMode == RomSortMode.TITLE && roms.isNotEmpty()) {
