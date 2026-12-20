@@ -120,6 +120,7 @@ internal enum class SettingsChoiceKind {
     VIDEO_FILTER,
     UPSCALER,
     AUDIO_LATENCY,
+    AUDIO_STEREO_PANORAMA,
     AUDIO_INTERP,
     RIGHT_STICK_MAPPING,
     PERIODIC_SAVE,

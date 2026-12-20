@@ -99,14 +99,12 @@ internal class EmulatorController(
             inputBridge.pushCombinedKeys()
         }
     }
-
     fun showToast(msg: String) {
         activityScope.launch(Dispatchers.Main) {
             statusToastState.value = msg; delay(1800)
             if (statusToastState.value == msg) statusToastState.value = null
         }
     }
-
     fun ensureChoreographerRunning() {
         if (choreographerActive || !isActivityResumed || !isRunning.get() || isPaused.get()) return
         activity.runOnUiThread {
@@ -115,12 +113,10 @@ internal class EmulatorController(
             }
         }
     }
-
     fun stopChoreographer() {
         choreographerActive = false
         activity.runOnUiThread { runCatching { Choreographer.getInstance().removeFrameCallback(vsyncCallback) } }
     }
-
     private fun awaitNextChoreographerVsync(prevSeq: Long) {
         ensureChoreographerRunning()
         vsyncLock.withLock {
@@ -178,7 +174,10 @@ internal class EmulatorController(
                     if (raActiveHardcore) NativeCore.nativeCheatsClear(h)
                     else applyCheatsLocked(h, NesPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom)))
                     NativeCore.nativeAudioStart(h)
-                    if (NesPrefs.coreConfigState.value.audioMuted) NativeCore.nativeAudioPause(true)
+                    val initCfg = NesPrefs.coreConfigState.value
+                    runCatching { NativeCore.nativeSetAudioLatencyMs(h, initCfg.audioLatencyMs.coerceIn(6, 250)) }
+                    runCatching { NativeCore.nativeSetAudioStereoPanorama(h, initCfg.audioStereoPanorama.coerceIn(0, 12)) }
+                    if (initCfg.audioMuted) NativeCore.nativeAudioPause(true)
                 }
             }
             if (loadedRc != 0) {
@@ -233,6 +232,12 @@ internal class EmulatorController(
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
             val opt = NesPrefs.getEffectiveOptimizationProfile()
             runCatching { NativeCore.nativeSetEmulationThreadTuning(opt != NativeCore.OPT_LITE, true) }
+            val startCfg = NesPrefs.coreConfigState.value
+            val startHandle = nativeHandle
+            if (startHandle != 0L) {
+                runCatching { NativeCore.nativeSetAudioLatencyMs(startHandle, startCfg.audioLatencyMs.coerceIn(6, 250)) }
+                runCatching { NativeCore.nativeSetAudioStereoPanorama(startHandle, startCfg.audioStereoPanorama.coerceIn(0, 12)) }
+            }
             var nextTickNs = System.nanoTime(); var frameCounter = 0; var fpsCount = 0
             var fpsLastMs = System.currentTimeMillis(); var wasRewinding = false; var lastFfMult = 1.0f
             consecutiveSlowFrames = 0; realtimeSkipNextFrame = false

@@ -258,73 +258,12 @@ internal fun SettingsOverlaySection(
     }
 
     StormDsPreferenceCategory(stringResource(sectionTitleRes))
-    val bezelIsActive = !ov.bezelStyle.equals("none", ignoreCase = true)
-    val skinLocked = (!cfg.autoSkinBezelOrientation && bezelIsActive) || cfg.aspectMode == 2 || cfg.depth3dMode != 0
-    val bezelLocked = (!cfg.autoSkinBezelOrientation && cfg.consoleSkinEnabled) || cfg.aspectMode == 2
-    if (!cfg.autoSkinBezelOrientation && bezelIsActive) {
-        InterlockInlineHint(
-            message = stringResource(R.string.video_interlock_locked_by_bezel),
-            actionLabel = stringResource(R.string.video_interlock_disable_bezel),
-            isWarning = true,
-            onAction = { NesPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(bezelStyle = "none") } },
-        )
-    } else if (!cfg.autoSkinBezelOrientation && cfg.consoleSkinEnabled) {
-        InterlockInlineHint(
-            message = stringResource(R.string.video_interlock_locked_by_skin),
-            actionLabel = stringResource(R.string.video_interlock_disable_skin),
-            isWarning = false,
-            onAction = { NesPrefs.setConsoleSkinEnabled(false) },
-        )
-    }
-    StormDsSwitchPreferenceCard(
-        title = stringResource(R.string.auto_skin_bezel_title),
-        summary = stringResource(R.string.auto_skin_bezel_sub),
-        checked = cfg.autoSkinBezelOrientation,
-        onCheckedChange = { c -> NesPrefs.setAutoSkinBezelOrientation(c, controlsTabSystem) },
-    )
-    StormDsSwitchPreferenceCard(
-        title = stringResource(R.string.ctrl_skin_enabled),
-        summary = if (skinLocked) stringResource(R.string.video_interlock_locked_by_bezel) else stringResource(R.string.ctrl_skin_enabled_sub),
-        checked = cfg.consoleSkinEnabled && (cfg.autoSkinBezelOrientation || !bezelIsActive),
-        enabled = !skinLocked,
-        onCheckedChange = { c ->
-            NesPrefs.setConsoleSkinEnabled(c)
-            if (c) {
-                if (!cfg.autoSkinBezelOrientation) {
-                    NesPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(bezelStyle = "none") }
-                }
-                if (cfg.aspectMode == 2 || cfg.depth3dMode != 0) {
-                    onUpdateConfig {
-                        it.copy(
-                            aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
-                            depth3dMode = 0,
-                        )
-                    }
-                }
-            }
-        },
-    )
+    val bezelStyleLabel = stringResource(SystemBezelStyle.fromKey(ov.bezelStyle).labelRes)
+    val skinSummary = if (cfg.consoleSkinEnabled) NesPrefs.getSkinKey(controlsTabSystem) else stringResource(R.string.disabled)
     StormDsPreferenceCard(
-        title = stringResource(R.string.ctrl_skin_fmt, controlsTabSystem.label),
-        summary = if (skinLocked) {
-            stringResource(R.string.video_interlock_locked_by_bezel)
-        } else if (!cfg.consoleSkinEnabled) {
-            stringResource(R.string.disabled)
-        } else {
-            "${NesSkinId.fromKey(NesPrefs.getSkinKey(controlsTabSystem), controlsTabSystem).localizedLabel()} (${NesPrefs.getSkinDimming(controlsTabSystem)}%)"
-        },
-        enabled = !skinLocked,
+        title = stringResource(R.string.skin_bezel_unified_title),
+        summary = "${controlsTabSystem.label} - $skinSummary / $bezelStyleLabel",
         onClick = { onOpenSkinDialog(controlsTabSystem) },
-    )
-    StormDsPreferenceCard(
-        title = stringResource(R.string.ctrl_bezel_fmt, controlsTabSystem.label),
-        summary = if (bezelLocked) {
-            stringResource(R.string.video_interlock_locked_by_skin)
-        } else {
-            stringResource(SystemBezelStyle.fromKey(ov.bezelStyle).labelRes)
-        },
-        enabled = !bezelLocked,
-        onClick = { onOpenBezelDialog(controlsTabSystem) },
     )
     StormDsSwitchPreferenceCard(
         title = stringResource(R.string.overlay_left_handed_mode),

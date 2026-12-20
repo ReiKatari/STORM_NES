@@ -341,7 +341,19 @@ object NesPrefs {
                 )
             }
         } else {
-            updateCoreConfig { it.copy(autoSkinBezelOrientation = false) }
+            val bezelEnabled = false
+            ConsoleSystem.entries.forEach { sys ->
+                val cur = getOverlayProfile(sys)
+                if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = if (bezelEnabled) cur.bezelStyle else "none"))
+                }
+            }
+            updateCoreConfig {
+                it.copy(
+                    autoSkinBezelOrientation = false,
+                    consoleSkinEnabled = false,
+                )
+            }
         }
     }
 

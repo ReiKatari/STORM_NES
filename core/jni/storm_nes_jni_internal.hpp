@@ -15,6 +15,7 @@ namespace storm {
 bool android_audio_start(StormNesContext* ctx);
 void android_audio_stop();
 void android_audio_pause(bool paused);
+void android_audio_set_latency_ms(int latency_ms);
 
 bool gles_init(const std::string& shader_source);
 void gles_resize(int w, int h);

@@ -228,6 +228,9 @@ private class StormDialogWindowCallback(
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) {
+            return delegate.dispatchGenericMotionEvent(event)
+        }
         return dispatcher.dispatchGenericMotionEvent(event) { delegate.dispatchGenericMotionEvent(it) }
     }
 }
@@ -362,6 +365,7 @@ class StormTvInputDispatcher(
     private val onPrevTab: (() -> Boolean)? = null,
     private val onNextTab: (() -> Boolean)? = null,
     private val onConfirm: (() -> Boolean)? = null,
+    private val decorViewProvider: (() -> android.view.View?)? = null,
 ) {
     private var lastStickMoveMs = 0L
     private var lastRightClickMs = 0L
@@ -376,6 +380,9 @@ class StormTvInputDispatcher(
         event: KeyEvent,
         superDispatch: (KeyEvent) -> Boolean,
     ): Boolean {
+        if (decorViewProvider?.invoke()?.let { isSoftwareKeyboardVisible(it) } == true && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return superDispatch(event)
+        }
         if (isGameplayPassthrough()) {
             return superDispatch(event)
         }
@@ -398,6 +405,11 @@ class StormTvInputDispatcher(
                 KeyEvent.KEYCODE_CHANNEL_UP,
                 KeyEvent.KEYCODE_PAGE_DOWN,
                 -> if (onNextTab?.invoke() == true) return true
+
+                KeyEvent.KEYCODE_TAB -> {
+                    val cb = if (event.isShiftPressed) onPrevTab else onNextTab
+                    if (cb?.invoke() == true) return true
+                }
 
                 KeyEvent.KEYCODE_BUTTON_B,
                 KeyEvent.KEYCODE_ESCAPE,
@@ -433,7 +445,8 @@ class StormTvInputDispatcher(
         event: MotionEvent,
         superDispatch: (MotionEvent) -> Boolean,
     ): Boolean {
-        if (isGameplayPassthrough()) {
+        val imeVisible = decorViewProvider?.invoke()?.let { isSoftwareKeyboardVisible(it) } == true
+        if (imeVisible || isGameplayPassthrough()) {
             return superDispatch(event)
         }
 

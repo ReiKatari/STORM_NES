@@ -453,10 +453,12 @@ private fun computeLandscapeControlRects(env: LayoutMeasureEnv): ResolvedControl
     val hasWings = layout.hasSideWings && lw.width >= dpPx(48f) && rw.width >= dpPx(48f)
     val swapped = profile.swapDpadAndStick
 
-    val leftBoundL = if (hasWings) lw.left + dpPx(4f) else safeLeftPx + dpPx(6f)
-    val leftBoundR = if (hasWings) (lw.right - dpPx(4f)).coerceAtLeast(leftBoundL + dpPx(32f)) else safeLeftPx + safeW * 0.24f
-    val rightBoundR = if (hasWings) rw.right - dpPx(4f) else w - safeRightPx - dpPx(6f)
-    val rightBoundL = if (hasWings) (rw.left + dpPx(4f)).coerceAtMost(rightBoundR - dpPx(32f)) else w - safeRightPx - safeW * 0.24f
+    val edgeAnchorMargin = dpPx(8f)
+    val bezelInvariantRail = minOf(safeW * 0.19f, dpPx(148f))
+    val leftBoundL = if (hasWings) lw.left else safeLeftPx + edgeAnchorMargin
+    val leftBoundR = if (hasWings) (lw.right - dpPx(2f)).coerceAtLeast(leftBoundL + dpPx(32f)) else leftBoundL + bezelInvariantRail
+    val rightBoundR = if (hasWings) rw.right else w - safeRightPx - edgeAnchorMargin
+    val rightBoundL = if (hasWings) (rw.left + dpPx(2f)).coerceAtMost(rightBoundR - dpPx(32f)) else rightBoundR - bezelInvariantRail
     val leftWingW = (leftBoundR - leftBoundL).coerceAtLeast(dpPx(32f))
     val rightWingW = (rightBoundR - rightBoundL).coerceAtLeast(dpPx(32f))
     val wingTop = safeTopPx + dpPx(6f)

@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.stormnes.emulator.ui.common.isSoftwareKeyboardVisible
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -573,7 +574,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            AppThemeManager.applyImmersiveFullscreen(this)
+            if (!isSoftwareKeyboardVisible(window?.decorView)) AppThemeManager.applyImmersiveFullscreen(this)
             surfaceMountReadyState.value = true
         }
     }
@@ -591,6 +592,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         return tvInputDispatcher.dispatchKeyEvent(event) { super.dispatchKeyEvent(it) }
     }
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(event)
+        }
         val isMouse = (event.source and InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE ||
             (event.source and InputDevice.SOURCE_TOUCHPAD) == InputDevice.SOURCE_TOUCHPAD
         if (isMouse && ::controller.isInitialized && !controller.showPauseMenuState.value) {

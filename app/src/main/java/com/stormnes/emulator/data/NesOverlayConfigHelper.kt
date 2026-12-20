@@ -79,6 +79,8 @@ internal object NesOverlayConfigHelper {
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
             turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
+            audioLatencyMs = cfg.audioLatencyMs.coerceIn(6, 250),
+            audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
             expAudioVrc6 = cfg.expAudioVrc6.coerceIn(0, 100),
             expAudioVrc7 = cfg.expAudioVrc7.coerceIn(0, 100),
             expAudioFds = cfg.expAudioFds.coerceIn(0, 100),

@@ -538,6 +538,9 @@ data class NesCoreConfig(
     val player2TurboRateHz: Int = 15,
     val player2VibrationEnabled: Boolean = true,
     val player2RightStickMapping: String = RightStickMapping.AB_LR.key,
+    val audioStereoPanorama: Int = 0,
+    val tvCalibrationMode: String = "off",
+    val tvCalibrationAsBackground: Boolean = false,
 )
 
 enum class FastForwardMode(val prefValue: String) {

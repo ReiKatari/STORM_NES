@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_NES_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_NES_VERSION_STRING "1.4.11"
+#define STORM_NES_VERSION_STRING "1.4.12"
 #define STORM_CORE_BRAND_NAME     "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME "STORM COMPILER"
 
@@ -340,6 +340,8 @@ STORM_NES_API int storm_nes_render_postprocess_preview(const uint32_t* src_rgba,
 STORM_NES_API int storm_nes_read_audio(StormNesContext* ctx, int16_t* dst_interleaved, int max_frames);
 STORM_NES_API void storm_nes_set_audio_buffer_level(StormNesContext* ctx, float fill_ratio);
 STORM_NES_API void storm_nes_set_rewind_active(StormNesContext* ctx, int active);
+STORM_NES_API void storm_nes_set_audio_latency_ms(StormNesContext* ctx, int latency_ms);
+STORM_NES_API void storm_nes_set_audio_stereo_panorama(StormNesContext* ctx, int level_0_to_12);
 STORM_NES_API void storm_nes_flush_rewind_audio(StormNesContext* ctx);
 
 /* Savestates & SRAM */

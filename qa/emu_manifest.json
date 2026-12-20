@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.11",
-  "version_code": 151,
-  "artifact_path": "releases/STORM_NES_1.4.11.apk",
-  "artifact_sha256": "c2765061156314dbcfb98b6c3b80607e2f1e9057b7d1a39c08099bb20a2d8511",
+  "version": "1.4.12",
+  "version_code": 152,
+  "artifact_path": "releases/STORM_NES_1.4.12.apk",
+  "artifact_sha256": "47a182bbc1bd87631123503bba6100da24e4893c3bccd283a9ec187931af0ed6",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_NES_1.4.11.apk",
-      "sha256": "c2765061156314dbcfb98b6c3b80607e2f1e9057b7d1a39c08099bb20a2d8511",
-      "size_bytes": 47529635
+      "path": "releases/STORM_NES_1.4.12.apk",
+      "sha256": "47a182bbc1bd87631123503bba6100da24e4893c3bccd283a9ec187931af0ed6",
+      "size_bytes": 47571585
     },
     "windows_setup": {
-      "path": "releases/STORM_NES_1.4.11_Setup.exe",
-      "sha256": "f172469dbf87e60915c8acf0bae13ee92d2b56b074c96d9fed57fb93ffdefcd7",
+      "path": "releases/STORM_NES_1.4.12_Setup.exe",
+      "sha256": "760eb7e11b9e436c409978e0d659e68583374b291c95c91d3b568f7e06631cd8",
       "size_bytes": 128180128
     },
     "windows_zip": {
-      "path": "releases/STORM_NES_1.4.11_Windows.zip",
-      "sha256": "17792d963385253bc2b2f7214f46795dfe848e4ae714be82af4be523b6e02f14",
-      "size_bytes": 76169113
+      "path": "releases/STORM_NES_1.4.12_Windows.zip",
+      "sha256": "f347b047cf724923c4696a9b3414c0cdd6320f69c43c249e57b1f143ed7a3fa6",
+      "size_bytes": 76169151
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 285,
+  "rules_version_audited": 300,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -72,9 +72,9 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "notes": "EQ8 Ultra 285-rule release (Block 20: NES gold circular hotkey bar, authentic cross D-Pads, 5x 3D portrait skins per platform, auto Portrait 3D Skin / Landscape Bezel)",
-  "verified_at_utc": "2026-12-18T13:32:29Z",
-  "previous_version": "1.4.10",
+  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
+  "verified_at_utc": "2026-12-20T13:19:29Z",
+  "previous_version": "1.4.11",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",

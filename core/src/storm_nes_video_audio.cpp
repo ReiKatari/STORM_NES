@@ -538,6 +538,17 @@ STORM_NES_API void storm_nes_set_rewind_active(StormNesContext* ctx, int active)
     ctx->audio_dsp.set_rewind_active(active != 0);
 }
 
+
+STORM_NES_API void storm_nes_set_audio_latency_ms(StormNesContext* ctx, int latency_ms) {
+    (void)ctx;
+    (void)latency_ms;
+}
+
+
+STORM_NES_API void storm_nes_set_audio_stereo_panorama(StormNesContext* ctx, int level_0_to_12) {
+    if (ctx) ctx->audio_dsp.set_stereo_panorama(level_0_to_12);
+}
+
 STORM_NES_API void storm_nes_flush_rewind_audio(StormNesContext* ctx) {
     if (!ctx) return;
     ctx->audio_dsp.flush_rewind_audio();

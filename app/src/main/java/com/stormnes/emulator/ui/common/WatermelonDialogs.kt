@@ -86,10 +86,13 @@ fun StormDialogImmersiveEffect(
     val dialogWindow = (view.parent as? DialogWindowProvider)?.window
     val hostActivity = remember(context) { context.findComponentActivity() }
     val applyNow = {
+        val targetView = dialogWindow?.decorView ?: view
+        if (!isSoftwareKeyboardVisible(targetView)) {
         if (dialogWindow != null) {
             AppThemeManager.applyDialogImmersiveFullscreen(dialogWindow)
         } else {
             AppThemeManager.applyViewImmersiveFullscreen(view)
+        }
         }
     }
 
