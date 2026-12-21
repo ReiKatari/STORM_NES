@@ -190,8 +190,15 @@ fun RomBrowserScreen(
             onDismissTopToast()
         }
     }
-    Surface(color = colors.bg, modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize()) {
+    val tvBgCfg = NesPrefs.coreConfigState.value
+    val isTvBgActive = tvBgCfg.tvCalibrationAsBackground && TvCalibrationMode.fromId(tvBgCfg.tvCalibrationMode) != TvCalibrationMode.OFF
+    Surface(color = if (isTvBgActive) Color.Transparent else colors.bg, modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
+            StormTvCalibrationBackgroundLayer(
+                mode = TvCalibrationMode.fromId(tvBgCfg.tvCalibrationMode),
+                enabled = isTvBgActive,
+                isDarkTheme = colors.isDark,
+            )
         Column(modifier = Modifier.fillMaxSize().stormAllSystemBarsPadding().tvOverscanPadding(isTv).stormBlockFocusCycle(focusCycle)) {
             Box(modifier = Modifier.fillMaxWidth().focusRequester(focusCycle.blocks[0]).onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(0) }.focusGroup()) {
             WatermelonLibraryHeader(
@@ -366,6 +373,7 @@ LibraryItemsArea(
                             alphabetIndex = alphabetIndex,
                             isScanning = isScanning,
                             hasActiveSearchOrFilter = hasActiveSearchOrFilter,
+                            hasConfiguredFolders = NesPrefs.romFoldersState.value.isNotEmpty(),
                             onRefresh = onRefresh,
                             onLaunchRom = onLaunchRom,
                             onLongPressRom = { contextRom = it },
@@ -437,6 +445,7 @@ LibraryItemsArea(
                     alphabetIndex = alphabetIndex,
                     isScanning = isScanning,
                     hasActiveSearchOrFilter = hasActiveSearchOrFilter,
+                    hasConfiguredFolders = NesPrefs.romFoldersState.value.isNotEmpty(),
                     onRefresh = onRefresh,
                     onLaunchRom = onLaunchRom,
                     onLongPressRom = { contextRom = it },

@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.content.ActivityNotFoundException
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -207,6 +208,8 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) pendingImportSaveConfirmState.value = rom to uri
     }
 
+    private val showStoragePermissionDialogState = mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
@@ -229,6 +232,18 @@ class MainActivity : AppCompatActivity() {
                     val uiState by libraryViewModel.uiState.collectAsState()
                     val coreCfg = NesPrefs.coreConfigState.value
                     var showMultiplayerHub by showMultiplayerHubState
+                    val showStoragePrompt by showStoragePermissionDialogState
+                    if (showStoragePrompt) {
+                        val markPrompted = {
+                            getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
+                                .edit().putBoolean("storage_all_files_prompted", true).commit()
+                            showStoragePermissionDialogState.value = false
+                        }
+                        StoragePermissionPromptDialog(
+                            onAllow = { showStoragePermissionDialogState.value = false; launchAllFilesAccessSettings() },
+                            onLater = { markPrompted() },
+                        )
+                    }
 
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
                 val sgwUpdatesMap = remember(sgwSnapshot.updates, coreCfg.autoCheckGameUpdates) {
@@ -516,7 +531,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         supportActionBar?.hide()
-        AppThemeManager.applyImmersiveFullscreen(this)
+        window?.decorView?.post { if (!isFinishing && !isDestroyed) AppThemeManager.applyImmersiveFullscreen(this) }
         StormUpdateSession.retryPendingInstallIfPermitted(this)
         libraryViewModel.refreshStorageVolumes(this)
         libraryViewModel.onResumeRefresh(this)
@@ -533,12 +548,40 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
             if (!prefs.getBoolean("storage_all_files_prompted", false)) {
-                prefs.edit().putBoolean("storage_all_files_prompted", true).apply()
-                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                    data = Uri.parse("package:$packageName")
+                window?.decorView?.post {
+                    if (!isFinishing && !isDestroyed && !Environment.isExternalStorageManager()) {
+                        showStoragePermissionDialogState.value = true
+                    }
                 }
-                if (runCatching { startActivity(intent) }.isFailure) {
-                    runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+            }
+        }
+    }
+
+    private fun launchAllFilesAccessSettings() {
+        val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
+        prefs.edit().putBoolean("storage_all_files_prompted", true).commit()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                data = Uri.parse("package:$packageName")
+                addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+            }
+            try {
+                startActivity(intent)
+            } catch (_: ActivityNotFoundException) {
+                runCatching {
+                    startActivity(
+                        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+                        },
+                    )
+                }
+            } catch (_: Exception) {
+                runCatching {
+                    startActivity(
+                        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+                        },
+                    )
                 }
             }
         }

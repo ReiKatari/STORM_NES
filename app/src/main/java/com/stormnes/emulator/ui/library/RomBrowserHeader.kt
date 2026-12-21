@@ -1,5 +1,7 @@
 package com.stormnes.emulator.ui.library
 
+import com.stormnes.emulator.data.NesPrefs
+
 import com.stormnes.emulator.ui.common.StormModalDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -131,7 +133,8 @@ internal fun WatermelonLibraryHeader(
         onSearchOpenChange(false)
     }
 
-    Column(modifier = Modifier.fillMaxWidth().background(colors.bg)) {
+    val isTvHeaderBg = NesPrefs.coreConfigState.value.tvCalibrationAsBackground
+    Column(modifier = Modifier.fillMaxWidth().background(if (isTvHeaderBg) Color.Transparent else colors.bg)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

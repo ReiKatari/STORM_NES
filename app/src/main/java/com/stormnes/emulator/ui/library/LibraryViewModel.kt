@@ -319,8 +319,10 @@ class LibraryViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(isScanning = true) }
             val scanned = RomRepository.scanFolders(context, forceRescan = forceRescan)
-            withContext(Dispatchers.IO) {
-                NesPrefs.pruneMissingCachedRoms(context)
+            if (scanned.isNotEmpty()) {
+                withContext(Dispatchers.IO) {
+                    NesPrefs.pruneMissingCachedRoms(context)
+                }
             }
             val meta = NesPrefs.getSgwInstalledMeta()
             _uiState.update { cur ->
@@ -351,8 +353,10 @@ class LibraryViewModel : ViewModel() {
         applyRomsUpdate(cachedInitial)
         sgwUpdateCheckJob?.cancel()
         sgwUpdateCheckJob = viewModelScope.launch {
-            val cached = withContext(Dispatchers.IO) {
-                NesPrefs.pruneMissingCachedRoms(context)
+            val cached = if (!_uiState.value.isScanning) {
+                withContext(Dispatchers.IO) { NesPrefs.pruneMissingCachedRoms(context) }
+            } else {
+                cachedInitial
             }
             val freshMeta = NesPrefs.getSgwInstalledMeta()
             _uiState.update { cur ->

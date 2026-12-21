@@ -183,6 +183,11 @@ public sealed unsafe class NesEmulatorSession : IDisposable
         }
     }
 
+    public void SetStereoPanoramaLevel(int level)
+    {
+        _audioOut.StereoPanoramaLevel = Math.Clamp(level, 0, 12);
+    }
+
     public void ApplySettings(NesAppSettings settings, bool hardcoreActive = false)
     {
         if (_ctx == nint.Zero || !NativeCoreBindings.IsAvailable) return;
@@ -250,6 +255,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
         _muteAudioOnFastForward = settings.MuteAudioOnFastForward;
         _audioOut.IsMuted = settings.AudioMuted;
         _audioOut.Volume = 1.0f;
+        _audioOut.StereoPanoramaLevel = Math.Clamp(settings.StereoPanoramaLevel, 0, 12);
         _turboRateHz = Math.Clamp(settings.TurboRateHz, 5, 30);
         _xInputXyAsTurbo = settings.XInputXYAsTurbo;
         _p2XInputXyAsTurbo = settings.Player2XInputXYAsTurbo;

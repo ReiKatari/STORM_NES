@@ -37,6 +37,7 @@ public class StormNesMainView : Grid
     private readonly CustomTitleBar? _titleBar;
     private readonly Grid _bodyHeaderGrid;
     private readonly Grid _centerGrid;
+    private readonly StormTvCalibrationControl _tvCalibBg;
     private readonly NavRailView _navRail;
     private readonly NavDockView _navDock;
     private readonly BentoWorkspaceView _bentoWorkspace;
@@ -75,6 +76,15 @@ public class StormNesMainView : Grid
         RowDefinitions = includeTitleBar
             ? new RowDefinitions("Auto,Auto,*,Auto")
             : new RowDefinitions("Auto,*,Auto");
+
+        _tvCalibBg = new StormTvCalibrationControl
+        {
+            BackgroundMode = true,
+            IsHitTestVisible = false,
+            ZIndex = -10
+        };
+        Children.Add(_tvCalibBg);
+        Grid.SetRowSpan(_tvCalibBg, totalRows);
 
         if (includeTitleBar)
         {
@@ -150,6 +160,9 @@ public class StormNesMainView : Grid
 
         KeyDown += OnRootKeyDown;
         StormNesUiState.Instance.NavSectionChanged += OnNavSectionChanged;
+        StormNesUiState.Instance.SkinOrOverlayChanged += RefreshTvCalibrationBackground;
+        StormNesUiState.Instance.SettingsSaved += RefreshTvCalibrationBackground;
+        RefreshTvCalibrationBackground();
         StormNesUiState.Instance.OpenSettingsWindowRequested += OpenSettingsWindow;
         StormNesUiState.Instance.SettingsTabRequested += tabIdx => OpenSettingsWindow(tabIdx);
         StormNesUiState.Instance.CatalogUpdatesRequested += () => _catalogView.OpenUpdatesTab();
@@ -256,9 +269,23 @@ public class StormNesMainView : Grid
         return root;
     }
 
+    private void RefreshTvCalibrationBackground()
+    {
+        var s = StormNesUiState.Instance.Settings;
+        string mode = string.IsNullOrWhiteSpace(s.TvCalibrationMode) ? "off" : s.TvCalibrationMode.Trim().ToLowerInvariant();
+        bool active = s.TvCalibrationAsBackground && mode != "off";
+        _tvCalibBg.IsDarkTheme = StormThemeBrushes.IsDark;
+        _tvCalibBg.Mode = active ? mode : "off";
+        _tvCalibBg.CardOpacity = s.TvCalibrationOpacity >= 0.0
+            ? s.TvCalibrationOpacity
+            : (StormThemeBrushes.IsDark ? 0.52 : 0.38);
+        _tvCalibBg.IsVisible = active;
+        _bodyHeaderGrid.Background = active ? Brushes.Transparent : StormThemeBrushes.ChromeSurface;
+    }
+
     private void ApplyHeaderTextsAndTheme()
     {
-        _bodyHeaderGrid.Background = StormThemeBrushes.ChromeSurface;
+        RefreshTvCalibrationBackground();
         if (_stormTitleText != null) _stormTitleText.Foreground = StormThemeBrushes.Accent;
         if (_gbcaTitleText != null) _gbcaTitleText.Foreground = StormThemeBrushes.PrimaryText;
         if (_subTitleText != null)

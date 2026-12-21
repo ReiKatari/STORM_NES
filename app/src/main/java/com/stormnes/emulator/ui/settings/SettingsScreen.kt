@@ -4,6 +4,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -243,12 +244,20 @@ internal fun SettingsScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colors.bg).tvOverscanPadding(isTv)) {
+    val isTvBgActive = cfg.tvCalibrationAsBackground && TvCalibrationMode.fromId(cfg.tvCalibrationMode) != TvCalibrationMode.OFF
+    Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
+        StormTvCalibrationBackgroundLayer(
+            mode = TvCalibrationMode.fromId(cfg.tvCalibrationMode),
+            enabled = isTvBgActive,
+            isDarkTheme = colors.isDark,
+        )
+        Column(modifier = Modifier.fillMaxSize().background(if (isTvBgActive) Color.Transparent else colors.bg).tvOverscanPadding(isTv)) {
         SettingsHeaderBar(
             currentPage = currentPage,
             launchedInGame = launchedInGame,
             onReturnToGame = onReturnToGame,
             onOpenSearch = { searchOpen = true },
+            transparentBackground = isTvBgActive,
         )
 
         Column(
@@ -470,5 +479,6 @@ internal fun SettingsScreen(
             onRetry = if (infoMode == StormUpdateInfoMode.ERROR) runManualUpdateCheck else null,
             onDismiss = { updateInfoDialog = null },
         )
+    }
     }
 }

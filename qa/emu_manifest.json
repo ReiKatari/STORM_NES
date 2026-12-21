@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.13",
-  "version_code": 153,
-  "artifact_path": "releases/STORM_NES_1.4.13.apk",
-  "artifact_sha256": "b843151c53224332c78e58914186802c737bec3a6802c65af230ce779b4114d3",
+  "version": "1.4.14",
+  "version_code": 154,
+  "artifact_path": "releases/STORM_NES_1.4.14.apk",
+  "artifact_sha256": "2b2f5670c9ea441bc3648a602e3da5576bcb228e381c6c932de321be81bc1c4c",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_NES_1.4.13.apk",
-      "sha256": "b843151c53224332c78e58914186802c737bec3a6802c65af230ce779b4114d3",
-      "size_bytes": 47571589
+      "path": "releases/STORM_NES_1.4.14.apk",
+      "sha256": "2b2f5670c9ea441bc3648a602e3da5576bcb228e381c6c932de321be81bc1c4c",
+      "size_bytes": 47594348
     },
     "windows_setup": {
-      "path": "releases/STORM_NES_1.4.13_Setup.exe",
-      "sha256": "f25305d4fa467ff354028944068346a3ad55c5c54c2ad0d787e5a0bbd3548380",
-      "size_bytes": 128180128
+      "path": "releases/STORM_NES_1.4.14_Setup.exe",
+      "sha256": "e5234d24e0531dadf210b8a97451bf6a74e891e94a5d7fcb6391b0dc06f795f4",
+      "size_bytes": 129101216
     },
     "windows_zip": {
-      "path": "releases/STORM_NES_1.4.13_Windows.zip",
-      "sha256": "468f9099fa7f6d467ef0c3ab78e075cd4cc305a74050cd1414e18003f2bfa38f",
-      "size_bytes": 76169080
+      "path": "releases/STORM_NES_1.4.14_Windows.zip",
+      "sha256": "ec034ad938947deb7b5732bcd7add252d3c0b60f8ff00ef5ddc4bcdfd0a5f48a",
+      "size_bytes": 77090017
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 300,
+  "rules_version_audited": 308,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -73,8 +73,8 @@
     "windows_parity_verified": true
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-20T16:00:33Z",
-  "previous_version": "1.4.12",
+  "verified_at_utc": "2026-12-21T00:08:36Z",
+  "previous_version": "1.4.13",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",
