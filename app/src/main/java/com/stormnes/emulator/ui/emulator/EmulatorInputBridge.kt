@@ -273,7 +273,6 @@ internal class EmulatorInputBridge(
     private var inputManagerRef: InputManager? = null
     private var inputDeviceListener: InputManager.InputDeviceListener? = null
     private var micReleaseJob: Job? = null
-    private var startSelectComboLatched = false
 
     @Volatile private var deviceIdToPlayerSlot = SparseIntArray()
     @Volatile private var fastInputTables: Array<FastPlayerInputTable?> = arrayOfNulls(4)
@@ -470,16 +469,6 @@ internal class EmulatorInputBridge(
         }
         if (updatedMask) {
             pushCombinedKeys()
-            if (slot == 0) {
-                val ssMask = NativeCore.KEY_START or NativeCore.KEY_SELECT
-                val ssHeld = (playerKeyMasks.get(0) and ssMask) == ssMask
-                if (ssHeld && !startSelectComboLatched && pressed) {
-                    startSelectComboLatched = true
-                    controller.togglePauseMenu()
-                } else if (!ssHeld) {
-                    startSelectComboLatched = false
-                }
-            }
         }
         return true
     }
@@ -667,7 +656,6 @@ internal class EmulatorInputBridge(
         micReleaseJob?.cancel()
         axisHotkeyTracker.releaseAll(::handleHotkey)
         if (controller.rewindHeld.get()) onSetRewindHeld(false)
-        startSelectComboLatched = false
         sensorKeyMask.set(0)
         for (slot in 0..3) {
             playerKeyMasks.set(slot, 0); playerTurboMasks.set(slot, 0)

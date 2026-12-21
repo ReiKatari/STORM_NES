@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.16",
-  "version_code": 156,
-  "artifact_path": "releases/STORM_NES_1.4.16.apk",
-  "artifact_sha256": "11a89ce153286fbecb15b98b5db4e1b64d7789f8f2bca0d38af337641506b577",
+  "version": "1.4.17",
+  "version_code": 157,
+  "artifact_path": "releases/STORM_NES_1.4.17.apk",
+  "artifact_sha256": "a5621e5eb0ebc5a6d9a73757710369ab09409f950a553e3438e60cd5f3eccee4",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_NES_1.4.16.apk",
-      "sha256": "11a89ce153286fbecb15b98b5db4e1b64d7789f8f2bca0d38af337641506b577",
-      "size_bytes": 47594577
+      "path": "releases/STORM_NES_1.4.17.apk",
+      "sha256": "a5621e5eb0ebc5a6d9a73757710369ab09409f950a553e3438e60cd5f3eccee4",
+      "size_bytes": 47595649
     },
     "windows_setup": {
-      "path": "releases/STORM_NES_1.4.16_Setup.exe",
-      "sha256": "f989a159bdd245b9e2d8b36a284d8aab2fb3da1fa5a7191014eba320f49a8a9e",
+      "path": "releases/STORM_NES_1.4.17_Setup.exe",
+      "sha256": "957ec0555318a6e1ff7b88595152cf0221c675c6a88b535db7310f578026c4c7",
       "size_bytes": 129101216
     },
     "windows_zip": {
-      "path": "releases/STORM_NES_1.4.16_Windows.zip",
-      "sha256": "8d4cbeb5aeaf37325e1699156ccb895514b3c2e1ca28c5812bb7b3d4cb29f65a",
-      "size_bytes": 77092481
+      "path": "releases/STORM_NES_1.4.17_Windows.zip",
+      "sha256": "11358e8ba2a10cd64c125ae9d256a15a03723e561df9c2a972530b34df580a7b",
+      "size_bytes": 77093022
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 317,
+  "rules_version_audited": 322,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -78,8 +78,8 @@
     "internal_storage_storm_root_verified": true
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-21T19:15:13Z",
-  "previous_version": "1.4.13",
+  "verified_at_utc": "2026-12-21T22:26:15Z",
+  "previous_version": "1.4.16",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",

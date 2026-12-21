@@ -172,17 +172,6 @@ internal fun SettingsCoreBiosSection(
         checked = cfg.rewindEnabled,
         onCheckedChange = { c -> onUpdateConfig { it.copy(rewindEnabled = c) } },
     )
-    StormDsPreferenceCard(
-        title = stringResource(R.string.rewind_speed_title),
-        summary = formatRewindSpeedLabel(cfg.rewindSpeedMultiplier),
-        enabled = cfg.rewindEnabled,
-        onClick = { onOpenChoice(SettingsChoiceKind.REWIND_SPEED) },
-    )
-    StormDsPreferenceCard(
-        title = stringResource(R.string.ff_speed_title),
-        summary = formatFastForwardLabel(cfg.fastForwardMultiplier, stringResource(R.string.ff_speed_unlimited)),
-        onClick = { onOpenChoice(SettingsChoiceKind.FAST_FORWARD_SPEED) },
-    )
     val regionRes = when (cfg.regionMode) {
         NativeCore.REGION_NTSC -> R.string.nes_region_ntsc
         NativeCore.REGION_PAL -> R.string.nes_region_pal
