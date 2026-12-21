@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormnes.emulator.ui.ra
 
 import androidx.activity.compose.BackHandler
@@ -67,6 +68,8 @@ import com.stormnes.emulator.ui.theme.WatermelonColors
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 private enum class RaTypeFilter(val labelRes: Int) {
     ALL(R.string.ra_tab_all),
     CORE(R.string.ra_filter_core),
@@ -507,6 +510,9 @@ private fun AchievementsHeader(
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = softcoreColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         Spacer(Modifier.weight(1f))
                         Text(
@@ -557,6 +563,9 @@ private fun AchievementsHeader(
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = hardcoreColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         Spacer(Modifier.weight(1f))
                         Text(
@@ -609,11 +618,12 @@ private fun <T> ConsoleChipRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    LazyRow(
+    FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        items(options) { option ->
+        options.forEach { option ->
             val isSelected = option == selected
             val chipSrc = remember(option) { MutableInteractionSource() }
             Text(

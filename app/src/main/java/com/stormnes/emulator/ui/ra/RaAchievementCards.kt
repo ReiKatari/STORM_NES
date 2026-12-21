@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormnes.emulator.ui.ra
 
 import android.content.Intent
@@ -80,6 +81,8 @@ import com.stormnes.emulator.ui.theme.WatermelonColors
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 @Composable
 fun WatermelonAchievementCard(
     achievement: RaAchievementBadge,
@@ -295,7 +298,10 @@ fun AchievementDetailOverlay(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 val statusText = stringResource(if (unlocked) R.string.ra_tab_unlocked else R.string.ra_tab_locked)
                 Box(
                     Modifier

@@ -25,7 +25,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(STORM_NES_BUILD_TESTS "Build desktop smoke test executable" ON)
 
 if(MSVC)
-    add_compile_options(/MP2 /wd4244 /wd4267 /wd4146 /wd4996)
+    add_compile_options(/MP2 /Gy /wd4244 /wd4267 /wd4146 /wd4996)
+    add_link_options($<$<NOT:$<CONFIG:Debug>>:/OPT:REF> $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
@@ -67,9 +68,9 @@ add_library(storm_libretro_common STATIC ${STORM_LIBRETRO_COMMON_SRC})
 target_include_directories(storm_libretro_common PUBLIC "${LIBRETRO_COMMON_DIR}/include")
 target_compile_definitions(storm_libretro_common PRIVATE __LIBRETRO__)
 if(MSVC)
-    target_compile_options(storm_libretro_common PRIVATE /wd4018 /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(storm_libretro_common PRIVATE /wd4018 /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(storm_libretro_common PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(storm_libretro_common PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -174,9 +175,9 @@ target_compile_definitions(fceumm_core PRIVATE
 )
 if(MSVC)
     target_compile_definitions(fceumm_core PRIVATE INLINE=_inline)
-    target_compile_options(fceumm_core PRIVATE /wd4018 /wd4244 /wd4267 /wd4146 /wd4996 /wd4101 /wd4090 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(fceumm_core PRIVATE /wd4018 /wd4244 /wd4267 /wd4146 /wd4996 /wd4101 /wd4090 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(fceumm_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare -Wno-write-strings -Wno-implicit-function-declaration $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(fceumm_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare -Wno-write-strings -Wno-implicit-function-declaration $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -240,9 +241,9 @@ target_compile_definitions(nestopia_core PRIVATE
     crossy=nestopia_crossy
 )
 if(MSVC)
-    target_compile_options(nestopia_core PRIVATE /wd4018 /wd4244 /wd4267 /wd4146 /wd4996 /wd4805 /wd4309 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(nestopia_core PRIVATE /wd4018 /wd4244 /wd4267 /wd4146 /wd4996 /wd4805 /wd4309 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(nestopia_core PRIVATE -Wno-unused-parameter -Wno-sign-compare -Wno-write-strings -Wno-reorder -Wno-switch -Wno-c++11-narrowing $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(nestopia_core PRIVATE -Wno-unused-parameter -Wno-sign-compare -Wno-write-strings -Wno-reorder -Wno-switch -Wno-c++11-narrowing $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -261,9 +262,9 @@ target_include_directories(rcheevos
 )
 target_compile_definitions(rcheevos PRIVATE RC_HASH_NO_DISC RC_HASH_NO_ENCRYPTED)
 if(MSVC)
-    target_compile_options(rcheevos PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(rcheevos PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot>)
 else()
-    target_compile_options(rcheevos PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(rcheevos PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -327,18 +328,18 @@ target_include_directories(storm_nes_core
 )
 target_compile_definitions(storm_nes_core PRIVATE STORM_NES_EXPORTS)
 if(MSVC)
-    target_compile_options(storm_nes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot;/Oy>)
+    target_compile_options(storm_nes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:/O2> $<$<NOT:$<CONFIG:Debug>>:/Oi> $<$<NOT:$<CONFIG:Debug>>:/Ot> $<$<NOT:$<CONFIG:Debug>>:/Oy>)
 else()
-    target_compile_options(storm_nes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer;-funroll-loops;-fno-semantic-interposition>)
+    target_compile_options(storm_nes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3> $<$<NOT:$<CONFIG:Debug>>:-fno-math-errno> $<$<NOT:$<CONFIG:Debug>>:-fno-trapping-math> $<$<NOT:$<CONFIG:Debug>>:-fomit-frame-pointer> $<$<NOT:$<CONFIG:Debug>>:-funroll-loops> $<$<NOT:$<CONFIG:Debug>>:-fno-semantic-interposition>)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-        target_compile_options(storm_nes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize;-fslp-vectorize>)
+        target_compile_options(storm_nes_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize> $<$<NOT:$<CONFIG:Debug>>:-fslp-vectorize>)
     endif()
 endif()
 
 if(ANDROID)
     if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
         foreach(_t storm_libretro_common fceumm_core nestopia_core rcheevos storm_nes_core)
-            target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-march=armv8-a;-mtune=cortex-a55>)
+            target_compile_options(${_t} PRIVATE $<$<NOT:$<CONFIG:Debug>>:-march=armv8-a> $<$<NOT:$<CONFIG:Debug>>:-mtune=cortex-a55>)
         endforeach()
     elseif(CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
         foreach(_t storm_libretro_common fceumm_core nestopia_core rcheevos storm_nes_core)

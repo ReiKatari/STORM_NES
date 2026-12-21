@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormnes.emulator.ui.common
 
 import android.graphics.Bitmap
@@ -9,7 +10,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -78,6 +77,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.stormgames.nes.NativeCore
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 enum class ShaderGalleryCategory(@StringRes val labelRes: Int, val key: String) {
     ALL(R.string.shader_cat_all, "all"),
@@ -415,7 +416,7 @@ private fun ShaderSearchAndImportRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
+                .padding(vertical = 6.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colors.surface)
                 .border(1.dp, colors.line, RoundedCornerShape(10.dp))
@@ -466,7 +467,7 @@ private fun ShaderSearchAndImportRow(
 
         Box(
             modifier = Modifier
-                .fillMaxHeight()
+                .padding(vertical = 6.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colors.surface2)
                 .border(1.dp, colors.line, RoundedCornerShape(10.dp))
@@ -488,7 +489,7 @@ private fun ShaderSearchAndImportRow(
 
         Box(
             modifier = Modifier
-                .fillMaxHeight()
+                .padding(vertical = 6.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colors.surface2)
                 .border(1.dp, colors.line, RoundedCornerShape(10.dp))
@@ -520,19 +521,17 @@ private fun ShaderCategoryChipStrip(
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
-    Row(
+    FlowRow(
         modifier = modifier
-            .fillMaxWidth()
-            .height(32.dp)
-            .horizontalScroll(rememberScrollState()),
-        verticalAlignment = Alignment.CenterVertically,
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ShaderGalleryCategory.entries.forEach { cat ->
             val selected = activeCategory == cat
             Box(
                 modifier = Modifier
-                    .fillMaxHeight()
+                    .padding(vertical = 6.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (selected) colors.greenDim else colors.surface2)
                     .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(8.dp))
@@ -961,7 +960,7 @@ fun StormShaderGalleryDialog(
                     Column(
                         modifier = Modifier
                             .weight(0.44f)
-                            .fillMaxHeight(),
+                            .padding(vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
@@ -1005,7 +1004,7 @@ fun StormShaderGalleryDialog(
                     Column(
                         modifier = Modifier
                             .weight(0.56f)
-                            .fillMaxHeight(),
+                            .padding(vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         ShaderSearchAndImportRow(

@@ -55,7 +55,6 @@ import com.stormnes.emulator.data.RaGameSession
 import com.stormnes.emulator.data.RetroAchievementsClient
 import com.stormnes.emulator.ui.common.StormDsSwitchPreferenceCard
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 import com.stormnes.emulator.ui.ra.AchievementDetailOverlay
 import com.stormnes.emulator.ui.ra.WatermelonAchievementList
 import com.stormnes.emulator.ui.theme.Manrope
@@ -63,9 +62,9 @@ import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonColors
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.style.TextOverflow
 @Composable
 fun RomRetroAchievementsTab(
     isLoggedIn: Boolean,
@@ -325,12 +324,16 @@ fun RomOfflineAchievementsTab(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp,
                         color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = stringResource(R.string.rom_offline_queue_title),
                         fontFamily = WatermelonMono,
                         fontSize = 9.5.sp,
                         color = Color.White.copy(alpha = 0.75f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

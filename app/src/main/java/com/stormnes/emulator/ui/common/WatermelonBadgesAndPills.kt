@@ -65,6 +65,7 @@ import com.stormnes.emulator.R
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
+import androidx.compose.ui.text.style.TextOverflow
 @Composable
 fun WatermelonSwitch(
     checked: Boolean,
@@ -210,6 +211,8 @@ fun GamepadHintsFooter(
                                 lineHeight = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -218,7 +221,9 @@ fun GamepadHintsFooter(
                         color = colors.text3,
                         fontFamily = WatermelonMono,
                         fontSize = 10.sp,
-                        modifier = Modifier.padding(start = 6.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp),
                     )
                 }
             }

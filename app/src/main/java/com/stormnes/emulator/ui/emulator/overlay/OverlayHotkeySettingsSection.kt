@@ -1,9 +1,9 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormnes.emulator.ui.emulator.overlay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
@@ -55,6 +54,8 @@ import com.stormnes.emulator.ui.common.WatermelonSwitch
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 @Composable
 internal fun OverlayHotkeySettingsSection(
@@ -99,16 +100,15 @@ internal fun OverlayHotkeySettingsSection(
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(9.dp))
                 .background(STORM_HOTKEY_DOCK_BG)
                 .border(0.8.dp, STORM_HOTKEY_CRIMSON.copy(alpha = 0.28f), RoundedCornerShape(9.dp))
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             visibleKeys.forEach { key ->
                 val (_, fallbackIcon, _) = resolveHotkeyItemMeta(key, profile)
@@ -189,10 +189,11 @@ internal fun OverlayHotkeySettingsSection(
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
     )
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-    ) {
+        modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
         OverlayCustomizationKit.HOTKEY_STYLES.forEach { opt ->
             val selected = profile.hotkeyStyle.equals(opt.key, ignoreCase = true)
             Box(
@@ -332,10 +333,11 @@ internal fun OverlayHotkeySettingsSection(
 
                     if (iconPickerOpen) {
                         val activeIconKey = profile.buttonIconOverrides[key].orEmpty()
-                        Row(
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        ) {
+                            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
                             OverlayCustomizationKit.ICON_CHOICES.forEach { choice ->
                                 val selected = activeIconKey == choice.key
                                 Box(

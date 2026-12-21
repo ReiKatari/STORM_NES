@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormnes.emulator.ui.emulator
 
 import androidx.compose.foundation.LocalIndication
@@ -5,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +45,8 @@ import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
 import ru.stormgames.nes.NativeCore
 import java.util.Locale
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 internal data class DipSwitchOption(
     val key: String,
@@ -233,12 +235,12 @@ internal fun SensorsDialog(
                         dipOptions.forEach { dip ->
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(dip.desc, color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                Row(
+                                FlowRow(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
+                                        .fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
                                     dip.values.forEach { v ->
                                         val sel = v == dip.current
                                         val dipSrc = remember(dip.key, v) { MutableInteractionSource() }

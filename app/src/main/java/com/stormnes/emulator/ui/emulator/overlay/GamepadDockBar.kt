@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormnes.emulator.ui.emulator.overlay
 
 import android.content.Context
@@ -5,9 +6,7 @@ import android.os.Vibrator
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.*
@@ -29,6 +28,8 @@ import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.model.SystemOverlayProfile
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 internal val STORM_HOTKEY_DOCK_BG = Color(0xEB0B0F1A)
 internal val STORM_HOTKEY_CRIMSON = Color(0xFFEF4444)
@@ -483,10 +484,10 @@ internal fun GamepadHotkeysAndDockLayer(
         val iconSize = (btnSize * 0.52f).coerceIn(14.dp, 22.dp)
         val swapped = profile.swapDpadAndStick
         val displayHotkeys = if (swapped) orderedHotkeys.asReversed() else orderedHotkeys
-        Row(
-            modifier = Modifier.offset { IntOffset(hx, hy) }.alpha(0.82f).horizontalScroll(rememberScrollState()),
+        FlowRow(
+            modifier = Modifier.offset { IntOffset(hx, hy) }.alpha(0.82f),
             horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             if (swapped && hasPlatformControls) {
                 SystemControlsToggleButton(

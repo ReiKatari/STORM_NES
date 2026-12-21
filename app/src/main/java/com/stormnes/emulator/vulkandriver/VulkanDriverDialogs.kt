@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormnes.emulator.vulkandriver
 
 import androidx.compose.animation.AnimatedVisibility
@@ -62,6 +63,8 @@ import com.stormnes.emulator.R
 import com.stormnes.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormnes.emulator.ui.theme.WatermelonColors
 import com.stormnes.emulator.ui.theme.watermelon
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 internal data class PendingDriverInstall(
     val downloadKey: String,
     val displayName: String,
@@ -188,11 +191,12 @@ internal fun CatalogDriversTabContent(
         )
 
         if (availableCategories.size > 1) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(availableCategories, key = { it.name }) { cat ->
+            FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        availableCategories.forEach { cat ->
                     val label = when (cat) {
                         DriverRepoCategory.ALL -> stringResource(R.string.vk_mgr_cat_all, repoGroups.size)
                         DriverRepoCategory.STORM -> stringResource(R.string.vk_mgr_cat_storm)

@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.stormnes.emulator.ui.common
 
 import android.content.ActivityNotFoundException
@@ -60,6 +61,8 @@ import com.stormnes.emulator.ui.theme.watermelon
 import com.stormnes.emulator.utils.RemovableStorageHelper
 import com.stormnes.emulator.utils.StorageVolumeKind
 import java.io.File
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 
 enum class StormPickerMode {
     FOLDER,
@@ -201,8 +204,12 @@ fun StormFolderPickerDialog(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (roots.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(roots, key = { it.dir.absolutePath }) { root ->
+                FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        roots.forEach { root ->
                         val active = currentDir.absolutePath.startsWith(root.dir.absolutePath)
                         val icon = when (root.kind) {
                             StorageVolumeKind.USB_OTG -> Icons.Filled.Usb
