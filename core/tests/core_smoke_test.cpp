@@ -338,8 +338,8 @@ static double calc_audio_rms(const std::vector<int16_t>& samples, int frames) {
 
 static bool test_workstream1_regressions(const std::vector<uint8_t>& rom) {
     // (j) Version 1.4.0 & NO GBA Thumb JIT
-    if (std::strcmp(storm_nes_version(), "1.4.15") != 0) {
-        std::printf("[FAIL] WS1: version mismatch (%s != 1.4.15)\n", storm_nes_version());
+    if (std::strcmp(storm_nes_version(), "1.4.16") != 0) {
+        std::printf("[FAIL] WS1: version mismatch (%s != 1.4.16)\n", storm_nes_version());
         return false;
     }
 

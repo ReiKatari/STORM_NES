@@ -48,6 +48,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.roundToInt
+import com.stormnes.emulator.data.StormUserStorage
 enum class SystemBezelStyle(
     val key: String,
     @StringRes val labelRes: Int,
@@ -76,7 +77,7 @@ object BezelRepository {
         val cutout: BezelCutoutSpec,
     )
 
-    fun bezelsDir(context: Context): File = File(context.filesDir, "bezels").apply { mkdirs() }
+    fun bezelsDir(context: Context): File = StormUserStorage.resolveSubdir(context, "bezels")
 
     private val studioCache = object : LruCache<String, ImageBitmap>(14 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4).coerceAtLeast(1)
