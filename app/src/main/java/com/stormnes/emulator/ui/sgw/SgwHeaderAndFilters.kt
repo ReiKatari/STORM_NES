@@ -274,7 +274,7 @@ internal fun SgwSearchAndFilterBar(
 
     // Dropdown Selectors: Platform/Section + Status + Region (ZERO horizontal scroll strips)
     val tabOptions = listOf(
-        StormDropdownOption(SgwStoreTab.ALL, stringResource(R.string.sgw_filter_all), SgwPlatformIcons.iconResForTab(SgwStoreTab.ALL), allTabEntriesCount),
+        StormDropdownOption(SgwStoreTab.ALL, stringResource(R.string.filter_all_platforms), SgwPlatformIcons.iconResForTab(SgwStoreTab.ALL), allTabEntriesCount),
         StormDropdownOption(SgwStoreTab.NES, stringResource(R.string.sgw_tab_nes), SgwPlatformIcons.iconResForTab(SgwStoreTab.NES), snapshot.nesGames.size),
         StormDropdownOption(SgwStoreTab.FAMICOM, stringResource(R.string.sgw_tab_famicom), SgwPlatformIcons.iconResForTab(SgwStoreTab.FAMICOM), snapshot.famicomGames.size),
         StormDropdownOption(SgwStoreTab.FDS, stringResource(R.string.sgw_tab_fds), SgwPlatformIcons.iconResForTab(SgwStoreTab.FDS), snapshot.fdsGames.size),

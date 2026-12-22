@@ -96,7 +96,6 @@ import com.stormnes.emulator.ui.emulator.overlay.formatRewindSpeedLabel
 import com.stormnes.emulator.ui.emulator.overlay.isUnlimitedFastForward
 import com.stormnes.emulator.ui.ra.GameAchievementsDialog
 import com.stormnes.emulator.ui.ra.RaMeasuredProgress
-import com.stormnes.emulator.ui.settings.VideoInterlockCompactLine
 import com.stormnes.emulator.ui.settings.computeVideoInterlockState
 import com.stormnes.emulator.ui.settings.readDisplayRefreshHz
 import com.stormnes.emulator.ui.theme.Manrope
@@ -316,7 +315,6 @@ fun PauseMenuOverlay(
                     currentTimeStr = currentTimeStr, batteryLevel = batteryLevel, formattedSession = formattedSession,
                     hoursUnit = hoursUnit, minutesUnit = minutesUnit, onToggleHardcoreMode = onToggleHardcoreMode, onResume = onResume,
                 )
-                        VideoInterlockCompactLine(state = pauseVideoInterlock, modifier = Modifier.padding(horizontal = if (isLandscapePauseSplit) 0.dp else horizontalEdge, vertical = 2.dp)) { subDialog = PauseSubDialog.VIDEO }
                         PauseNetplayStatusBanner(linkStatus = linkStatus, onOpenMultiplayer = { subDialog = PauseSubDialog.NETPLAY }, modifier = Modifier.padding(horizontal = if (isLandscapePauseSplit) 0.dp else horizontalEdge, vertical = 2.dp))
                         // Quick Speed Pickers (Fast-Forward & Rewind Speed - directly accessible on both Touch & Gamepad)
                 Row(
@@ -501,7 +499,6 @@ fun PauseMenuOverlay(
                     }
                 }
 
-                VideoInterlockCompactLine(state = pauseVideoInterlock, modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 2.dp)) { subDialog = PauseSubDialog.VIDEO }
                 PauseNetplayStatusBanner(linkStatus = linkStatus, onOpenMultiplayer = { subDialog = PauseSubDialog.NETPLAY }, modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 2.dp))
 
                 // Quick Speed Pickers (Fast-Forward & Rewind Speed - directly accessible on both Touch & Gamepad)
@@ -557,7 +554,7 @@ fun PauseMenuOverlay(
                     horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 7.dp),
                     verticalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 7.dp),
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = isLandscape)
-                        .let { if (isLandscape) it else it.heightIn(max = 430.dp) }
+                        .let { if (isLandscape) it else it.heightIn(max = 520.dp) }
                         .padding(horizontal = horizontalEdge, vertical = if (isLandscape) 3.dp else 4.dp),
                 ) {
                     itemsIndexed(displayedTiles, key = { _, tile -> tile.key }) { idx, tile ->

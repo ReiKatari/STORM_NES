@@ -206,7 +206,7 @@ public sealed class CatalogView : Grid
         _platformDropdown.SelectionChanged += (_, _) =>
         {
             if (_suppressDropdownEvents || _platformDropdown.SelectedIndex < 0) return;
-            int idx = Math.Clamp(_platformDropdown.SelectedIndex, 0, 9);
+            int idx = Math.Clamp(_platformDropdown.SelectedIndex, 0, 7);
             AuroraTactileFeedbackService.Instance.PlayClick();
             _activeFilter = (CatalogFilterKind)idx;
             RebuildCards();
@@ -479,18 +479,16 @@ public sealed class CatalogView : Grid
         _suppressDropdownEvents = true;
         _platformDropdown.ItemsSource = new DropdownOptionItem[]
         {
-            new($"{NesLoc.T("CatalogFilterAll")} ({allGames.Count})", "ic_plat_all.png"),
+            new(NesLoc.T("FilterAllPlatforms"), "ic_plat_all.png"),
             new($"Nintendo Entertainment System ({nesCount})", "ic_plat_nes.png"),
             new($"Nintendo Family Computer ({fcCount})", "ic_plat_famicom.png"),
             new($"Nintendo Famicom Disk System ({fdsCount})", "ic_plat_fds.png"),
             new($"Steepler Dendy ({dendyCount})", "ic_plat_dendy.png"),
             new($"Nintendo Vs. System ({vsCount})", "ic_plat_vs_system.png"),
             new($"Nintendo PlayChoice-10 ({pc10Count})", "ic_plat_playchoice10.png"),
-            new($"NESmaker ({nmCount})", "ic_plat_nesmaker.png"),
-            new($"{NesLoc.T("CatalogFilterTranslations")} ({transCount})", "ic_cat_translations.png"),
-            new(string.Format(CultureInfo.InvariantCulture, NesLoc.T("CatalogFilterUpdatesFmt"), updateCount), "ic_cat_all_games.png")
+            new($"NESmaker ({nmCount})", "ic_plat_nesmaker.png")
         };
-        _platformDropdown.SelectedIndex = Math.Clamp((int)_activeFilter, 0, 9);
+        _platformDropdown.SelectedIndex = (int)_activeFilter <= 7 ? (int)_activeFilter : 0;
 
         var sourceItems = new List<DropdownOptionItem>
         {
