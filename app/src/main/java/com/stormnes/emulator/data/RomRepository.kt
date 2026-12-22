@@ -452,6 +452,17 @@ object RomRepository {
         }.getOrNull()
     }
 
+    private fun readStreamChunked(input: java.io.InputStream): ByteArray {
+        val baos = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n <= 0) break
+            baos.write(buf, 0, n)
+        }
+        return baos.toByteArray()
+    }
+
     private fun extractRomBytes(context: Context, uri: Uri, name: String, ext: String): Pair<ByteArray, String>? {
         if (ext == "zip") {
             context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -461,7 +472,7 @@ object RomRepository {
                         if (entry.isDirectory) continue
                         val eExt = entry.name.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
-                            return zis.readBytes() to entry.name.substringAfterLast('/')
+                            return readStreamChunked(zis) to entry.name.substringAfterLast('/')
                         }
                     }
                 }
@@ -498,7 +509,7 @@ object RomRepository {
             return null
         }
 
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val bytes = context.contentResolver.openInputStream(uri)?.use { readStreamChunked(it) } ?: return null
         return bytes to name
     }
 

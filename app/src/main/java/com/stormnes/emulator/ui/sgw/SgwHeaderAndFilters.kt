@@ -282,8 +282,6 @@ internal fun SgwSearchAndFilterBar(
         StormDropdownOption(SgwStoreTab.VS_SYSTEM, stringResource(R.string.sgw_tab_vs), SgwPlatformIcons.iconResForTab(SgwStoreTab.VS_SYSTEM), snapshot.vsSystemGames.size),
         StormDropdownOption(SgwStoreTab.PLAYCHOICE10, stringResource(R.string.sgw_tab_pc10), SgwPlatformIcons.iconResForTab(SgwStoreTab.PLAYCHOICE10), snapshot.playChoice10Games.size),
         StormDropdownOption(SgwStoreTab.NESMAKER, stringResource(R.string.sgw_tab_nesmaker), SgwPlatformIcons.iconResForTab(SgwStoreTab.NESMAKER), snapshot.nesmakerGames.size),
-        StormDropdownOption(SgwStoreTab.TRANSLATIONS, stringResource(R.string.sgw_tab_translations), SgwPlatformIcons.iconResForTab(SgwStoreTab.TRANSLATIONS), snapshot.translations.size),
-        StormDropdownOption(SgwStoreTab.UPDATES, stringResource(R.string.sgw_tab_updates, snapshot.updates.size), R.drawable.ic_cat_all_games, snapshot.updates.size),
     )
     val teamOptions = remember(otherTranslatorTeams, statusFilter) {
         val list = LinkedHashSet(otherTranslatorTeams)
@@ -334,7 +332,7 @@ internal fun SgwSearchAndFilterBar(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         StormOptionDropdown(
-            selectedKey = selectedTab,
+            selectedKey = if (selectedTab == SgwStoreTab.TRANSLATIONS || selectedTab == SgwStoreTab.UPDATES) SgwStoreTab.ALL else selectedTab,
             options = tabOptions,
             onSelect = onSelectTab,
             highlighted = selectedTab != SgwStoreTab.ALL,

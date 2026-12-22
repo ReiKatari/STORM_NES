@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.17",
-  "version_code": 157,
-  "artifact_path": "releases/STORM_NES_1.4.17.apk",
-  "artifact_sha256": "a5621e5eb0ebc5a6d9a73757710369ab09409f950a553e3438e60cd5f3eccee4",
+  "version": "1.4.18",
+  "version_code": 158,
+  "artifact_path": "releases/STORM_NES_1.4.18.apk",
+  "artifact_sha256": "505a5e881348a79c8604de412467cf74f361e8406467ed70ecfc3cff6ec08a53",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_NES_1.4.17.apk",
-      "sha256": "a5621e5eb0ebc5a6d9a73757710369ab09409f950a553e3438e60cd5f3eccee4",
-      "size_bytes": 47595649
+      "path": "releases/STORM_NES_1.4.18.apk",
+      "sha256": "505a5e881348a79c8604de412467cf74f361e8406467ed70ecfc3cff6ec08a53",
+      "size_bytes": 47595309
     },
     "windows_setup": {
-      "path": "releases/STORM_NES_1.4.17_Setup.exe",
-      "sha256": "957ec0555318a6e1ff7b88595152cf0221c675c6a88b535db7310f578026c4c7",
+      "path": "releases/STORM_NES_1.4.18_Setup.exe",
+      "sha256": "e37d69084d67001e7010616f98b1078fcb45d41bd7fc114868ed9e46820ec43d",
       "size_bytes": 129101216
     },
     "windows_zip": {
-      "path": "releases/STORM_NES_1.4.17_Windows.zip",
-      "sha256": "11358e8ba2a10cd64c125ae9d256a15a03723e561df9c2a972530b34df580a7b",
-      "size_bytes": 77093022
+      "path": "releases/STORM_NES_1.4.18_Windows.zip",
+      "sha256": "5baa25c7b5b730c74e7a06db37b57416c5dcf78b24b46820d0b9d516de7af786",
+      "size_bytes": 77079961
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 322,
+  "rules_version_audited": 329,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -75,11 +75,12 @@
     "zero_hscroll_and_overlap_verified": true,
     "compiler_simd_wx_verified": true,
     "hotpath_zero_alloc_verified": true,
-    "internal_storage_storm_root_verified": true
+    "internal_storage_storm_root_verified": true,
+    "live_game_boot_verified": true
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-21T22:26:15Z",
-  "previous_version": "1.4.16",
+  "verified_at_utc": "2026-12-22T12:58:52Z",
+  "previous_version": "1.4.17",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",

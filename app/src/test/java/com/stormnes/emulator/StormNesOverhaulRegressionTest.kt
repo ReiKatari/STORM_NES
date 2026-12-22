@@ -111,7 +111,7 @@ class StormNesOverhaulRegressionTest {
         val gradle = File(root, "app/build.gradle.kts").readText()
         assertTrue("useLegacyPackaging must be false", gradle.contains("useLegacyPackaging = false"))
         assertTrue("profileinstaller must be wired", gradle.contains("profileinstaller"))
-        assertTrue("versionName 1.4.17 must be set", gradle.contains("versionName = \"1.4.17\""))
+        assertTrue("versionName 1.4.18 must be set", gradle.contains("versionName = \"1.4.18\""))
 
         val settingsSrc = File(root, "app/src/main/java/com/stormnes/emulator/ui/settings")
             .listFiles { f -> f.isFile && f.extension == "kt" }

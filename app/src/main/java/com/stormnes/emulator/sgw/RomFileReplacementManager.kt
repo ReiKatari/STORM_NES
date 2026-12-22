@@ -394,10 +394,6 @@ object RomFileReplacementManager {
                     val oldSidecar = children.firstOrNull {
                         !it.isDirectory && it.name?.equals(oldName, ignoreCase = true) == true
                     } ?: continue
-                    val bytes = runCatching {
-                        context.contentResolver.openInputStream(oldSidecar.uri)?.use { it.readBytes() }
-                    }.getOrNull() ?: continue
-                    if (bytes.isEmpty()) continue
                     RomReplacementStorageHelper.deleteMatchingFilesIgnoreCase(context, parentDirDoc, newName)
                     val newSidecar = parentDirDoc.createFile("application/octet-stream", newName) ?: continue
                     val out = runCatching { context.contentResolver.openOutputStream(newSidecar.uri, "wt") }.getOrNull()
@@ -405,9 +401,12 @@ object RomFileReplacementManager {
                         ?: runCatching { context.contentResolver.openOutputStream(newSidecar.uri, "rwt") }.getOrNull()
                     val copied = out?.use { stream ->
                         runCatching {
-                            stream.write(bytes)
-                            stream.flush()
-                            true
+                            val total = context.contentResolver.openInputStream(oldSidecar.uri)?.use { inp ->
+                                val c = inp.copyTo(stream, 64 * 1024)
+                                stream.flush()
+                                c
+                            } ?: 0L
+                            total > 0L
                         }.getOrDefault(false)
                     } ?: false
                     if (copied) {
