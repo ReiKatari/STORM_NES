@@ -238,15 +238,18 @@ public static class NesConsoleSkinRenderer
         int nativeW,
         int nativeH,
         StormPlatform platform,
-        NesAppSettings settings)
+        NesAppSettings settings,
+        NesScaleMode? scaleModeOverride = null)
     {
         var overlay = settings.GetOverlayProfileForPlatform(platform);
         var custom = overlay.ScreenRect;
+        var scaleMode = scaleModeOverride ?? settings.ScaleMode;
         bool rotated = custom != null && (custom.RotationDeg == 90 || custom.RotationDeg == 270);
         double srcW = Math.Max(1, rotated ? nativeH : nativeW);
         double srcH = Math.Max(1, rotated ? nativeW : nativeH);
-        double aspect = settings.ScaleMode == NesScaleMode.AspectFit ? (4.0 / 3.0) : (srcW / srcH);
-        if (rotated) aspect = 1.0 / aspect;
+        double aspect = scaleMode == NesScaleMode.AspectFit
+            ? (rotated ? (3.0 / 4.0) : (4.0 / 3.0))
+            : (srcW / srcH);
 
         int preset = custom?.ScreenPreset ?? 0;
 
@@ -256,12 +259,12 @@ public static class NesConsoleSkinRenderer
             double boxW = Math.Max(80, width * Math.Clamp(custom.WidthFraction, 0.25f, 1.0f));
             double boxH = Math.Max(64, height * Math.Clamp(custom.HeightFraction, 0.20f, 1.0f));
             double cDrawW, cDrawH;
-            if (settings.ScaleMode == NesScaleMode.StretchFill)
+            if (scaleMode == NesScaleMode.StretchFill)
             {
                 cDrawW = boxW;
                 cDrawH = boxH;
             }
-            else if (settings.ScaleMode == NesScaleMode.IntegerPixelPerfect)
+            else if (scaleMode == NesScaleMode.IntegerPixelPerfect)
             {
                 int k = Math.Max(1, (int)Math.Floor(Math.Min(boxW / srcW, boxH / srcH)));
                 cDrawW = Math.Min(boxW, srcW * k);
@@ -336,12 +339,12 @@ public static class NesConsoleSkinRenderer
         double availH = Math.Max(64, height - padTop - padBottom);
 
         double drawW, drawH;
-        if (settings.ScaleMode == NesScaleMode.StretchFill && none)
+        if (scaleMode == NesScaleMode.StretchFill && none)
         {
             drawW = availW;
             drawH = availH;
         }
-        else if (settings.ScaleMode == NesScaleMode.IntegerPixelPerfect)
+        else if (scaleMode == NesScaleMode.IntegerPixelPerfect)
         {
             int k = Math.Max(1, (int)Math.Floor(Math.Min(availW / srcW, availH / srcH)));
             drawW = Math.Min(availW, srcW * k);

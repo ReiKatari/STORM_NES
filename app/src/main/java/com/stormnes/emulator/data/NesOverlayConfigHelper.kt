@@ -23,7 +23,6 @@ internal object NesOverlayConfigHelper {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile {
         val isArcade = system == ConsoleSystem.VS_SYSTEM || system == ConsoleSystem.PLAYCHOICE10
-        val isDendy = system == ConsoleSystem.DENDY
         val style = when (system) {
             ConsoleSystem.NES -> "nes_classic"
             ConsoleSystem.FAMICOM -> "famicom_crimson"
@@ -37,7 +36,7 @@ internal object NesOverlayConfigHelper {
             system == ConsoleSystem.FDS ||
             isArcade
         return SystemOverlayProfile(
-            layoutVersion = 12,
+            layoutVersion = 13,
             buttonStyle = style,
             shaderOverlay = NativeCore.FILTER_NEAREST,
             hotkeyDisplayMode = "docked",
@@ -47,7 +46,7 @@ internal object NesOverlayConfigHelper {
             dpadStyle = "sculpted",
             leftControlMode = if (isArcade) 1 else 0,
             useAnalogStick = isArcade,
-            showTurboButtons = isDendy,
+            showTurboButtons = true,
             showPlatformActions = showPlat,
             portraitControls = OrientationControlsLayout.defaultPortrait(system),
             landscapeControls = OrientationControlsLayout.defaultLandscape(system),
@@ -63,7 +62,7 @@ internal object NesOverlayConfigHelper {
             else -> 100
         }
         val cleanFfMult = when {
-            !cfg.fastForwardMultiplier.isFinite() -> 2.0f
+            !cfg.fastForwardMultiplier.isFinite() -> 3.0f
             cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 10f -> 16.0f
             else -> cfg.fastForwardMultiplier.coerceIn(1.5f, 8.0f)
         }
@@ -73,6 +72,7 @@ internal object NesOverlayConfigHelper {
             cfg.rewindSpeedMultiplier.coerceIn(0.5f, 4.0f)
         }
         return cfg.copy(
+            masterVolume = if (cfg.masterVolume.isFinite()) cfg.masterVolume.coerceIn(0f, 2.0f) else 1.0f,
             fastForwardMultiplier = cleanFfMult,
             rewindSpeedMultiplier = cleanRwMult,
             fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 5),
@@ -131,7 +131,7 @@ internal object NesOverlayConfigHelper {
         }
         val normalizedLeftMode = if (system.isArcadeSystem && rawLeftMode == 0) 1 else rawLeftMode
         return raw.copy(
-            layoutVersion = maxOf(raw.layoutVersion, 12),
+            layoutVersion = maxOf(raw.layoutVersion, 13),
             hotkeyPlacement = normalizedPlacement,
             hotkeyDisplayMode = syncedDisplayMode,
             hotkeyOrder = raw.normalizedHotkeyOrder(),
@@ -147,7 +147,7 @@ internal object NesOverlayConfigHelper {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { NesPrefs.json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                val base = if (decoded.layoutVersion < 10) {
+                var base = if (decoded.layoutVersion < 10) {
                     decoded.copy(
                         layoutVersion = 10,
                         portraitControls = OrientationControlsLayout.defaultPortrait(system),
@@ -155,6 +155,9 @@ internal object NesOverlayConfigHelper {
                     )
                 } else {
                     decoded
+                }
+                if (base.layoutVersion < 13) {
+                    base = base.copy(layoutVersion = 13, showTurboButtons = true)
                 }
                 val migrated = normalizeOverlayProfile(system, base)
                 if (migrated != decoded) {

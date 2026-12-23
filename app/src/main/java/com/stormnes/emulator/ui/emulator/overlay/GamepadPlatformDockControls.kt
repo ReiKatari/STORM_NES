@@ -11,6 +11,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,16 +60,13 @@ import com.stormnes.emulator.R
 import com.stormnes.emulator.data.NesPrefs
 import com.stormnes.emulator.model.ConsoleSystem
 import com.stormnes.emulator.model.SystemOverlayProfile
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import ru.stormgames.nes.NativeCore
 
 internal fun hasSystemExtraControls(system: ConsoleSystem, zapperActive: Boolean): Boolean =
-    zapperActive ||
-        system == ConsoleSystem.FDS ||
-        system == ConsoleSystem.VS_SYSTEM ||
-        system == ConsoleSystem.PLAYCHOICE10 ||
-        system == ConsoleSystem.FAMICOM
+    zapperActive || system == ConsoleSystem.FDS
 
 private data class SystemToggleSpec(
     val icon: ImageVector,
@@ -198,7 +198,9 @@ internal fun StormDrawerIconButton(
         1.0f
     }
 
-    val clickMod = gestureModifier ?: Modifier.clickable(onClick = onClick)
+    val interactionSource = remember { MutableInteractionSource() }
+    val clickMod = gestureModifier?.focusable(interactionSource = interactionSource)
+        ?: Modifier.clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
     Box(
         modifier = Modifier
             .size(sizeDp)
@@ -223,6 +225,8 @@ internal fun StormDrawerIconButton(
             .clip(shape)
             .background(bgColor)
             .border(if (active) 1.6.dp else 1.0.dp, borderColor, shape)
+            .hoverable(interactionSource)
+            .stormTvFocusRing(interactionSource, shape = shape)
             .then(clickMod),
         contentAlignment = Alignment.Center,
     ) {
@@ -242,6 +246,7 @@ internal fun SystemControlsToggleButton(
     iconSizeDp: Dp = 18.dp,
 ) {
     val spec = remember(system) { resolveSystemToggleSpec(system) }
+    val interactionSource = remember { MutableInteractionSource() }
     if (pillMode) {
         val pillShape = RoundedCornerShape(9.dp)
         Row(
@@ -254,7 +259,9 @@ internal fun SystemControlsToggleButton(
                     color = if (expanded) borderGlow else spec.accent.copy(alpha = 0.58f),
                     shape = pillShape,
                 )
-                .clickable(onClick = onClick)
+                .hoverable(interactionSource)
+                .stormTvFocusRing(interactionSource, shape = pillShape)
+                .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -295,7 +302,9 @@ internal fun SystemControlsToggleButton(
                 color = if (expanded) borderGlow else spec.accent.copy(alpha = 0.58f),
                 shape = shape,
             )
-            .clickable(onClick = onClick),
+            .hoverable(interactionSource)
+            .stormTvFocusRing(interactionSource, shape = shape)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
     ) {
         Icon(
             imageVector = spec.icon,

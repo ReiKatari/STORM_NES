@@ -451,7 +451,7 @@ internal fun GamepadHotkeysAndDockLayer(
         val dpadWingReservedDp = if (hasPlatformControls) 32.dp else 0.dp
         val leftReservedDp = if (swapped) 0.dp else dpadWingReservedDp
         val rightReservedDp = if (swapped) dpadWingReservedDp else 0.dp
-        val sharedGridMaxH = minOf((leftMaxHeightDp - leftReservedDp).coerceAtLeast(88.dp), (rightMaxHeightDp - rightReservedDp).coerceAtLeast(88.dp))
+        val sharedGridMaxH = minOf((leftMaxHeightDp - leftReservedDp).coerceAtLeast(36.dp), (rightMaxHeightDp - rightReservedDp).coerceAtLeast(36.dp))
         val maxRows = maxOf(if (leftHotkeys.size > 2) (leftHotkeys.size + 1) / 2 else 1, if (rightHotkeys.size > 2) (rightHotkeys.size + 1) / 2 else 1)
         val maxCols = if (leftHotkeys.size >= 2 || rightHotkeys.size >= 2) 2 else 1
         // E250: Landscape wing hotkeys >= 46dp base (>= 1.5x larger than crushed 24-28dp, SNES 1.4.7+ golden size)
@@ -462,13 +462,16 @@ internal fun GamepadHotkeysAndDockLayer(
 
         @Composable
         fun LandscapeWingColumn(wingRect: Rect, wingWidthDp: Dp, maxHeightDp: Dp, items: List<OrderedHotkeySpec>, isDpadSide: Boolean, isLeftWing: Boolean) {
+            val rows = if (items.isEmpty()) 0 else if (items.size > 2) (items.size + 1) / 2 else 1
+            val gridH = if (rows == 0) 0.dp else symmetricBtnDp * rows + spacingDp * (rows - 1)
+            val remainingAfterGrid = maxHeightDp - gridH - (if (items.isNotEmpty()) 4.dp else 0.dp)
             Column(
                 modifier = Modifier.offset { IntOffset(wingRect.left.roundToInt(), (wingRect.top + topOffsetPx).roundToInt()) }.width(wingWidthDp).heightIn(max = maxHeightDp).clipToBounds().padding(horizontal = 4.dp),
                 horizontalAlignment = if (isLeftWing) Alignment.Start else Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (items.isNotEmpty()) LandscapeWingHotkeysGrid(items, profile, style.glow, wingHotkeyStyle, symmetricBtnDp, spacingDp, ffGestureMod, rwGestureMod)
-                if (isDpadSide && hasPlatformControls) {
+                if (isDpadSide && hasPlatformControls && remainingAfterGrid >= 30.dp) {
                     SystemControlsToggleButton(system, style.glow, platformPopupOpen, wingHotkeyStyle, onClick = togglePopup, pillMode = true)
                 }
             }

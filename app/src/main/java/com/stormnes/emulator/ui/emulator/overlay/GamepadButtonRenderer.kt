@@ -14,6 +14,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -55,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stormnes.emulator.ui.common.stormTvFocusRing
 import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import kotlin.math.roundToInt
@@ -101,7 +104,8 @@ internal fun FloatingQuickActionButton(
     val iconTint by animateColorAsState(if (active || isPressed) accent else Color.White, tween(220), label = "quickTint")
     val bgBrush = Brush.verticalGradient(listOf(bgTop, if (isMinimalHk && !active) Color(0x550A0E1A) else Color(0xDD090C14)))
     val pressDepthPx = with(density) { 2.2.dp.toPx() }
-    val clickMod = gestureModifier ?: Modifier.clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+    val clickMod = gestureModifier?.focusable(interactionSource = interactionSource)
+        ?: Modifier.clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
     Box(
         modifier = Modifier
             .offset { IntOffset((center.x - radiusPx).roundToInt(), (center.y - radiusPx).roundToInt()) }
@@ -126,6 +130,8 @@ internal fun FloatingQuickActionButton(
             .clip(hkShape)
             .background(bgBrush)
             .border(if (active || isPressed) 1.8.dp else 1.1.dp, borderCol, hkShape)
+            .hoverable(interactionSource)
+            .stormTvFocusRing(interactionSource, shape = hkShape)
             .then(clickMod),
         contentAlignment = Alignment.Center,
     ) {

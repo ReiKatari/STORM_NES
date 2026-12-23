@@ -79,6 +79,7 @@ import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.ui.common.LocalIsTvMode
 import com.stormnes.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormnes.emulator.ui.common.StormChoiceOption
+import com.stormnes.emulator.ui.common.StormHintTrigger
 import com.stormnes.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormnes.emulator.ui.common.stormModalBackBarReservedHeight
 import com.stormnes.emulator.ui.common.StormRequestInitialFocus
@@ -395,6 +396,11 @@ fun PauseMenuOverlay(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false)) {
                             Icon(Icons.Filled.DashboardCustomize, contentDescription = null, tint = if (isExtended) colors.green else colors.text2, modifier = Modifier.size(15.dp))
                             Text(stringResource(R.string.pause_extended_menu), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            StormHintTrigger(
+                                title = stringResource(R.string.pause_extended_menu),
+                                message = stringResource(R.string.general_extended_pause_sub),
+                                iconSize = 15.dp,
+                            )
                         }
                         Switch(
                             checked = isExtended,
@@ -598,6 +604,11 @@ fun PauseMenuOverlay(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false)) {
                             Icon(Icons.Filled.DashboardCustomize, contentDescription = null, tint = if (isExtended) colors.green else colors.text2, modifier = Modifier.size(15.dp))
                             Text(stringResource(R.string.pause_extended_menu), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            StormHintTrigger(
+                                title = stringResource(R.string.pause_extended_menu),
+                                message = stringResource(R.string.general_extended_pause_sub),
+                                iconSize = 15.dp,
+                            )
                         }
                         Switch(
                             checked = isExtended,

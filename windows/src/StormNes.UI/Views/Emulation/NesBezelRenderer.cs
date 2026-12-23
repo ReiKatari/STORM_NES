@@ -152,8 +152,10 @@ public static class NesBezelRenderer
             }
             else
             {
+                AddRel(Path.Combine(platKey, $"{styleKey}_landscape.webp"));
                 AddRel(Path.Combine(platKey, $"{styleKey}.webp"));
                 AddRel(platEntry?.AssetFile);
+                AddRel($"{styleKey}_landscape.webp");
                 AddRel(baseEntry?.AssetFile);
                 AddRel($"{styleKey}.webp");
             }
