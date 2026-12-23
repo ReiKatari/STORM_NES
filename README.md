@@ -10,7 +10,7 @@
 
 > Бесплатный кроссплатформенный эмулятор NES, Famicom, Famicom Disk System, Dendy, Vs. System, PlayChoice-10 и NESmaker для Android и Windows x64 с ядрами FCEUmm и Nestopia UE.
 
-**Версия:** `1.4.19` | **GitHub:** [ReiKatari/STORM_NES](https://github.com/ReiKatari/STORM_NES) | **Релизы:** [GitHub Releases](https://github.com/ReiKatari/STORM_NES/releases/tag/1.4.19) | **STORM GAMES WORLD:** [Страница каталога](https://stormgamesworld.ru/programs?repo=STORM_NEW) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `1.4.20` | **GitHub:** [ReiKatari/STORM_NES](https://github.com/ReiKatari/STORM_NES) | **Релизы:** [GitHub Releases](https://github.com/ReiKatari/STORM_NES/releases/tag/1.4.20) | **STORM GAMES WORLD:** [Страница каталога](https://stormgamesworld.ru/programs?repo=STORM_NEW) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ## О проекте
 
@@ -36,18 +36,18 @@
 | **Famicom Disk System (FDS)** | `.fds`, `.zip`, `.7z` | Переключение сторон диска A/B, опционально `disksys.rom` в `bios/` |
 | **Nintendo Vs. System / PlayChoice-10** | `.nes`, `.zip` | Аркадные палитры и DIP-переключатели |
 
-### Пакеты релиза `1.4.19`
+### Пакеты релиза `1.4.20`
 
 | Платформа | Файл | Описание |
 | --- | --- | --- |
-| Android (arm64-v8a, armeabi-v7a, x86_64) | `STORM_NES_1.4.19.apk` | Подписанный установочный APK (Android 8.0+, API 26+) |
-| Windows x64 (Установщик) | `STORM_NES_1.4.19_Setup.exe` | Подписанный установщик Windows 10/11 (x64) |
-| Windows x64 (Portable) | `STORM_NES_1.4.19_Windows.zip` | Портативный архив с нативным ядром DLL |
+| Android (arm64-v8a, armeabi-v7a, x86_64) | `STORM_NES_1.4.20.apk` | Подписанный установочный APK (Android 8.0+, API 26+) |
+| Windows x64 (Установщик) | `STORM_NES_1.4.20_Setup.exe` | Подписанный установщик Windows 10/11 (x64) |
+| Windows x64 (Portable) | `STORM_NES_1.4.20_Windows.zip` | Портативный архив с нативным ядром DLL |
 
 ## Ключевые возможности
 
 - **Два ядра и STORM COMPILER:** мгновенное переключение между `FCEUmm` и `Nestopia UE`, SIMD-ускорение с runtime-выбором CPUID на x86_64 и NEON на ARM64, оптимизированные флаги компоновщика Release (`/Gy`, `/OPT:REF`, `/OPT:ICF`, `--gc-sections`, выравнивание 16 КБ на Android).
-- **Графика, драйверы и скины:** Vulkan 1.1 / GLES 3.0, шейдеры RetroArch `.slang`/`.slangp`, калибровка ТВ, 70 аутентичных 3D-скинов, безелы и поддержка пользовательских драйверов Vulkan / Turnip (`libadrenotools`).
+- **Графика, драйверы и скины:** Vulkan 1.1 / GLES 3.0, шейдеры RetroArch `.slang`/`.slangp`, калибровка ТВ, 70 аутентичных 3D-скинов, безели и поддержка пользовательских драйверов Vulkan / Turnip (`libadrenotools`).
 - **Звук:** низколатентный Oboe и двухступенчатая стереопанорама DSP с кэшированием коэффициентов по частоте дискретизации.
 - **Игровой процесс:** быстрые сохранения и загрузка (слот 0, `F5`/`F8`), перемотка (Rewind), ускорение, читы, поиск по памяти RAM, RetroAchievements и мультиплеер до 4 игроков.
 - **Единое хранилище на Android:** все пользовательские данные автоматически организуются в `/storage/emulated/0/STORM NES/` с 13 стандартными подпапками (`bios`, `saves`, `states`, `cheats`, `covers`, `screenshots`, `shaders`, `bezels`, `roms`, `logs`, `settings`, `drivers`, `cache`) и безопасным резервным режимом Scoped Storage.
@@ -58,7 +58,7 @@
 
 ### Быстрый старт (Android и Windows)
 
-1. Установите `STORM_NES_1.4.19.apk` (Android 8.0+) или `STORM_NES_1.4.19_Setup.exe` / распакуйте `STORM_NES_1.4.19_Windows.zip` (Windows 10/11 x64).
+1. Установите `STORM_NES_1.4.20.apk` (Android 8.0+) или `STORM_NES_1.4.20_Setup.exe` / распакуйте `STORM_NES_1.4.20_Windows.zip` (Windows 10/11 x64).
 2. При первом запуске на Android разрешите доступ к хранилищу, чтобы приложение создало каталог `/storage/emulated/0/STORM NES/` (при отказе автоматически используется защищенное хранилище приложения).
 3. Укажите папку с играми `.nes`, `.fds`, `.unf`, `.zip` или `.7z` (либо поместите файлы в `/storage/emulated/0/STORM NES/roms/`).
 4. Запустите игру из библиотеки, настройте шейдеры, 3D-скин или безел и используйте слоты быстрого сохранения.
