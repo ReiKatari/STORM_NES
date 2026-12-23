@@ -39,7 +39,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "hardware_art.webp",
+      "portraitFile": "hardware_art_portrait.webp",
+      "sizeBytes": 19632,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "classic_cartridge",
@@ -78,7 +83,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "classic_cartridge.webp",
+      "portraitFile": "classic_cartridge_portrait.webp",
+      "sizeBytes": 15418,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "super_border",
@@ -117,7 +127,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "super_border.webp",
+      "portraitFile": "super_border_portrait.webp",
+      "sizeBytes": 14468,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "cyber_arcade",
@@ -156,7 +171,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "cyber_arcade.webp",
+      "portraitFile": "cyber_arcade_portrait.webp",
+      "sizeBytes": 18940,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "museum_dark",
@@ -195,7 +215,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "museum_dark.webp",
+      "portraitFile": "museum_dark_portrait.webp",
+      "sizeBytes": 10804,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "retro_magazine",
@@ -234,7 +259,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "retro_magazine.webp",
+      "portraitFile": "retro_magazine_portrait.webp",
+      "sizeBytes": 24322,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nes__hardware_art",
@@ -269,7 +299,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nes/hardware_art.webp",
+      "portraitFile": "nes/hardware_art_portrait.webp",
+      "sizeBytes": 19632,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nes__classic_cartridge",
@@ -304,7 +339,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nes/classic_cartridge.webp",
+      "portraitFile": "nes/classic_cartridge_portrait.webp",
+      "sizeBytes": 15418,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nes__super_border",
@@ -339,7 +379,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nes/super_border.webp",
+      "portraitFile": "nes/super_border_portrait.webp",
+      "sizeBytes": 14468,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nes__cyber_arcade",
@@ -374,7 +419,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nes/cyber_arcade.webp",
+      "portraitFile": "nes/cyber_arcade_portrait.webp",
+      "sizeBytes": 18940,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nes__museum_dark",
@@ -409,7 +459,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nes/museum_dark.webp",
+      "portraitFile": "nes/museum_dark_portrait.webp",
+      "sizeBytes": 10804,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nes__retro_magazine",
@@ -444,7 +499,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nes/retro_magazine.webp",
+      "portraitFile": "nes/retro_magazine_portrait.webp",
+      "sizeBytes": 24322,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "famicom__hardware_art",
@@ -479,7 +539,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "famicom/hardware_art.webp",
+      "portraitFile": "famicom/hardware_art_portrait.webp",
+      "sizeBytes": 27862,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "famicom__classic_cartridge",
@@ -514,7 +579,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "famicom/classic_cartridge.webp",
+      "portraitFile": "famicom/classic_cartridge_portrait.webp",
+      "sizeBytes": 19168,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "famicom__super_border",
@@ -549,7 +619,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "famicom/super_border.webp",
+      "portraitFile": "famicom/super_border_portrait.webp",
+      "sizeBytes": 19244,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "famicom__cyber_arcade",
@@ -584,7 +659,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "famicom/cyber_arcade.webp",
+      "portraitFile": "famicom/cyber_arcade_portrait.webp",
+      "sizeBytes": 23442,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "famicom__museum_dark",
@@ -619,7 +699,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "famicom/museum_dark.webp",
+      "portraitFile": "famicom/museum_dark_portrait.webp",
+      "sizeBytes": 14310,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "famicom__retro_magazine",
@@ -654,7 +739,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "famicom/retro_magazine.webp",
+      "portraitFile": "famicom/retro_magazine_portrait.webp",
+      "sizeBytes": 32908,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "fds__hardware_art",
@@ -689,7 +779,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "fds/hardware_art.webp",
+      "portraitFile": "fds/hardware_art_portrait.webp",
+      "sizeBytes": 24316,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "fds__classic_cartridge",
@@ -724,7 +819,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "fds/classic_cartridge.webp",
+      "portraitFile": "fds/classic_cartridge_portrait.webp",
+      "sizeBytes": 17154,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "fds__super_border",
@@ -759,7 +859,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "fds/super_border.webp",
+      "portraitFile": "fds/super_border_portrait.webp",
+      "sizeBytes": 17228,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "fds__cyber_arcade",
@@ -794,7 +899,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "fds/cyber_arcade.webp",
+      "portraitFile": "fds/cyber_arcade_portrait.webp",
+      "sizeBytes": 20772,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "fds__museum_dark",
@@ -829,7 +939,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "fds/museum_dark.webp",
+      "portraitFile": "fds/museum_dark_portrait.webp",
+      "sizeBytes": 13118,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "fds__retro_magazine",
@@ -864,7 +979,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "fds/retro_magazine.webp",
+      "portraitFile": "fds/retro_magazine_portrait.webp",
+      "sizeBytes": 28126,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "dendy__hardware_art",
@@ -899,7 +1019,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "dendy/hardware_art.webp",
+      "portraitFile": "dendy/hardware_art_portrait.webp",
+      "sizeBytes": 19294,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "dendy__classic_cartridge",
@@ -934,7 +1059,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "dendy/classic_cartridge.webp",
+      "portraitFile": "dendy/classic_cartridge_portrait.webp",
+      "sizeBytes": 13862,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "dendy__super_border",
@@ -969,7 +1099,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "dendy/super_border.webp",
+      "portraitFile": "dendy/super_border_portrait.webp",
+      "sizeBytes": 14252,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "dendy__cyber_arcade",
@@ -1004,7 +1139,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "dendy/cyber_arcade.webp",
+      "portraitFile": "dendy/cyber_arcade_portrait.webp",
+      "sizeBytes": 17300,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "dendy__museum_dark",
@@ -1039,7 +1179,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "dendy/museum_dark.webp",
+      "portraitFile": "dendy/museum_dark_portrait.webp",
+      "sizeBytes": 10874,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "dendy__retro_magazine",
@@ -1074,7 +1219,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "dendy/retro_magazine.webp",
+      "portraitFile": "dendy/retro_magazine_portrait.webp",
+      "sizeBytes": 22532,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "vs_system__hardware_art",
@@ -1109,7 +1259,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "vs_system/hardware_art.webp",
+      "portraitFile": "vs_system/hardware_art_portrait.webp",
+      "sizeBytes": 32780,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "vs_system__classic_cartridge",
@@ -1144,7 +1299,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "vs_system/classic_cartridge.webp",
+      "portraitFile": "vs_system/classic_cartridge_portrait.webp",
+      "sizeBytes": 19650,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "vs_system__super_border",
@@ -1179,7 +1339,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "vs_system/super_border.webp",
+      "portraitFile": "vs_system/super_border_portrait.webp",
+      "sizeBytes": 21788,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "vs_system__cyber_arcade",
@@ -1214,7 +1379,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "vs_system/cyber_arcade.webp",
+      "portraitFile": "vs_system/cyber_arcade_portrait.webp",
+      "sizeBytes": 28576,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "vs_system__museum_dark",
@@ -1249,7 +1419,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "vs_system/museum_dark.webp",
+      "portraitFile": "vs_system/museum_dark_portrait.webp",
+      "sizeBytes": 16014,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "vs_system__retro_magazine",
@@ -1284,7 +1459,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "vs_system/retro_magazine.webp",
+      "portraitFile": "vs_system/retro_magazine_portrait.webp",
+      "sizeBytes": 39120,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "playchoice10__hardware_art",
@@ -1319,7 +1499,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "playchoice10/hardware_art.webp",
+      "portraitFile": "playchoice10/hardware_art_portrait.webp",
+      "sizeBytes": 47160,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "playchoice10__classic_cartridge",
@@ -1354,7 +1539,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "playchoice10/classic_cartridge.webp",
+      "portraitFile": "playchoice10/classic_cartridge_portrait.webp",
+      "sizeBytes": 29566,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "playchoice10__super_border",
@@ -1389,7 +1579,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "playchoice10/super_border.webp",
+      "portraitFile": "playchoice10/super_border_portrait.webp",
+      "sizeBytes": 30662,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "playchoice10__cyber_arcade",
@@ -1424,7 +1619,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "playchoice10/cyber_arcade.webp",
+      "portraitFile": "playchoice10/cyber_arcade_portrait.webp",
+      "sizeBytes": 38662,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "playchoice10__museum_dark",
@@ -1459,7 +1659,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "playchoice10/museum_dark.webp",
+      "portraitFile": "playchoice10/museum_dark_portrait.webp",
+      "sizeBytes": 20964,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "playchoice10__retro_magazine",
@@ -1494,7 +1699,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "playchoice10/retro_magazine.webp",
+      "portraitFile": "playchoice10/retro_magazine_portrait.webp",
+      "sizeBytes": 57368,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nesmaker__hardware_art",
@@ -1529,7 +1739,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nesmaker/hardware_art.webp",
+      "portraitFile": "nesmaker/hardware_art_portrait.webp",
+      "sizeBytes": 24442,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nesmaker__classic_cartridge",
@@ -1564,7 +1779,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nesmaker/classic_cartridge.webp",
+      "portraitFile": "nesmaker/classic_cartridge_portrait.webp",
+      "sizeBytes": 16866,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nesmaker__super_border",
@@ -1599,7 +1819,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nesmaker/super_border.webp",
+      "portraitFile": "nesmaker/super_border_portrait.webp",
+      "sizeBytes": 17844,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nesmaker__cyber_arcade",
@@ -1634,7 +1859,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nesmaker/cyber_arcade.webp",
+      "portraitFile": "nesmaker/cyber_arcade_portrait.webp",
+      "sizeBytes": 21616,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nesmaker__museum_dark",
@@ -1669,7 +1899,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nesmaker/museum_dark.webp",
+      "portraitFile": "nesmaker/museum_dark_portrait.webp",
+      "sizeBytes": 12202,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     },
     {
       "id": "nesmaker__retro_magazine",
@@ -1704,7 +1939,12 @@
       "cutRight": 1325,
       "cutBottom": 844,
       "width": 1600,
-      "height": 900
+      "height": 900,
+      "file": "nesmaker/retro_magazine.webp",
+      "portraitFile": "nesmaker/retro_magazine_portrait.webp",
+      "sizeBytes": 28188,
+      "portraitWidth": 720,
+      "portraitHeight": 1600
     }
   ]
 }
