@@ -201,7 +201,7 @@ fun StormGamesWorldScreen(
                 SgwStatusFilter.TRANSLATIONS -> e.hasTranslation
                 SgwStatusFilter.INSTALLED -> item.installStatus == SgwEntryStatus.INSTALLED ||
                     item.installStatus == SgwEntryStatus.UPDATE_AVAILABLE
-                is SgwStatusFilter.TEAM -> e.translatorTeam?.trim()?.equals(sf.name, ignoreCase = true) == true
+                is SgwStatusFilter.TEAM -> !e.isStormTeam && e.translatorTeam?.trim()?.equals(sf.name, ignoreCase = true) == true
             }
             if (!statusOk) return@filter false
 

@@ -226,7 +226,7 @@ object NesPrefs {
     private fun migrateLegacyUiPrefsIfNeeded(context: Context) {
         if (prefs.getBoolean("migrated_gbca_ui_prefs_v1", false)) return
         runCatching {
-            val legacy = context.getSharedPreferences("gbca_ui_prefs", Context.MODE_PRIVATE)
+            val legacy = context.getSharedPreferences("storm_nes_ui_prefs", Context.MODE_PRIVATE)
             val all = legacy.all
             if (all.isNotEmpty()) {
                 val target = context.getSharedPreferences("storm_nes_ui_prefs", Context.MODE_PRIVATE)

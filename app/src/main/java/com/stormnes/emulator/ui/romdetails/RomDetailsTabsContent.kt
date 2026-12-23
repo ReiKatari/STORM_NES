@@ -55,6 +55,7 @@ import com.stormnes.emulator.model.RomEntry
 import com.stormnes.emulator.ui.common.LocalIsTvMode
 import com.stormnes.emulator.ui.common.StormFolderPickerDialog
 import com.stormnes.emulator.ui.common.StormFolderPickerLogic
+import com.stormnes.emulator.ui.common.StormHintTrigger
 import com.stormnes.emulator.ui.common.StormPickerMode
 import com.stormnes.emulator.ui.common.WatermelonCard
 import com.stormnes.emulator.ui.common.WatermelonRowSeparator
@@ -336,17 +337,27 @@ fun RomConfigTab(
         }
 
         if (showVideo) {
+            val effectiveAspect = if (romAspectOverride == -1) cfg.aspectMode else romAspectOverride
+            val aspectHint = stringResource(
+                when (effectiveAspect) {
+                    1 -> R.string.vid_aspect_int_desc
+                    2 -> R.string.vid_aspect_full_desc
+                    else -> R.string.vid_aspect_orig_desc
+                },
+            )
             ConfigSection(title = stringResource(R.string.set_video_title)) {
                 ConfigRow(
                     title = stringResource(R.string.vid_builtin_filter),
                     value = filterSummary,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.video_interlock_banner_builtin),
                     onClick = { showVideoFilterDialog = true },
                 )
                 ConfigRow(
                     title = stringResource(R.string.vid_aspect),
                     value = aspectSummary,
                     showDivider = true,
+                    hintMessage = aspectHint,
                     onClick = { showAspectDialog = true },
                 )
             }
@@ -360,6 +371,7 @@ fun RomConfigTab(
                     subtitle = stringResource(R.string.ctrl_skin_enabled_sub),
                     isOn = skinEnabled,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.ctrl_skin_enabled_sub),
                     onToggle = { c -> NesPrefs.setConsoleSkinEnabled(c) },
                 )
                 ConfigRow(
@@ -481,6 +493,7 @@ internal fun ConfigRow(
     value: String,
     enabled: Boolean = true,
     showDivider: Boolean = false,
+    hintMessage: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = watermelon
@@ -508,6 +521,10 @@ internal fun ConfigRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (!hintMessage.isNullOrBlank()) {
+            Spacer(Modifier.width(6.dp))
+            StormHintTrigger(title = title, message = hintMessage)
+        }
         Spacer(Modifier.width(12.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -539,6 +556,7 @@ internal fun ConfigToggleRow(
     isOn: Boolean,
     enabled: Boolean = true,
     showDivider: Boolean = false,
+    hintMessage: String? = null,
     onToggle: (Boolean) -> Unit,
 ) {
     val colors = watermelon
@@ -577,6 +595,10 @@ internal fun ConfigToggleRow(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
+        }
+        if (!hintMessage.isNullOrBlank()) {
+            Spacer(Modifier.width(6.dp))
+            StormHintTrigger(title = title, message = hintMessage)
         }
         Spacer(Modifier.width(16.dp))
         WatermelonSwitch(

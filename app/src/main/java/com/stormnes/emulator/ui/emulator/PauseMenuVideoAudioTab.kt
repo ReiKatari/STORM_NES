@@ -410,8 +410,14 @@ internal fun AudioMixerDialog(onConfigApplied: () -> Unit, onDismiss: () -> Unit
                     NativeCore.nativeAudioPause(muted)
                 })
             }
-            PauseAudioSlider(label = stringResource(R.string.aud_master), value = cfg.masterVolume, labelColor = colors.text, fontSizeSp = 12.5f) { nextVol ->
-                NesPrefs.updateCoreConfig { it.copy(masterVolume = nextVol) }; onConfigApplied()
+            PauseAudioSlider(
+                label = stringResource(R.string.aud_master),
+                value = cfg.masterVolume,
+                labelColor = colors.text,
+                fontSizeSp = 12.5f,
+                valueRange = 0f..2.0f,
+            ) { nextVol ->
+                NesPrefs.updateCoreConfig { it.copy(masterVolume = nextVol.coerceIn(0f, 2.0f)) }; onConfigApplied()
             }
             apuChannelNames.forEachIndexed { idx, channelName ->
                 PauseAudioSlider(label = channelName, value = cfg.channelVolumes.getOrElse(idx) { 1f }, labelColor = colors.text2, fontSizeSp = 12f) { nextVol ->
@@ -513,13 +519,14 @@ private fun PauseAudioSlider(
     value: Float,
     labelColor: Color,
     fontSizeSp: Float,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1.5f,
     onValueChangeFinished: (Float) -> Unit,
 ) {
     val colors = watermelon
-    var sliderVal by remember(value) { mutableFloatStateOf(value) }
+    var sliderVal by remember(value) { mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive)) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = labelColor, fontSize = fontSizeSp.sp)
         Text("${(sliderVal * 100).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
     }
-    Slider(value = sliderVal, onValueChange = { sliderVal = it }, onValueChangeFinished = { onValueChangeFinished(sliderVal) }, valueRange = 0f..1.5f, colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green))
+    Slider(value = sliderVal, onValueChange = { sliderVal = it }, onValueChangeFinished = { onValueChangeFinished(sliderVal) }, valueRange = valueRange, colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green))
 }

@@ -498,6 +498,12 @@ public sealed class NesRomRecord
     public long PlayTimeSeconds { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
 
+    public StormVideoFilter? OverrideVideoFilter { get; set; }
+    public NesScaleMode? OverrideScaleMode { get; set; }
+    public float? OverrideFastForwardMultiplier { get; set; }
+    public bool? OverrideRewindEnabled { get; set; }
+    public float? OverrideRewindSpeedMultiplier { get; set; }
+
     [JsonIgnore]
     public bool IsCloudSgw { get; set; }
 

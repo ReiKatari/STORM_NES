@@ -171,7 +171,7 @@
     <string name="layout_rulers">Righelli</string>
     <string name="left_control_mode_title">Controllo sinistro</string>
     <string name="left_mode_dpad">Croce</string>
-    <string name="left_mode_stick">Stick</string>
+    <string name="left_mode_stick">Levetta analogica</string>
     <string name="left_mode_floating">Flottante</string>
     <string name="left_mode_floating_hint">Invisibile a riposo. Tocca un punto a sinistra per ancorare lo stick analogico.</string>
     <string name="overlay_left_mode_dpad">Controllo sinistro: Croce</string>

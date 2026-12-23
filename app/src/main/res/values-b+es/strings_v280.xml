@@ -171,7 +171,7 @@
     <string name="layout_rulers">Reglas</string>
     <string name="left_control_mode_title">Control izquierdo</string>
     <string name="left_mode_dpad">Cruceta</string>
-    <string name="left_mode_stick">Stick</string>
+    <string name="left_mode_stick">Palanca</string>
     <string name="left_mode_floating">Flotante</string>
     <string name="left_mode_floating_hint">Invisible en reposo. Toca cualquier zona izquierda para anclar el stick analógico.</string>
     <string name="overlay_left_mode_dpad">Control izquierdo: Cruceta</string>

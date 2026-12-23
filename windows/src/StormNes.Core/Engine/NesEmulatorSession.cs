@@ -92,6 +92,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
     private float _lastRumble;
     private string _activeCoreName = "STORM CORE";
     private string _activeRomKey = string.Empty;
+    private NesRomRecord? _activeRom;
     private string _activeSramPath = string.Empty;
     private bool _sramLoaded;
 
@@ -120,6 +121,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
     public StormPlatform ActivePlatform { get; private set; } = StormPlatform.None;
     public StormHwFlags ActiveHardwareFlags { get; private set; } = StormHwFlags.None;
     public string ActiveRomKey => _activeRomKey;
+    public NesRomRecord? ActiveRom => _activeRom;
     public string LoadedRaHash { get; private set; } = string.Empty;
     public string CurrentRichPresence => _currentRichPresence;
     public XInputGamepadService Gamepad => _gamepad;
@@ -183,6 +185,24 @@ public sealed unsafe class NesEmulatorSession : IDisposable
         }
     }
 
+    public StormVideoFilter GetEffectiveVideoFilter(NesAppSettings settings)
+        => _activeRom?.OverrideVideoFilter ?? settings.VideoFilter;
+
+    public NesScaleMode GetEffectiveScaleMode(NesAppSettings settings)
+        => _activeRom?.OverrideScaleMode ?? settings.ScaleMode;
+
+    public bool GetEffectiveRewindEnabled(NesAppSettings settings)
+        => _activeRom?.OverrideRewindEnabled ?? settings.RewindEnabled;
+
+    public float GetEffectiveFastForwardMultiplier(NesAppSettings settings)
+        => Math.Clamp(_activeRom?.OverrideFastForwardMultiplier ?? settings.FastForwardMultiplier, 1f, 8f);
+
+    public float GetEffectiveRewindSpeedMultiplier(NesAppSettings settings)
+    {
+        float raw = _activeRom?.OverrideRewindSpeedMultiplier ?? settings.RewindSpeedMultiplier;
+        return float.IsFinite(raw) ? Math.Clamp(raw, 0.5f, 4.0f) : 1.0f;
+    }
+
     public void SetStereoPanoramaLevel(int level)
     {
         _audioOut.StereoPanoramaLevel = Math.Clamp(level, 0, 12);
@@ -222,9 +242,14 @@ public sealed unsafe class NesEmulatorSession : IDisposable
             }
             cfg.SetBiosFdsPath(effectiveFdsBios);
         }
+        var effectiveVideoFilter = _activeRom?.OverrideVideoFilter ?? settings.VideoFilter;
+        bool effectiveRewindEnabled = _activeRom?.OverrideRewindEnabled ?? settings.RewindEnabled;
+        float effectiveFfMult = _activeRom?.OverrideFastForwardMultiplier ?? settings.FastForwardMultiplier;
+        float effectiveRewindSpeed = _activeRom?.OverrideRewindSpeedMultiplier ?? settings.RewindSpeedMultiplier;
+
         cfg.overscan_crop = settings.OverscanCrop ? 1 : 0;
         cfg.color_correction_mode = (int)settings.ColorCorrectionMode;
-        cfg.video_filter = (int)settings.VideoFilter;
+        cfg.video_filter = (int)effectiveVideoFilter;
         cfg.audio_highpass_mode = (int)settings.AudioHighpassMode;
         cfg.audio_interp_mode = (int)settings.AudioInterpMode;
         for (int i = 0; i < 6; i++)
@@ -234,7 +259,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
         cfg.master_volume = Math.Clamp(settings.MasterVolume, 0f, 2.0f);
         bool effHardcore = hardcoreActive || _hardcoreMode;
         cfg.run_ahead_frames = Math.Clamp(settings.RunAheadFrames, 0, 2);
-        cfg.rewind_enabled = (settings.RewindEnabled && !effHardcore) ? 1 : 0;
+        cfg.rewind_enabled = (effectiveRewindEnabled && !effHardcore) ? 1 : 0;
         cfg.rewind_buffer_mb = Math.Clamp(settings.RewindBufferMb, 4, 128);
         cfg.rewind_interval = Math.Clamp(settings.RewindInterval, 1, 10);
         _rewindInterval = cfg.rewind_interval;
@@ -278,10 +303,10 @@ public sealed unsafe class NesEmulatorSession : IDisposable
         }
         _xInputHotkeys = nextHotkeys;
         _fastForwardMult = effHardcore
-            ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
-            : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
-        _rewindSpeedMult = float.IsFinite(settings.RewindSpeedMultiplier)
-            ? Math.Clamp(settings.RewindSpeedMultiplier, 0.5f, 4.0f)
+            ? Math.Clamp(effectiveFfMult, 1f, 8f)
+            : Math.Clamp(effectiveFfMult, 1f, 8f);
+        _rewindSpeedMult = float.IsFinite(effectiveRewindSpeed)
+            ? Math.Clamp(effectiveRewindSpeed, 0.5f, 4.0f)
             : 1.0f;
         _swapP1P2Ports = settings.SwapPlayer1And2Ports;
     }
@@ -297,6 +322,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
         string effectivePath = !string.IsNullOrWhiteSpace(overrideRomPath) ? overrideRomPath : rom.FilePath;
         if (_ctx == nint.Zero || string.IsNullOrWhiteSpace(effectivePath) || !File.Exists(effectivePath)) return false;
 
+        _activeRom = rom;
         _raService = raService;
         _hardcoreMode = raService.IsEnabled && raService.IsHardcoreMode;
         LoadedRaHash = string.Empty;
@@ -461,6 +487,7 @@ public sealed unsafe class NesEmulatorSession : IDisposable
             _primedAchievements.Clear();
         }
         LoadedRaHash = string.Empty;
+        _activeRom = null;
 
         lock (_coreLock)
         {
@@ -580,6 +607,26 @@ public sealed unsafe class NesEmulatorSession : IDisposable
         lock (_coreLock)
         {
             if (_ctx != nint.Zero) NativeCoreBindings.storm_nes_fds_eject_insert(_ctx);
+        }
+    }
+
+    public bool TryGetFdsStatus(out int disk, out int side, out int numDisks, out int inserted)
+    {
+        disk = 0;
+        side = 0;
+        numDisks = 0;
+        inserted = 0;
+        lock (_coreLock)
+        {
+            if (_ctx == nint.Zero) return false;
+            int d = 0, s = 0, n = 0, ins = 0;
+            int rc = NativeCoreBindings.storm_nes_fds_get_status(_ctx, &d, &s, &n, &ins);
+            if (rc != 0) return false;
+            disk = d;
+            side = s;
+            numDisks = n;
+            inserted = ins;
+            return true;
         }
     }
 

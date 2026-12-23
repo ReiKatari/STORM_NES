@@ -427,6 +427,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onPlayer1StartPulse = { inputBridge.pulseCoreKey(0, NativeCore.KEY_SELECT) },
                         onPlayer2StartPulse = { inputBridge.pulseCoreKey(1, NativeCore.KEY_START) },
                         onMicChanged = { inputBridge.setMicPressed(it) },
+                        skinId = effectiveSkinId,
                     )
                 }
 

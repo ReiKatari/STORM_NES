@@ -229,7 +229,7 @@ val DEFAULT_HOTKEY_ORDER: List<String> = listOf(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 10,
+    val layoutVersion: Int = 13,
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",
@@ -337,9 +337,8 @@ data class SystemOverlayProfile(
     companion object {
         fun defaultFor(system: ConsoleSystem): SystemOverlayProfile {
             val isArcade = system == ConsoleSystem.VS_SYSTEM || system == ConsoleSystem.PLAYCHOICE10
-            val isDendy = system == ConsoleSystem.DENDY
             return SystemOverlayProfile(
-                layoutVersion = 12,
+                layoutVersion = 13,
                 hotkeyDisplayMode = "docked",
                 hotkeyPlacement = "pinned_bar",
                 hotkeyOrder = DEFAULT_HOTKEY_ORDER,
@@ -347,7 +346,7 @@ data class SystemOverlayProfile(
                 dpadStyle = "sculpted",
                 leftControlMode = if (isArcade) 1 else 0,
                 useAnalogStick = isArcade,
-                showTurboButtons = isDendy,
+                showTurboButtons = true,
                 portraitControls = OrientationControlsLayout.defaultPortrait(system),
                 landscapeControls = OrientationControlsLayout.defaultLandscape(system),
             )
@@ -476,7 +475,7 @@ data class NesCoreConfig(
     val rewindInterval: Int = 1,
     val dynamicRateControl: Boolean = true,
     val drcMaxSkew: Float = 0.005f,
-    val fastForwardMultiplier: Float = 2.0f,
+    val fastForwardMultiplier: Float = 3.0f,
     val rewindSpeedMultiplier: Float = 1.0f,
     val showBootSplash: Boolean = false,
     val showTranslateButton: Boolean = false, // Hidden by default
@@ -531,8 +530,8 @@ data class NesCoreConfig(
     val screenViewLocked: Boolean = false,
     val sgwDirectPlayEnabled: Boolean = false,
     val swapPlayer1And2Ports: Boolean = false,
-    val player1DeadzonePercent: Int = 30,
-    val player2DeadzonePercent: Int = 30,
+    val player1DeadzonePercent: Int = 25,
+    val player2DeadzonePercent: Int = 25,
     val player1DeviceDescriptor: String = "",
     val player2DeviceDescriptor: String = "",
     val player2TurboRateHz: Int = 15,

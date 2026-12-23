@@ -171,7 +171,7 @@
     <string name="layout_rulers">Règles</string>
     <string name="left_control_mode_title">Contrôle gauche</string>
     <string name="left_mode_dpad">Croix</string>
-    <string name="left_mode_stick">Stick</string>
+    <string name="left_mode_stick">Joystick</string>
     <string name="left_mode_floating">Flottant</string>
     <string name="left_mode_floating_hint">Invisible au repos. Touchez la moitié gauche pour ancrer un stick analogique.</string>
     <string name="overlay_left_mode_dpad">Contrôle gauche : Croix</string>

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -34,13 +36,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -66,6 +72,7 @@ import com.stormnes.emulator.ui.theme.SpaceGrotesk
 import com.stormnes.emulator.ui.theme.WatermelonMono
 import com.stormnes.emulator.ui.theme.watermelon
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Spacer
 @Composable
 fun WatermelonSwitch(
     checked: Boolean,
@@ -239,7 +246,7 @@ fun stormTopSystemBarInsets(): WindowInsets =
         .union(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
 
 @Composable
-fun stormBottomSystemBarInsets(): WindowInsets = WindowInsets(0, 0, 0, 0)
+fun stormBottomSystemBarInsets(): WindowInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom))
 
 @Composable
 fun stormHorizontalSafeInsets(): WindowInsets =
@@ -434,6 +441,79 @@ fun StormDsSwitch(
                 .clip(CircleShape)
                 .background(thumbColor),
         )
+    }
+}
+
+@Composable
+fun StormHintTrigger(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    tint: Color = watermelon.text3,
+    iconSize: Dp = 17.dp,
+) {
+    val colors = watermelon
+    var showDialog by remember { mutableStateOf(false) }
+    val interactionSource = remember(title) { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .stormTvFocusRing(interactionSource, shape = CircleShape)
+            .clickable(interactionSource = interactionSource, indication = LocalIndication.current) {
+                showDialog = true
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Info,
+            contentDescription = title,
+            tint = tint,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+    if (showDialog) {
+        StormModalDialog(
+            onDismissRequest = { showDialog = false },
+            showBottomBackButton = true,
+            maxWidth = 420.dp,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface2, RoundedCornerShape(16.dp))
+                    .border(1.dp, colors.line, RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+            ) {
+                Text(
+                    text = title,
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = message,
+                    color = colors.text2,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = { showDialog = false }) {
+                        Text(
+                            text = stringResource(R.string.ok),
+                            color = colors.green,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

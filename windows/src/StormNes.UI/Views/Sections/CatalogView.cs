@@ -592,7 +592,7 @@ public sealed class CatalogView : Grid
             else if (_activeSourceKey.StartsWith("team:", StringComparison.OrdinalIgnoreCase))
             {
                 string targetTeam = _activeSourceKey["team:".Length..];
-                filtered = filtered.Where(g => string.Equals(g.EffectiveTranslator.Trim(), targetTeam, StringComparison.OrdinalIgnoreCase));
+                filtered = filtered.Where(g => !g.IsStormTeam && string.Equals(g.EffectiveTranslator.Trim(), targetTeam, StringComparison.OrdinalIgnoreCase));
             }
         }
 

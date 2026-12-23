@@ -13,6 +13,7 @@ using Storm.AuroraFluid.Kit.Services;
 using StormNes.Core.Configuration;
 using StormNes.Core.Library;
 using StormNes.Core.Localization;
+using StormNes.Core.Native;
 using StormNes.Core.Paths;
 using StormNes.Core.Subsystems;
 using StormNes.UI.Common;
@@ -69,6 +70,7 @@ public class RomDetailsModal : AuroraGlassCard
             Cursor = new Cursor(StandardCursorType.Hand),
             Content = new AuroraVectorIcon { Kind = AuroraIconKind.WindowClose, Size = 13 }
         };
+        StormTooltipHelper.SetTooltip(closeBtn, NesLoc.T("ActionClose"));
         closeBtn.Click += (_, _) => CloseRequested?.Invoke();
         header.Children.Add(closeBtn);
         Grid.SetColumn(closeBtn, 2);
@@ -79,6 +81,7 @@ public class RomDetailsModal : AuroraGlassCard
         AddTabHeader(1, AuroraIconKind.CheatMatrix, NesLoc.T("InspectorBtnCheats"));
         AddTabHeader(2, AuroraIconKind.TrophyCrown, NesLoc.T("RomDetailsTabAchievements"));
         AddTabHeader(3, AuroraIconKind.SaveSlotRibbon, NesLoc.T("RomDetailsTabSaves"));
+        AddTabHeader(4, AuroraIconKind.SettingsCore, NesLoc.T("SettingsWindowTitle"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -90,12 +93,13 @@ public class RomDetailsModal : AuroraGlassCard
 
         NesLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
-            if (_tabLabels.Count >= 4)
+            if (_tabLabels.Count >= 5)
             {
                 _tabLabels[0].Text = NesLoc.T("RomDetailsTabInfo");
                 _tabLabels[1].Text = NesLoc.T("InspectorBtnCheats");
                 _tabLabels[2].Text = NesLoc.T("RomDetailsTabAchievements");
                 _tabLabels[3].Text = NesLoc.T("RomDetailsTabSaves");
+                _tabLabels[4].Text = NesLoc.T("SettingsWindowTitle");
             }
             LoadTab(_selectedTab);
         });
@@ -125,6 +129,7 @@ public class RomDetailsModal : AuroraGlassCard
         _tabLabels.Add(lbl);
         s.Children.Add(lbl);
         btn.Child = s;
+        StormTooltipHelper.SetTooltip(btn, title);
         btn.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -160,6 +165,7 @@ public class RomDetailsModal : AuroraGlassCard
             case 1: BuildCheatsTab(stack); break;
             case 2: BuildAchievementsTab(stack); break;
             case 3: BuildSavesTab(stack); break;
+            case 4: BuildConfigTab(stack); break;
         }
         scroll.Content = stack;
         _tabContent.Content = scroll;
@@ -655,6 +661,240 @@ public class RomDetailsModal : AuroraGlassCard
         var vt = new TextBlock { Text = val, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextTrimming = TextTrimming.CharacterEllipsis };
         g.Children.Add(vt);
         Grid.SetColumn(vt, 1);
+        StormTooltipHelper.SetTooltip(g, $"{label} {val}");
         return g;
+    }
+
+    private void BuildConfigTab(StackPanel stack)
+    {
+        var ui = StormNesUiState.Instance;
+        var s = ui.Settings;
+
+        StormVideoFilter? workingVideoFilter = _rom.OverrideVideoFilter;
+        NesScaleMode? workingScaleMode = _rom.OverrideScaleMode;
+        float? workingFastForward = _rom.OverrideFastForwardMultiplier;
+        bool? workingRewindEnabled = _rom.OverrideRewindEnabled;
+        float? workingRewindSpeed = _rom.OverrideRewindSpeedMultiplier;
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = NesLoc.T("SettingsWindowTitle"),
+            FontSize = 13,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = _rom.GetCleanTitleBeforeYear(),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 6)
+        });
+
+        string globalLbl = NesLoc.T("SetHwAuto");
+
+        ComboBox AddComboRow(string label, string[] items, int selectedIdx, Action<int> onPick, TextBlock? liveDesc = null, string? tooltip = null)
+        {
+            var rowStack = new StackPanel { Spacing = 3, Margin = new Thickness(0, 2) };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("190,*"), ColumnSpacing = 8 };
+            g.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.SecondaryText,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            });
+            var cb = new ComboBox
+            {
+                ItemsSource = items,
+                SelectedIndex = Math.Clamp(selectedIdx, 0, Math.Max(0, items.Length - 1)),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                FontSize = 11.5
+            };
+            cb.SelectionChanged += (_, _) =>
+            {
+                if (cb.SelectedIndex >= 0) onPick(cb.SelectedIndex);
+            };
+            g.Children.Add(cb);
+            Grid.SetColumn(cb, 1);
+            string tipText = string.IsNullOrWhiteSpace(tooltip) ? label : tooltip;
+            StormTooltipHelper.SetTooltip(g, tipText);
+            StormTooltipHelper.SetTooltip(cb, tipText);
+            rowStack.Children.Add(g);
+            if (liveDesc != null)
+            {
+                liveDesc.Margin = new Thickness(198, 0, 0, 2);
+                rowStack.Children.Add(liveDesc);
+            }
+            stack.Children.Add(rowStack);
+            return cb;
+        }
+
+        // Video Filter Override
+        string[] filterNames =
+        [
+            $"{globalLbl} ({s.VideoFilter})",
+            NesLoc.T("FilterNearest"),
+            NesLoc.T("FilterBilinear"),
+            NesLoc.T("FilterLcdGrid"),
+            NesLoc.T("FilterRgbSubpixel"),
+            NesLoc.T("FilterXbrzLite"),
+            NesLoc.T("FilterCrtScanlines"),
+            NesLoc.T("FilterSharpBilinear"),
+            NesLoc.T("FilterFsr1"),
+            NesLoc.T("FilterFsr3")
+        ];
+        string[] filterDescs =
+        [
+            string.Empty,
+            NesLoc.T("FilterNearestDesc"),
+            NesLoc.T("FilterBilinearDesc"),
+            NesLoc.T("FilterLcdGridDesc"),
+            NesLoc.T("FilterRgbSubpixelDesc"),
+            NesLoc.T("FilterXbrzLiteDesc"),
+            NesLoc.T("FilterCrtScanlinesDesc"),
+            NesLoc.T("FilterSharpBilinearDesc"),
+            NesLoc.T("FilterFsr1Desc"),
+            NesLoc.T("FilterFsr3Desc")
+        ];
+        var filterDescLbl = new TextBlock { FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        int filterIdx = workingVideoFilter.HasValue ? Math.Clamp((int)workingVideoFilter.Value + 1, 1, filterNames.Length - 1) : 0;
+        filterDescLbl.Text = filterDescs[filterIdx];
+        filterDescLbl.IsVisible = !string.IsNullOrEmpty(filterDescLbl.Text);
+        AddComboRow(NesLoc.T("SetVideoFilterLabel"), filterNames, filterIdx, idx =>
+        {
+            workingVideoFilter = idx == 0 ? null : (StormVideoFilter)(idx - 1);
+            int clamped = Math.Clamp(idx, 0, filterDescs.Length - 1);
+            filterDescLbl.Text = filterDescs[clamped];
+            filterDescLbl.IsVisible = !string.IsNullOrEmpty(filterDescLbl.Text);
+        }, filterDescLbl, NesLoc.T("SetVideoFilterLabel"));
+
+        // Aspect / Scale Mode Override
+        string[] aspectNames =
+        [
+            $"{globalLbl} ({s.ScaleMode})",
+            NesLoc.T("SetAspectKeep"),
+            NesLoc.T("SetAspectInt"),
+            NesLoc.T("SetAspectStretch")
+        ];
+        string[] aspectDescs =
+        [
+            string.Empty,
+            NesLoc.T("SetAspectKeepDesc"),
+            NesLoc.T("SetAspectIntDesc"),
+            NesLoc.T("SetAspectStretchDesc")
+        ];
+        var aspectDescLbl = new TextBlock { FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        int aspectIdx = workingScaleMode.HasValue ? Math.Clamp((int)workingScaleMode.Value + 1, 1, aspectNames.Length - 1) : 0;
+        aspectDescLbl.Text = aspectDescs[aspectIdx];
+        aspectDescLbl.IsVisible = !string.IsNullOrEmpty(aspectDescLbl.Text);
+        AddComboRow(NesLoc.T("SetAspectModeLabel"), aspectNames, aspectIdx, idx =>
+        {
+            workingScaleMode = idx == 0 ? null : (NesScaleMode)(idx - 1);
+            int clamped = Math.Clamp(idx, 0, aspectDescs.Length - 1);
+            aspectDescLbl.Text = aspectDescs[clamped];
+            aspectDescLbl.IsVisible = !string.IsNullOrEmpty(aspectDescLbl.Text);
+        }, aspectDescLbl, NesLoc.T("SetAspectModeLabel"));
+
+        // Fast-Forward Speed Override
+        float[] ffVals = [1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f];
+        string[] ffNames = [$"{globalLbl} ({s.FastForwardMultiplier:0.#}x)", "1.5x", "2x", "3x", "4x", "6x", "8x"];
+        int ffIdx = 0;
+        if (workingFastForward.HasValue)
+        {
+            for (int i = 0; i < ffVals.Length; i++)
+            {
+                if (Math.Abs(workingFastForward.Value - ffVals[i]) < 0.08f)
+                {
+                    ffIdx = i + 1;
+                    break;
+                }
+            }
+        }
+        AddComboRow(NesLoc.T("SetFastForwardLabel"), ffNames, ffIdx, idx =>
+        {
+            workingFastForward = idx == 0 ? null : ffVals[Math.Clamp(idx - 1, 0, ffVals.Length - 1)];
+        }, tooltip: NesLoc.T("SetFastForwardLabel"));
+
+        // Rewind Enable Override
+        string[] rwBoolOpts = [globalLbl, NesLoc.T("CommonEnabled"), NesLoc.T("CommonDisabled")];
+        int rwEnIdx = workingRewindEnabled.HasValue ? (workingRewindEnabled.Value ? 1 : 2) : 0;
+        AddComboRow(NesLoc.T("SetRewindEnable"), rwBoolOpts, rwEnIdx, idx =>
+        {
+            workingRewindEnabled = idx == 0 ? null : (idx == 1);
+        }, tooltip: NesLoc.T("SetRewindBlocked"));
+
+        // Rewind Speed Override
+        float[] rwVals = [0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f];
+        string[] rwNames = [$"{globalLbl} ({s.RewindSpeedMultiplier:0.#}x)", "0.5x", "1x", "1.5x", "2x", "3x", "4x"];
+        int rwSpdIdx = 0;
+        if (workingRewindSpeed.HasValue)
+        {
+            for (int i = 0; i < rwVals.Length; i++)
+            {
+                if (Math.Abs(workingRewindSpeed.Value - rwVals[i]) < 0.08f)
+                {
+                    rwSpdIdx = i + 1;
+                    break;
+                }
+            }
+        }
+        AddComboRow(NesLoc.T("SetRewindSpeedLabel"), rwNames, rwSpdIdx, idx =>
+        {
+            workingRewindSpeed = idx == 0 ? null : rwVals[Math.Clamp(idx - 1, 0, rwVals.Length - 1)];
+        }, tooltip: NesLoc.T("SetRewindSpeedLabel"));
+
+        // Save + Reset buttons
+        var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 12, 0, 4) };
+        var saveBtn = new AuroraVolumetricButton
+        {
+            IsHero = true,
+            Height = 34,
+            Padding = new Thickness(16, 4),
+            Content = new TextBlock { Text = NesLoc.T("SaveSettingsBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+        };
+        StormTooltipHelper.SetTooltip(saveBtn, NesLoc.T("SaveSettingsBtn"));
+        saveBtn.Click += (_, _) =>
+        {
+            _rom.OverrideVideoFilter = workingVideoFilter;
+            _rom.OverrideScaleMode = workingScaleMode;
+            _rom.OverrideFastForwardMultiplier = workingFastForward;
+            _rom.OverrideRewindEnabled = workingRewindEnabled;
+            _rom.OverrideRewindSpeedMultiplier = workingRewindSpeed;
+            ui.Library.SavePerGameConfig(_rom);
+            if (ui.IsEmulationActive && string.Equals(ui.Emulator.ActiveRomKey, _rom.StorageKey, StringComparison.OrdinalIgnoreCase))
+            {
+                ui.NotifySkinOrOverlayChanged();
+            }
+            ui.NotifyStatus(NesLoc.T("SettingsSavedMsg"));
+        };
+
+        var resetBtn = new AuroraVolumetricButton
+        {
+            Height = 34,
+            Padding = new Thickness(14, 4),
+            Content = new TextBlock { Text = NesLoc.T("SettingsRestoreDefaultsBtn"), FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText }
+        };
+        StormTooltipHelper.SetTooltip(resetBtn, NesLoc.T("SettingsRestoreDefaultsBtn"));
+        resetBtn.Click += (_, _) =>
+        {
+            _rom.OverrideVideoFilter = null;
+            _rom.OverrideScaleMode = null;
+            _rom.OverrideFastForwardMultiplier = null;
+            _rom.OverrideRewindEnabled = null;
+            _rom.OverrideRewindSpeedMultiplier = null;
+            ui.Library.SavePerGameConfig(_rom);
+            if (ui.IsEmulationActive && string.Equals(ui.Emulator.ActiveRomKey, _rom.StorageKey, StringComparison.OrdinalIgnoreCase))
+            {
+                ui.NotifySkinOrOverlayChanged();
+            }
+            ui.NotifyStatus(NesLoc.T("RestoreDefaultsConfirmMsg"));
+            LoadTab(4);
+        };
+        btnRow.Children.Add(saveBtn);
+        btnRow.Children.Add(resetBtn);
+        stack.Children.Add(btnRow);
     }
 }

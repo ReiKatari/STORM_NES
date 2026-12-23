@@ -171,7 +171,7 @@
     <string name="layout_rulers">Lineale</string>
     <string name="left_control_mode_title">Linke Steuerung</string>
     <string name="left_mode_dpad">Steuerkreuz</string>
-    <string name="left_mode_stick">Stick</string>
+    <string name="left_mode_stick">Analog-Stick</string>
     <string name="left_mode_floating">Schwebend</string>
     <string name="left_mode_floating_hint">Im Ruhezustand unsichtbar. Tippe links irgendwo, um den Analogstick zu verankern.</string>
     <string name="overlay_left_mode_dpad">Linke Steuerung: Steuerkreuz</string>
@@ -180,7 +180,7 @@
     <string name="overlay_opacity_short">Deckkraft</string>
     <string name="overlay_tab_appearance">Aussehen</string>
     <string name="overlay_tab_controls">Steuerung</string>
-    <string name="overlay_tab_hotkeys">Hotkeys</string>
+    <string name="overlay_tab_hotkeys">Schnelltasten</string>
     <string name="tv_picker_title_folder">Ordner auswaehlen</string>
     <string name="tv_picker_title_file">Datei auswaehlen</string>
     <string name="tv_picker_up">Nach oben</string>

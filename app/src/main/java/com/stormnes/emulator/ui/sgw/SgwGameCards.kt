@@ -400,6 +400,7 @@ internal fun SgwEntryCoverBox(
                 imageLoader = imageLoader,
                 contentDescription = entry.title,
                 contentScale = ContentScale.Crop,
+                onError = { if (coverFile == null) onResolveCover() },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

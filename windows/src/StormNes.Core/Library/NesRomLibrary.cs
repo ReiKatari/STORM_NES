@@ -230,6 +230,11 @@ public sealed partial class NesRomLibrary
                     rec.IsFavorite = prev.IsFavorite;
                     rec.PlayCount = prev.PlayCount;
                     rec.LastPlayedUtc = prev.LastPlayedUtc;
+                    rec.OverrideVideoFilter = prev.OverrideVideoFilter;
+                    rec.OverrideScaleMode = prev.OverrideScaleMode;
+                    rec.OverrideFastForwardMultiplier = prev.OverrideFastForwardMultiplier;
+                    rec.OverrideRewindEnabled = prev.OverrideRewindEnabled;
+                    rec.OverrideRewindSpeedMultiplier = prev.OverrideRewindSpeedMultiplier;
                     if (string.IsNullOrWhiteSpace(rec.CoverLocalPath)) rec.CoverLocalPath = prev.CoverLocalPath;
                     if (string.IsNullOrWhiteSpace(rec.RaHash)) rec.RaHash = prev.RaHash;
                 }
@@ -249,6 +254,13 @@ public sealed partial class NesRomLibrary
             _roms.AddRange(discovered);
         }
 
+        SaveCache();
+        LibraryChanged?.Invoke();
+    }
+
+    public void SavePerGameConfig(NesRomRecord rom)
+    {
+        if (rom == null || rom.IsCloudSgw) return;
         SaveCache();
         LibraryChanged?.Invoke();
     }

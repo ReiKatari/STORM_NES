@@ -167,7 +167,7 @@
     <string name="layout_mirror_lr">Cermin Ki-Ka</string>
     <string name="layout_redo">Ulangi</string>
     <string name="layout_reset_all">Reset Semua</string>
-    <string name="layout_reset_selected">Reset</string>
+    <string name="layout_reset_selected">Atur Ulang</string>
     <string name="layout_rulers">Penggaris</string>
     <string name="left_control_mode_title">Mode kontrol kiri</string>
     <string name="left_mode_dpad">D-Pad</string>

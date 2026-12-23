@@ -212,7 +212,7 @@ public class SingleScreenSessionView : Grid
 
         _statsText = new TextBlock
         {
-            Text = "59.7 FPS",
+            Text = "--.- FPS",
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
             Foreground = new SolidColorBrush(Color.Parse("#CBD5E1")),
@@ -257,7 +257,7 @@ public class SingleScreenSessionView : Grid
         // Toggleable FPS / Frame-Time HUD Overlay (F3 + Settings.ShowFpsOverlay)
         _fpsHudText = new TextBlock
         {
-            Text = "59.7 FPS  |  16.7 ms",
+            Text = "--.- FPS  |  --.- ms",
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"),
@@ -635,7 +635,7 @@ public class SingleScreenSessionView : Grid
     private void SetFastForwardActiveFromHud(bool enabled)
     {
         var emu = StormNesUiState.Instance.Emulator;
-        float mult = StormNesUiState.Instance.Settings.FastForwardMultiplier;
+        float mult = emu.GetEffectiveFastForwardMultiplier(StormNesUiState.Instance.Settings);
         emu.SetFastForward(enabled, mult);
         UpdateFastForwardLabel();
         Focus();
@@ -644,12 +644,19 @@ public class SingleScreenSessionView : Grid
     private void SetRewindActiveFromHud(bool enabled)
     {
         var emu = StormNesUiState.Instance.Emulator;
+        var settings = StormNesUiState.Instance.Settings;
         if (enabled && (emu.IsHardcoreMode || !StormNesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind")))
         {
             StormNesUiState.Instance.NotifyStatus(NesLoc.T("CoreRewindHardcoreBlocked"));
             UpdateSpeedHudGlow();
             return;
         }
+        if (enabled && !emu.GetEffectiveRewindEnabled(settings))
+        {
+            UpdateSpeedHudGlow();
+            return;
+        }
+        emu.RewindSpeedMultiplier = emu.GetEffectiveRewindSpeedMultiplier(settings);
         emu.SetRewindActive(enabled);
         UpdateFastForwardLabel();
         Focus();
@@ -818,7 +825,16 @@ public class SingleScreenSessionView : Grid
         {
             string rumbleTxt = metrics.RumbleIntensity > 0.05f ? NesLoc.T("HudRumbleSuffix") : string.Empty;
             string fgTxt = StormNesUiState.Instance.Settings.FrameGeneration ? " | FG 120" : string.Empty;
-            _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){rumbleTxt}";
+            string fdsTxt = string.Empty;
+            if (emu.ActivePlatform == StormPlatform.Fds &&
+                emu.TryGetFdsStatus(out int fdsDisk, out int fdsSide, out int fdsTotal, out int fdsInserted) &&
+                fdsTotal > 0)
+            {
+                char sideCh = fdsSide == 0 ? 'A' : 'B';
+                string ejectTxt = fdsInserted == 0 ? " (Ejected)" : string.Empty;
+                fdsTxt = $" | FDS {fdsDisk + 1}/{fdsTotal}{sideCh}{ejectTxt}";
+            }
+            _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){fdsTxt}{rumbleTxt}";
             if (_fpsHudOverlay.IsVisible)
             {
                 _fpsHudText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt}  |  {metrics.FrameTimeMs:0.0} ms  |  {metrics.ActiveCore}";
@@ -887,7 +903,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormNesUiState.Instance.Emulator;
         var settings = StormNesUiState.Instance.Settings;
-        var effectiveFilter = settings.VideoFilter;
+        var effectiveFilter = emu.GetEffectiveVideoFilter(settings);
 
         var plat = emu.ActivePlatform == StormPlatform.None ? StormPlatform.Nes : emu.ActivePlatform;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);
@@ -934,7 +950,8 @@ public class SingleScreenSessionView : Grid
         var palette = NesConsoleSkinRenderer.ResolvePalette(plat, settings);
         _skinLabel.Text = palette.DisplayName == "None" ? NesLoc.T("SkinNoneLabel") : palette.DisplayName;
 
-        var vp = NesConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings);
+        var scaleModeOverride = StormNesUiState.Instance.Emulator.GetEffectiveScaleMode(settings);
+        var vp = NesConsoleSkinRenderer.ComputeScreenViewport(w, h, natW, natH, plat, settings, scaleModeOverride);
         _lastViewportRect = vp;
         var activeProf = settings.GetOverlayProfileForPlatform(plat);
         int rot = activeProf.ScreenRect?.RotationDeg ?? 0;
@@ -1101,8 +1118,15 @@ public class SingleScreenSessionView : Grid
 
     private void TriggerFdsFlipSide()
     {
-        StormNesUiState.Instance.Emulator.FdsFlipSide();
-        StormNesUiState.Instance.NotifyStatus(NesLoc.T("HudFdsFlipDone"));
+        var emu = StormNesUiState.Instance.Emulator;
+        emu.FdsFlipSide();
+        string msg = NesLoc.T("HudFdsFlipDone");
+        if (emu.TryGetFdsStatus(out int fdsDisk, out int fdsSide, out int fdsTotal, out _) && fdsTotal > 0)
+        {
+            char sideCh = fdsSide == 0 ? 'A' : 'B';
+            msg = $"{msg} (Disk {fdsDisk + 1}/{fdsTotal} Side {sideCh})";
+        }
+        StormNesUiState.Instance.NotifyStatus(msg);
         Focus();
     }
 
@@ -1222,7 +1246,7 @@ public class SingleScreenSessionView : Grid
         if (MatchesBinding(e.Key, settings.KeyBindings, "HoldFastForward"))
         {
             var emu = StormNesUiState.Instance.Emulator;
-            if (!emu.IsFastForward) { emu.SetFastForward(true, settings.FastForwardMultiplier); UpdateFastForwardLabel(); }
+            if (!emu.IsFastForward) { emu.SetFastForward(true, emu.GetEffectiveFastForwardMultiplier(settings)); UpdateFastForwardLabel(); }
             e.Handled = true;
             return;
         }
@@ -1231,7 +1255,7 @@ public class SingleScreenSessionView : Grid
             var emu = StormNesUiState.Instance.Emulator;
             if (string.Equals(settings.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase))
             {
-                if (!emu.IsFastForward) { emu.SetFastForward(true, settings.FastForwardMultiplier); UpdateFastForwardLabel(); }
+                if (!emu.IsFastForward) { emu.SetFastForward(true, emu.GetEffectiveFastForwardMultiplier(settings)); UpdateFastForwardLabel(); }
             }
             else
             {
@@ -1247,8 +1271,9 @@ public class SingleScreenSessionView : Grid
             {
                 StormNesUiState.Instance.NotifyStatus(NesLoc.T("CoreRewindHardcoreBlocked"));
             }
-            else
+            else if (emu.GetEffectiveRewindEnabled(settings))
             {
+                emu.RewindSpeedMultiplier = emu.GetEffectiveRewindSpeedMultiplier(settings);
                 emu.SetRewindHeld(true);
             }
             e.Handled = true;
@@ -1417,7 +1442,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormNesUiState.Instance.Emulator;
         bool next = !emu.IsFastForward;
-        float mult = StormNesUiState.Instance.Settings.FastForwardMultiplier;
+        float mult = emu.GetEffectiveFastForwardMultiplier(StormNesUiState.Instance.Settings);
         emu.SetFastForward(next, mult);
         UpdateFastForwardLabel();
         Focus();
@@ -1549,13 +1574,18 @@ public class SingleScreenSessionView : Grid
 
     private void PerformRewind()
     {
-        if (StormNesUiState.Instance.Emulator.IsHardcoreMode ||
+        var emu = StormNesUiState.Instance.Emulator;
+        if (emu.IsHardcoreMode ||
             !StormNesUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind"))
         {
             StormNesUiState.Instance.NotifyStatus(NesLoc.T("CoreRewindHardcoreBlocked"));
             return;
         }
-        if (StormNesUiState.Instance.Emulator.RewindStep())
+        if (!emu.GetEffectiveRewindEnabled(StormNesUiState.Instance.Settings))
+        {
+            return;
+        }
+        if (emu.RewindStep())
         {
             PushFrameToViewport();
             StormNesUiState.Instance.NotifyStatus(NesLoc.T("HudRewindDone"));

@@ -68,6 +68,8 @@ import com.stormnes.emulator.sgw.SgwInstalledMeta
 import com.stormnes.emulator.sgw.SgwUpdateCandidate
 import com.stormnes.emulator.ui.common.LocalIsTvMode
 import com.stormnes.emulator.ui.common.stormAllSystemBarsPadding
+import com.stormnes.emulator.ui.common.stormHorizontalSafePadding
+import com.stormnes.emulator.ui.common.stormTopSystemBarPadding
 import com.stormnes.emulator.ui.common.tvOverscanPadding
 import com.stormnes.emulator.ui.emulator.MultiplayerDialog
 import com.stormnes.emulator.ui.romdetails.FullScreenCoverDialog
@@ -467,6 +469,8 @@ LibraryItemsArea(
                 elevation = 10.dp,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
                     .padding(top = 48.dp, start = 20.dp, end = 20.dp),
             ) {
                 Text(

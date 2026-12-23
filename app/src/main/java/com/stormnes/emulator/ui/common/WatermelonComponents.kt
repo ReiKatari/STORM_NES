@@ -249,6 +249,8 @@ fun StormDsPreferenceCard(
     iconTint: Color? = null,
     enabled: Boolean = true,
     horizontalPadding: Dp = 16.dp,
+    hintTitle: String? = null,
+    hintMessage: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -315,6 +317,10 @@ fun StormDsPreferenceCard(
                     )
                 }
             }
+            if (!hintMessage.isNullOrBlank()) {
+                Spacer(Modifier.width(6.dp))
+                StormHintTrigger(title = hintTitle ?: title, message = hintMessage)
+            }
             if (trailing != null) {
                 Spacer(Modifier.width(10.dp))
                 trailing()
@@ -332,6 +338,8 @@ fun StormDsSwitchPreferenceCard(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     horizontalPadding: Dp = 16.dp,
+    hintTitle: String? = null,
+    hintMessage: String? = null,
 ) {
     StormDsPreferenceCard(
         title = title,
@@ -339,6 +347,8 @@ fun StormDsSwitchPreferenceCard(
         icon = icon,
         enabled = enabled,
         horizontalPadding = horizontalPadding,
+        hintTitle = hintTitle,
+        hintMessage = hintMessage,
         onClick = { onCheckedChange(!checked) },
         trailing = {
             StormDsSwitch(
@@ -363,6 +373,8 @@ fun StormDsSeekBarPreferenceCard(
     enabled: Boolean = true,
     horizontalPadding: Dp = 16.dp,
     summary: String? = null,
+    hintTitle: String? = null,
+    hintMessage: String? = null,
 ) {
     val colors = watermelon
     var showDialog by remember { mutableStateOf(false) }
@@ -421,6 +433,10 @@ fun StormDsSeekBarPreferenceCard(
                             fontWeight = FontWeight.Medium,
                         )
                     }
+                }
+                if (!hintMessage.isNullOrBlank()) {
+                    Spacer(Modifier.width(6.dp))
+                    StormHintTrigger(title = hintTitle ?: title, message = hintMessage)
                 }
             }
 
