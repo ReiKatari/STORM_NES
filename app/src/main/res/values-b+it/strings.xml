@@ -230,7 +230,7 @@
     <string name="update_latest">Hai l\'ultima versione %s</string>
     <string name="update_available_fmt">Aggiornamento disponibile: %s</string>
     <string name="update_dialog_title">Aggiornamento disponibile</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB dimensione</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB dimensione</string>
     <string name="update_now">Aggiorna</string>
     <string name="update_skip">Salta</string>
     <string name="update_install">Installa aggiornamento</string>
@@ -255,7 +255,7 @@
     <string name="toast_ff_on_fmt">Avanti veloce x%d</string>
     <string name="toast_ff_on_label_fmt">Avanti veloce %s</string>
     <string name="ff_speed_menu_title">VELOCITÀ</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MASSIMO</string>
     <string name="ff_speed_title">Velocità avanti veloce</string>
     <string name="toast_ff_off">Velocità normale</string>
     <string name="toast_vulkan_fallback">Vulkan non disponibile - passato a OpenGL ES</string>
@@ -795,10 +795,10 @@
     <string name="btn_style_storm_neon">STORM NEON</string>
     <string name="btn_style_matte_dark">Scuro opaco</string>
     <string name="btn_style_crystal_glass">Vetro cristallo</string>
-    <string name="btn_style_cyberpunk">Cyberpunk</string>
-    <string name="btn_style_sakura">Sakura</string>
+    <string name="btn_style_cyberpunk">Stile Cyberpunk</string>
+    <string name="btn_style_sakura">Fiore di ciliegio</string>
     <string name="btn_style_solar_amber">Ambra solare</string>
-    <string name="btn_style_matrix">Matrix</string>
+    <string name="btn_style_matrix">Stile Matrix</string>
     <string name="btn_style_aurora_glass">Vetro Aurora</string>
     <string name="accent_default">Predefinito del tema</string>
     <string name="accent_cyan">Ciano elettrico</string>

@@ -230,7 +230,7 @@
     <string name="update_latest">Você tem a versão mais recente %s</string>
     <string name="update_available_fmt">Atualização disponível: %s</string>
     <string name="update_dialog_title">Atualização disponível</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB tamanho</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB tamanho</string>
     <string name="update_now">Atualizar</string>
     <string name="update_skip">Pular</string>
     <string name="update_install">Instalar atualização</string>
@@ -795,10 +795,10 @@
     <string name="btn_style_storm_neon">STORM NEON</string>
     <string name="btn_style_matte_dark">Escuro fosco</string>
     <string name="btn_style_crystal_glass">Vidro cristal</string>
-    <string name="btn_style_cyberpunk">Cyberpunk</string>
-    <string name="btn_style_sakura">Sakura</string>
+    <string name="btn_style_cyberpunk">Estilo Cyberpunk</string>
+    <string name="btn_style_sakura">Flor de cerejeira</string>
     <string name="btn_style_solar_amber">Âmbar solar</string>
-    <string name="btn_style_matrix">Matrix</string>
+    <string name="btn_style_matrix">Estilo Matrix</string>
     <string name="btn_style_aurora_glass">Vidro Aurora</string>
     <string name="accent_default">Padrão do tema</string>
     <string name="accent_cyan">Ciano elétrico</string>

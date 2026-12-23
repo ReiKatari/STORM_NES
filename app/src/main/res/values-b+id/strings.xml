@@ -230,7 +230,7 @@
     <string name="update_latest">Anda sudah memakai versi terbaru %s</string>
     <string name="update_available_fmt">Pembaruan tersedia: %s</string>
     <string name="update_dialog_title">Pembaruan Tersedia</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f MB</string>
     <string name="update_now">Perbarui</string>
     <string name="update_skip">Lewati</string>
     <string name="update_install">Pasang Pembaruan</string>
@@ -795,10 +795,10 @@
     <string name="btn_style_storm_neon">STORM NEON</string>
     <string name="btn_style_matte_dark">Gelap Doff</string>
     <string name="btn_style_crystal_glass">Kaca Kristal</string>
-    <string name="btn_style_cyberpunk">Cyberpunk</string>
-    <string name="btn_style_sakura">Sakura</string>
+    <string name="btn_style_cyberpunk">Gaya Cyberpunk</string>
+    <string name="btn_style_sakura">Bunga Sakura</string>
     <string name="btn_style_solar_amber">Amber Surya</string>
-    <string name="btn_style_matrix">Matrix</string>
+    <string name="btn_style_matrix">Gaya Matrix</string>
     <string name="btn_style_aurora_glass">Kaca Aurora</string>
     <string name="accent_default">Bawaan tema</string>
     <string name="accent_cyan">Sian elektrik</string>
@@ -902,7 +902,7 @@
     <string name="ra_primed_badge">SIAP</string>
     <string name="ra_unlock_hardcore">TERBUKA HARDCORE</string>
     <string name="ra_unlock_casual">TERBUKA KASUAL</string>
-    <string name="ra_softcore_badge">SOFTCORE</string>
+    <string name="ra_softcore_badge">MODE BIASA</string>
     <string name="ra_kind_achievement">Pencapaian</string>
     <string name="ra_kind_leaderboard">Papan Peringkat</string>
     <string name="ra_leaderboard_fallback_fmt">Papan Peringkat #%d</string>
@@ -1281,7 +1281,7 @@
     <string name="bezel_sub_pm">SISTEM ULTRA POCKET</string>
     <string name="bezel_chip_gbc">PPU 8-BIT</string>
     <string name="bezel_chip_gba">2A03 6502</string>
-    <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="bezel_chip_pm">S1C88 4 MHz</string>
     <string name="storm_compiler_mode_auto">Otomatis (Adaptif)</string>
     <string name="storm_compiler_mode_auto_desc">Memilih profil STORM COMPILER terbaik secara otomatis untuk perangkat ini</string>
     <string name="storm_compiler_mode_compatibility">Kompatibilitas (Aman)</string>

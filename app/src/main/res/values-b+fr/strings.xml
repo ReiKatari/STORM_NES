@@ -230,7 +230,7 @@
     <string name="update_latest">Vous avez la dernière version %s</string>
     <string name="update_available_fmt">Mise à jour disponible : %s</string>
     <string name="update_dialog_title">Mise à jour disponible</string>
-    <string name="update_dialog_size_mb_fmt">%.1f Mo</string>
+    <string name="update_dialog_size_mb_fmt">%1$.1f Mo</string>
     <string name="update_now">Mettre à jour</string>
     <string name="update_skip">Ignorer</string>
     <string name="update_install">Installer la mise à jour</string>
@@ -255,7 +255,7 @@
     <string name="toast_ff_on_fmt">Avance rapide x%d</string>
     <string name="toast_ff_on_label_fmt">Avance rapide %s</string>
     <string name="ff_speed_menu_title">VITESSE</string>
-    <string name="ff_speed_unlimited">MAX</string>
+    <string name="ff_speed_unlimited">MAXI</string>
     <string name="ff_speed_title">Vitesse avance rapide</string>
     <string name="toast_ff_off">Vitesse normale</string>
     <string name="toast_vulkan_fallback">Vulkan indisponible - bascule vers OpenGL ES</string>
@@ -795,8 +795,8 @@
     <string name="btn_style_storm_neon">STORM NÉON</string>
     <string name="btn_style_matte_dark">Sombre mat</string>
     <string name="btn_style_crystal_glass">Verre cristal</string>
-    <string name="btn_style_cyberpunk">Cyberpunk</string>
-    <string name="btn_style_sakura">Sakura</string>
+    <string name="btn_style_cyberpunk">Style Cyberpunk</string>
+    <string name="btn_style_sakura">Fleur de cerisier</string>
     <string name="btn_style_solar_amber">Ambre solaire</string>
     <string name="btn_style_matrix">Matrice</string>
     <string name="btn_style_aurora_glass">Verre Aurore</string>
@@ -1374,7 +1374,7 @@
     <string name="skin_fc_av_hvc101">AV Famicom HVC-101 (Japon)</string>
     <string name="skin_fc_twin_red">Twin Famicom Rouge</string>
     <string name="skin_fc_twin_black">Twin Famicom Noir</string>
-    <string name="skin_fc_sharp_c1">Sharp C1 Famicom TV</string>
+    <string name="skin_fc_sharp_c1">TV Sharp C1 Famicom</string>
     <string name="skin_fc_titler">Famicom Titler (S-Video)</string>
     <string name="skin_fc_gold_edition">Famicom Disque Or</string>
     <string name="skin_fc_transparent_crystal">Famicom Cristal Transparent</string>
