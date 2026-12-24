@@ -13,7 +13,7 @@ public sealed record NesLanguageInfo(string Code, string NativeName, string Engl
 /// </summary>
 public static class NesLoc
 {
-    public const string AppVersion = "1.4.21";
+    public const string AppVersion = "1.4.22";
 
     public static event Action<string>? LanguageChanged;
 
