@@ -2,10 +2,10 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.21",
-  "version_code": 161,
-  "artifact_path": "F:\\STORM NES\\app\\build\\outputs\\apk\\release\\STORM_NES_1.4.21.apk",
-  "artifact_sha256": "a685add0577f070c3fd437941f231a5d641120445b1153f2b79a5e3989565760",
+  "version": "1.4.22",
+  "version_code": 162,
+  "artifact_path": "F:\\STORM NES\\app\\build\\outputs\\apk\\release\\STORM_NES_1.4.22.apk",
+  "artifact_sha256": "28d356012604c98cf6100dbcac7d31b5efd1e4494e42d2093f0b96fcef965c58",
   "release_artifacts": {
     "android_apk": {
       "path": "releases/STORM_NES_1.4.19.apk",
