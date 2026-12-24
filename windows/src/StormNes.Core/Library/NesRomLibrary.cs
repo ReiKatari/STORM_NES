@@ -177,6 +177,7 @@ public sealed partial class NesRomLibrary
             }
         }
 
+        var seenCanonPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var discovered = new List<NesRomRecord>();
         var unreachableDirs = new List<string>();
         var enumOpts = new EnumerationOptions
@@ -204,6 +205,9 @@ public sealed partial class NesRomLibrary
                     foreach (string file in files)
                     {
                         if (ct.IsCancellationRequested) break;
+                        string canonPath = file;
+                        try { canonPath = Path.GetFullPath(file); } catch { }
+                        if (!seenCanonPaths.Add(canonPath)) continue;
                         var rec = InspectRomFile(file);
                         if (rec != null)
                         {
