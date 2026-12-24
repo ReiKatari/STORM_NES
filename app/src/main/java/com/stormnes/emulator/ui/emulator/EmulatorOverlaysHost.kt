@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +35,7 @@ import com.stormnes.emulator.ui.theme.WatermelonMono
 
 @Composable
 internal fun BoxScope.EmulatorFpsOverlayBadge(
-    fps: Int,
+    fpsState: IntState,
     screenRect: androidx.compose.ui.geometry.Rect,
     containerWidthPx: Int,
     safeTopPx: Float,
@@ -61,7 +62,7 @@ internal fun BoxScope.EmulatorFpsOverlayBadge(
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(
-            text = "$fps FPS",
+            text = "${fpsState.intValue} FPS",
             color = Color(0xFF00E5FF),
             fontFamily = WatermelonMono,
             fontSize = 10.sp,
