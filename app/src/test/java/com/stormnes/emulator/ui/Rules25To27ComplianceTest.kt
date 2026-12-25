@@ -54,8 +54,8 @@ class Rules25To27ComplianceTest {
         )
         for (icon in requiredIcons) {
             assertTrue("Android icon missing: $icon", File(root, "app/src/main/res/drawable-nodpi/$icon").isFile)
-            assertTrue("Windows icon missing: $icon", File(root, "windows/src/StormNes.UI/Assets/Icons/Dropdowns/$icon").isFile)
         }
+        assertTrue("Windows icon.png missing", File(root, "windows/assets/icon.png").isFile)
 
         assertEquals(R.drawable.ic_reg_all, SgwPlatformIcons.iconResForRegion(null))
         assertEquals(R.drawable.ic_reg_usa, SgwPlatformIcons.iconResForRegion("US"))
@@ -79,18 +79,13 @@ class Rules25To27ComplianceTest {
         assertTrue(SgwRegionFilter.entries.any { it.code == "KR" })
         assertEquals(listOf("BR", "KR"), SgwVersionMatcher.normalizeRegions(listOf("BRA", "Korea")))
 
-        val winIcons = File(root, "windows/src/StormNes.UI/Common/StormDropdownIcons.cs").readText(Charsets.UTF_8)
-        assertTrue(winIcons.contains("GetRegionIconFile"))
-        assertTrue(winIcons.contains("GetSourceIconFile"))
-        assertTrue(winIcons.contains("ic_reg_bra.png"))
-        assertTrue(winIcons.contains("ic_reg_kor.png"))
-        assertTrue(winIcons.contains("ic_src_other_team.png"))
-
-        val winCatalog = File(root, "windows/src/StormNes.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        assertTrue(winCatalog.contains("_sourceDropdown"))
-        assertTrue(winCatalog.contains("_regionDropdown"))
-        assertTrue(winCatalog.contains("StormDropdownIcons.GetRegionIconFile"))
-        assertTrue(winCatalog.contains("StormDropdownIcons.GetSourceIconFile"))
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("const ICON = {"))
+        assertTrue(winAppJs.contains("sgwPlatform"))
+        assertTrue(winAppJs.contains("sgwLang"))
+        assertTrue(winAppJs.contains("sgwSearch"))
+        val winSgw = File(root, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        assertTrue(winSgw.contains("https://stormgamesworld.ru"))
     }
 
     @Test
@@ -141,10 +136,13 @@ class Rules25To27ComplianceTest {
         assertEquals("slangp_dot_matrix_slang", slangSelected)
         assertEquals(1, galleryEntries.count { it.stableKey == slangSelected })
 
-        val winEngine = File(root, "windows/src/StormNes.UI/Views/Emulation/RetroArchSkslShaderEngine.cs").readText(Charsets.UTF_8)
-        assertTrue(winEngine.contains("DiscoverCatalogEntries"))
-        val winSettings = File(root, "windows/src/StormNes.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        assertTrue(winSettings.contains("ResolveSelectedShaderId"))
+        val winShadersJs = File(root, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        assertTrue(winShadersJs.contains("sharp_bilinear"))
+        assertTrue(winShadersJs.contains("crt_royale"))
+        assertTrue(winShadersJs.contains("lcd_grid"))
+        assertTrue(winShadersJs.contains("fsr"))
+        val winModels = File(root, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue(winModels.contains("video_shader"))
     }
 
     @Test
@@ -213,8 +211,8 @@ class Rules25To27ComplianceTest {
 
         val dockSrc = File(root, "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay/GamepadDockBar.kt").readText(Charsets.UTF_8)
         assertTrue(dockSrc.contains("speedHotkeyGestures"))
-        val winSession = File(root, "windows/src/StormNes.Core/Engine/NesEmulatorSession.cs").readText(Charsets.UTF_8)
-        assertTrue(winSession.contains("SetRewindActive"))
-        assertTrue(winSession.contains("_latchedRewindActive"))
+        val winCoreAbi = File(root, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        assertTrue(winCoreAbi.contains("set_rewind_active"))
+        assertTrue(winCoreAbi.contains("flush_rewind_audio"))
     }
 }

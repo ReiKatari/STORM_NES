@@ -284,6 +284,8 @@ endif()
 set(STORM_CORE_SRC
     src/storm_nes_core.cpp
     src/storm_nes_archive.cpp
+    src/storm_nes_nsfe.cpp
+    src/storm_nes_rom_info.cpp
     src/storm_nes_input.cpp
     src/storm_nes_video_audio.cpp
     src/storm_pc10_hint.cpp

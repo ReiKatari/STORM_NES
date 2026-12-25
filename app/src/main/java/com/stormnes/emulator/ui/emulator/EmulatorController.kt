@@ -11,7 +11,6 @@ import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import android.widget.Toast
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import com.stormnes.emulator.R
@@ -40,12 +39,13 @@ import kotlin.math.roundToInt
  */
 internal class EmulatorController(
     private val activity: Activity,
-    private val activityScope: CoroutineScope,
+    internal val activityScope: CoroutineScope,
     private val compilerModeResolver: (NesCoreConfig) -> Int,
 ) {
     val coreLock = ReentrantLock(); val pauseLock = ReentrantLock(); val pauseCondition = pauseLock.newCondition()
     val vsyncLock = ReentrantLock(); val vsyncCondition = vsyncLock.newCondition()
     @Volatile var nativeHandle: Long = 0L; var romEntry: RomEntry? = null; var activeSystem: ConsoleSystem = ConsoleSystem.NES
+    @Volatile var perGameOverrides: PerGameRuntimeOverrides = PerGameRuntimeOverrides.EMPTY
     val isRunning = AtomicBoolean(false); val isPaused = AtomicBoolean(false)
     val isBootCompleted = AtomicBoolean(false)
     val fastForward = AtomicBoolean(false); val fastForwardState = mutableStateOf(false)
@@ -75,8 +75,8 @@ internal class EmulatorController(
             else choreographerActive = false
         }
     }
-    private var powerManager: PowerManager? = null
-    private var thermalListenerObj: Any? = null
+    internal var powerManager: PowerManager? = null
+    internal var thermalListenerObj: Any? = null
     private val depthMotion = EmulatorDepthMotionHelper(activity)
     lateinit var surfaceHost: EmulatorSurfaceHost; lateinit var inputBridge: EmulatorInputBridge
     lateinit var saveManager: EmulatorSaveStateManager; lateinit var netplayBridge: EmulatorNetplayBridge; lateinit var raBridge: EmulatorRaBridge
@@ -130,6 +130,7 @@ internal class EmulatorController(
 
     fun bootNativeCore(rom: RomEntry, streamedRomPath: String? = null) {
         romEntry = rom; activeSystem = rom.consoleSystem
+        perGameOverrides = PerGameRuntimeOverrides.load(activity, rom)
         isBootCompleted.set(false)
         val initialLoggedIn = RetroAchievementsClient.isLoggedIn()
         val initialHardcore = initialLoggedIn && RetroAchievementsClient.isHardcore()
@@ -171,10 +172,10 @@ internal class EmulatorController(
                         RetroAchievementsClient.currentCoreName = resolvedCore
                     }
                     NativeCore.setHardcoreMode(h, raActiveHardcore)
-                    if (raActiveHardcore) NativeCore.nativeCheatsClear(h)
+                    if (raActiveHardcore || !perGameOverrides.areCheatsEnabled()) NativeCore.nativeCheatsClear(h)
                     else applyCheatsLocked(h, NesPrefs.getCheatsForRom(RomRepository.getRomStorageKey(rom)))
                     NativeCore.nativeAudioStart(h)
-                    val initCfg = NesPrefs.coreConfigState.value
+                    val initCfg = perGameOverrides.applyCoreConfig(NesPrefs.coreConfigState.value)
                     runCatching { NativeCore.nativeSetAudioLatencyMs(h, initCfg.audioLatencyMs.coerceIn(6, 250)) }
                     runCatching { NativeCore.nativeSetAudioStereoPanorama(h, initCfg.audioStereoPanorama.coerceIn(0, 12)) }
                     if (initCfg.audioMuted) NativeCore.nativeAudioPause(true)
@@ -198,16 +199,6 @@ internal class EmulatorController(
         }
     }
 
-    private fun sleepUntilNs(targetNs: Long, thermalThrottle: Boolean) {
-        var remainingNs = targetNs - System.nanoTime()
-        if (remainingNs <= 0L) return
-        if (thermalThrottle) { LockSupport.parkNanos(remainingNs); return }
-        if (remainingNs > 2_000_000L) LockSupport.parkNanos(remainingNs - 1_500_000L)
-        while (isRunning.get() && !isPaused.get()) {
-            remainingNs = targetNs - System.nanoTime(); if (remainingNs <= 0L) break
-            if (remainingNs <= 400_000L && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Thread.onSpinWait() else Thread.yield()
-        }
-    }
 
     private fun awaitPausedIfNeeded(): Boolean {
         if (!isPaused.get() && nativeHandle != 0L) return false
@@ -232,7 +223,7 @@ internal class EmulatorController(
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
             val opt = NesPrefs.getEffectiveOptimizationProfile()
             runCatching { NativeCore.nativeSetEmulationThreadTuning(opt != NativeCore.OPT_LITE, true) }
-            val startCfg = NesPrefs.coreConfigState.value
+            val startCfg = perGameOverrides.applyCoreConfig(NesPrefs.coreConfigState.value)
             val startHandle = nativeHandle
             if (startHandle != 0L) {
                 runCatching { NativeCore.nativeSetAudioLatencyMs(startHandle, startCfg.audioLatencyMs.coerceIn(6, 250)) }
@@ -450,17 +441,19 @@ internal class EmulatorController(
         NativeCore.nativeAudioPause(shouldMuteAudio()); surfaceHost.syncPostProcessConfig(); surfaceHost.requestVideoRender()
     }
 
-    fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) {
-        val cfg = NesPrefs.coreConfigState.value; val hc = raBridge.raHardcoreActive.get(); val thermal = isThermalThrottled.get()
+    fun applyCoreConfigLocked(h: Long, rom: RomEntry) {
+        val ov = PerGameRuntimeOverrides.load(activity, rom).also { perGameOverrides = it }
+        val cfg = ov.applyCoreConfig(NesPrefs.coreConfigState.value); val hc = raBridge.raHardcoreActive.get(); val thermal = isThermalThrottled.get()
         turboRateHz = cfg.turboRateHz.coerceIn(5, 30)
         player2TurboRateHz = cfg.player2TurboRateHz.coerceIn(5, 30)
         val effRewindMb = if (is32BitRuntime) cfg.rewindBufferMb.coerceIn(1, 16) else cfg.rewindBufferMb
+        val effFilter = ov.applyFilter(NesPrefs.getOverlayProfile(activeSystem).shaderOverlay)
         NativeCore.nativeSetConfig(
-            h, compilerModeResolver(cfg), cfg.regionMode, cfg.nesPalette, cfg.removeSpriteLimit,
+            h, ov.applyCompiler(compilerModeResolver(cfg)), cfg.regionMode, cfg.nesPalette, cfg.removeSpriteLimit,
             if (hc) 0 else cfg.overclockMode, cfg.expAudioVrc6, cfg.expAudioVrc7, cfg.expAudioFds,
             cfg.expAudioMmc5, cfg.expAudioN163, cfg.fourScoreMode, cfg.zapperMode, cfg.fdsAutoInsert,
             cfg.biosFdsPath, cfg.overscanCrop, cfg.colorCorrectionMode,
-            NesPrefs.getOverlayProfile(activeSystem).shaderOverlay, cfg.audioHighpassMode, cfg.audioInterpMode,
+            effFilter, cfg.audioHighpassMode, cfg.audioInterpMode,
             cfg.channelVolumes.toFloatArray(), cfg.masterVolume, if (thermal) 0 else cfg.runAheadFrames,
             if (hc) false else cfg.rewindEnabled, effRewindMb, cfg.rewindInterval,
             cfg.dynamicRateControl, cfg.drcMaxSkew, NesPrefs.getEffectiveOptimizationProfile(),
@@ -468,6 +461,8 @@ internal class EmulatorController(
         NativeCore.nativeSetUpscale(h, if (thermal) 1 else cfg.resolutionScale, if (thermal) NativeCore.UPSCALE_NONE else cfg.upscaleMode)
         NativeCore.nativeSetPerformance(h, if (hc) 100 else cfg.cpuOverclockPct, cfg.frameSkip)
         runCatching { NativeCore.nativeSetExpansionDevice(h, cfg.expansionDevice) }
+        runCatching { NativeCore.nativeSetAudioLatencyMs(h, cfg.audioLatencyMs.coerceIn(6, 250)) }
+        runCatching { NativeCore.nativeSetAudioStereoPanorama(h, cfg.audioStereoPanorama.coerceIn(0, 12)) }
         surfaceHost.updateNativeTimingFromFps(NativeCore.nativeGetVideoInfo(h, IntArray(2)))
         val opt = NesPrefs.getEffectiveOptimizationProfile()
         runCatching { NativeCore.nativeSetEmulationThreadTuning(opt != NativeCore.OPT_LITE, true) }
@@ -482,6 +477,10 @@ internal class EmulatorController(
         if (raBridge.raHardcoreActive.get()) {
             coreLock.withLock { if (nativeHandle != 0L) NativeCore.nativeCheatsClear(nativeHandle) }
             showToast(activity.getString(R.string.ra_hardcore_blocked_cheats)); return
+        }
+        if (!perGameOverrides.areCheatsEnabled()) {
+            coreLock.withLock { if (nativeHandle != 0L) NativeCore.nativeCheatsClear(nativeHandle) }
+            return
         }
         coreLock.withLock { if (nativeHandle != 0L) applyCheatsLocked(nativeHandle, cheats) }
     }
@@ -633,25 +632,6 @@ internal class EmulatorController(
     fun onDepthModeChanged(dMode: Int) = depthMotion.onDepthModeChanged(dMode, isActivityResumed)
     fun onSensorChanged(event: SensorEvent?) = depthMotion.onSensorChanged(event, nativeHandle)
 
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun registerThermalListenerApi29() {
-        val pm = powerManager ?: return
-        val init = pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
-        if (isThermalThrottled.getAndSet(init) != init) applyCoreConfig()
-        val l = (thermalListenerObj as? PowerManager.OnThermalStatusChangedListener) ?: PowerManager.OnThermalStatusChangedListener { s ->
-            val t = s >= PowerManager.THERMAL_STATUS_MODERATE
-            if (isThermalThrottled.getAndSet(t) != t) {
-                activityScope.launch(Dispatchers.IO) { applyCoreConfig() }
-            }
-        }.also { thermalListenerObj = it }
-        runCatching { pm.addThermalStatusListener(l) }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun unregisterThermalListenerApi29() {
-        val pm = powerManager ?: return
-        (thermalListenerObj as? PowerManager.OnThermalStatusChangedListener)?.let { runCatching { pm.removeThermalStatusListener(it) } }
-    }
 
     fun onResume() {
         isActivityResumed = true; inputBridge.rebuildFastInputCache(); surfaceHost.onResume()

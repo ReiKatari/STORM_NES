@@ -89,13 +89,24 @@ class StormNesOverhaulRegressionTest {
             File(root, "app/src/main/java/com/stormnes/emulator/data/GbcaPrefs.kt").exists(),
         )
         assertFalse(
-            "GbcaEmulatorSession.cs must be renamed to NesEmulatorSession.cs",
-            File(root, "windows/src/StormNes.Core/Engine/GbcaEmulatorSession.cs").exists(),
+            "Legacy Avalonia StormNes.Core directory must not exist",
+            File(root, "windows/src/StormNes.Core").exists(),
         )
         assertTrue(
-            "NesEmulatorSession.cs must exist",
-            File(root, "windows/src/StormNes.Core/Engine/NesEmulatorSession.cs").exists(),
+            "Rust Cargo.toml must exist",
+            File(root, "windows/Cargo.toml").isFile,
         )
+        assertTrue(
+            "Rust main.rs must exist",
+            File(root, "windows/src/main.rs").isFile,
+        )
+        assertTrue(
+            "Rust core_abi.rs must exist",
+            File(root, "windows/src/core_abi.rs").isFile,
+        )
+        val specRs = File(root, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        assertTrue("Rust spec.rs must declare SGW_SLUG STORM_NEW", specRs.contains("SGW_SLUG: &str = \"STORM_NEW\""))
+        assertTrue("Rust spec.rs must bind storm_nes_core.dll", specRs.contains("storm_nes_core.dll"))
         assertTrue(
             "NesPrefs.kt must exist",
             File(root, "app/src/main/java/com/stormnes/emulator/data/NesPrefs.kt").exists(),
@@ -111,7 +122,9 @@ class StormNesOverhaulRegressionTest {
         val gradle = File(root, "app/build.gradle.kts").readText()
         assertTrue("useLegacyPackaging must be false", gradle.contains("useLegacyPackaging = false"))
         assertTrue("profileinstaller must be wired", gradle.contains("profileinstaller"))
-        assertTrue("versionName 1.4.22 must be set", gradle.contains("versionName = \"1.4.22\""))
+        assertTrue("versionName 1.4.23 must be set", gradle.contains("versionName = \"1.4.23\""))
+        val cargoToml = File(root, "windows/Cargo.toml").readText(Charsets.UTF_8)
+        assertTrue("Rust Cargo.toml version 1.4.23 must be set", cargoToml.contains("version = \"1.4.23\""))
 
         val settingsSrc = File(root, "app/src/main/java/com/stormnes/emulator/ui/settings")
             .listFiles { f -> f.isFile && f.extension == "kt" }

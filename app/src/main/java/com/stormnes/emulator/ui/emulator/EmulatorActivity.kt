@@ -222,6 +222,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
         controller = EmulatorController(this, activityScope, ::resolveCompilerMode).apply {
             romEntry = rom; activeSystem = rom.consoleSystem
+            perGameOverrides = PerGameRuntimeOverrides.load(this@EmulatorActivity, rom)
         }
         netplayBridge = EmulatorNetplayBridge()
         surfaceHost = EmulatorSurfaceHost(this, activityScope, controller)
@@ -259,9 +260,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val isTv = LocalIsTvMode.current
             val skinKey = NesPrefs.skinStateFor(activeSystem).value
             val skinDim = NesPrefs.skinDimmingStateFor(activeSystem).intValue
-            val overlayProfile = NesPrefs.overlayStateFor(activeSystem).value
-            val coreCfg = NesPrefs.coreConfigState.value
-            val baseSkinEnabled = coreCfg.consoleSkinEnabled
+            val perGameOv = remember(rom) { controller.perGameOverrides }
+            val rawOverlayProfile = NesPrefs.overlayStateFor(activeSystem).value
+            val rawCoreCfg = NesPrefs.coreConfigState.value
+            val overlayProfile = remember(rawOverlayProfile, perGameOv) { perGameOv.applyOverlay(rawOverlayProfile) }
+            val coreCfg = remember(rawCoreCfg, perGameOv) { perGameOv.applyCoreConfig(rawCoreCfg) }
 
             LaunchedEffect(overlayProfile.retroArchShaderPath) {
                 val playable = ShaderRepository.resolvePlayableSlangpPath(this@EmulatorActivity, overlayProfile.retroArchShaderPath)
@@ -281,12 +284,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val wPx = with(density) { maxWidth.toPx() }.roundToInt().coerceAtLeast(1)
                 val hPx = with(density) { maxHeight.toPx() }.roundToInt().coerceAtLeast(1)
                 val isLandscape = wPx > hPx
-                val effectiveAutoSkinEnabled = if (coreCfg.autoSkinBezelOrientation) !isLandscape else baseSkinEnabled
-                val effectiveBezelStyle = if (coreCfg.autoSkinBezelOrientation) {
-                    if (isLandscape) overlayProfile.bezelStyle.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: "hardware_art" else "none"
-                } else {
-                    overlayProfile.bezelStyle
-                }
+                val effectiveAutoSkinEnabled = perGameOv.resolveEffectiveSkinEnabled(rawCoreCfg.consoleSkinEnabled, coreCfg.autoSkinBezelOrientation, isLandscape)
+                val effectiveBezelStyle = perGameOv.resolveEffectiveBezelStyle(rawOverlayProfile.bezelStyle, coreCfg.autoSkinBezelOrientation, isLandscape)
                 val skinId = remember(skinKey, activeSystem, effectiveAutoSkinEnabled) {
                     if (effectiveAutoSkinEnabled) NesSkinId.fromKey(skinKey, activeSystem) else NesSkinId.NONE
                 }

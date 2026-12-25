@@ -132,9 +132,10 @@ class Rules21To24ComplianceTest {
         assertTrue(relayClient.contains("nativeNetplayPollOutboundRelay"))
         assertTrue(relayClient.contains("nativeNetplaySetRelayInfo"))
 
-        val winSession = File(root, "windows/src/StormNes.Core/Engine/NesEmulatorSession.cs").readText()
-        assertTrue("Windows session must route Netplay slot cleanly", winSession.contains("NetplayGetStatus"))
-        assertTrue("Windows session must pass P1/P2 deadzones", winSession.contains("_p2DeadzonePercent"))
+        val winInput = File(root, "windows/src/input.rs").readText(Charsets.UTF_8)
+        assertTrue("Rust input.rs must poll all 4 controller ports", winInput.contains("pub fn poll_all_ports(&self) -> [u32; 4]"))
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue("Rust UI must wire Netplay section", winAppJs.contains("nav_netplay"))
     }
 
     @Test
@@ -142,8 +143,9 @@ class Rules21To24ComplianceTest {
         assertTrue("Android hideTouchOnGamepad must default to true", NesCoreConfig().hideTouchOnGamepad)
 
         val root = repoRoot()
-        val winStore = File(root, "windows/src/StormNes.Core/Configuration/NesSettingsStore.cs").readText()
-        assertTrue("Windows HideTouchOnGamepad must default to true", winStore.contains("public bool HideTouchOnGamepad { get; set; } = true;"))
+        val winModels = File(root, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue("Rust AppSettings must default skin3d_enabled to false", winModels.contains("skin3d_enabled: false"))
+        assertTrue("Rust AppSettings must default rewind_enabled to true", winModels.contains("rewind_enabled: true"))
 
         assertTrue(isRealPhysicalGamepadDevice("Xbox Wireless Controller", isVirtual = false, sources = InputDevice.SOURCE_GAMEPAD, hasGamepadButtons = true, hasJoystickAxes = true))
         assertTrue(isRealPhysicalGamepadDevice("USB Gamepad", isVirtual = false, sources = InputDevice.SOURCE_JOYSTICK, hasGamepadButtons = false, hasJoystickAxes = true))

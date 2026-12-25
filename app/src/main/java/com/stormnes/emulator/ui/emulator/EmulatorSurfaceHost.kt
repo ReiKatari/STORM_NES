@@ -105,12 +105,13 @@ internal class EmulatorSurfaceHost(
         NativeCore.nativeSetCacheDir(File(activity.cacheDir, "shader_cache").apply { mkdirs() }.absolutePath)
 
         val initOverlay = NesPrefs.getOverlayProfile(controller.activeSystem)
+        val initShader = controller.perGameOverrides.applyShaderPath(initOverlay.retroArchShaderPath)
         activityScope.launch(Dispatchers.IO) {
             ShaderRepository.ensureExtracted(activity)
             shaderSource = runCatching {
                 activity.assets.open("storm_nes_crt.glsl").bufferedReader().use { it.readText() }
             }.getOrDefault("")
-            val playable = ShaderRepository.resolvePlayableSlangpPath(activity, initOverlay.retroArchShaderPath)
+            val playable = ShaderRepository.resolvePlayableSlangpPath(activity, initShader)
             NativeCore.nativeSetRetroArchShader(playable)
             requestVideoRender()
         }
@@ -156,14 +157,11 @@ internal class EmulatorSurfaceHost(
         val sys = controller.activeSystem
         val cfg = NesPrefs.coreConfigState.value
         val ov = NesPrefs.getOverlayProfile(sys)
+        val pg = controller.perGameOverrides
         val isLandscape = cw > ch
         val activeScreen = if (isLandscape) ov.landscapeScreen else ov.portraitScreen
-        val effectiveSkinEnabled = if (cfg.autoSkinBezelOrientation) !isLandscape else cfg.consoleSkinEnabled
-        val effectiveBezelStyle = if (cfg.autoSkinBezelOrientation) {
-            if (isLandscape) ov.bezelStyle.takeIf { it.isNotBlank() && !it.equals("none", ignoreCase = true) } ?: "hardware_art" else "none"
-        } else {
-            ov.bezelStyle
-        }
+        val effectiveSkinEnabled = pg.resolveEffectiveSkinEnabled(cfg.consoleSkinEnabled, cfg.autoSkinBezelOrientation, isLandscape)
+        val effectiveBezelStyle = pg.resolveEffectiveBezelStyle(ov.bezelStyle, cfg.autoSkinBezelOrientation, isLandscape)
         val skinId = if (effectiveSkinEnabled) NesSkinId.fromKey(NesPrefs.getSkinKey(sys), sys) else NesSkinId.NONE
         val cutout = if (skinId == NesSkinId.NONE && SystemBezelStyle.fromKey(effectiveBezelStyle) != SystemBezelStyle.NONE) {
             BezelRepository.getCutoutSpec(activity, effectiveBezelStyle, sys)
@@ -171,7 +169,7 @@ internal class EmulatorSurfaceHost(
         val rect = PlayfieldLayoutSolver.solve(
             containerW = cw, containerH = ch,
             nativeW = videoWidthState.intValue, nativeH = videoHeightState.intValue,
-            skinId = skinId, aspectMode = cfg.aspectMode, customScreen = activeScreen,
+            skinId = skinId, aspectMode = pg.applyAspect(cfg.aspectMode), customScreen = activeScreen,
             safeLeftPx = safeLeftPx, safeTopPx = safeTopPx, safeRightPx = safeRightPx, safeBottomPx = safeBottomPx,
             densityPx = activity.resources.displayMetrics.density, bezelCutout = cutout,
         ).gameRect
@@ -242,9 +240,10 @@ internal class EmulatorSurfaceHost(
         val h = controller.nativeHandle
         if (!vulkanReady.get() || h == 0L) return
         val cfg = NesPrefs.coreConfigState.value
-        val displayMode = NesPrefs.getOverlayProfile(controller.activeSystem).shaderOverlay
+        val pg = controller.perGameOverrides
+        val displayMode = pg.applyFilter(NesPrefs.getOverlayProfile(controller.activeSystem).shaderOverlay)
         val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
-        val intScale = cfg.aspectMode == 1
+        val intScale = pg.applyAspect(cfg.aspectMode) == 1
         var rendered = true
         vkLock.withLock {
             if (vulkanReady.get()) {
@@ -296,8 +295,9 @@ internal class EmulatorSurfaceHost(
 
     fun syncPostProcessConfig() {
         val cfg = NesPrefs.coreConfigState.value
+        val pg = controller.perGameOverrides
         val overlayProf = NesPrefs.getOverlayProfile(controller.activeSystem)
-        val fsrMode = when (overlayProf.shaderOverlay) {
+        val fsrMode = when (pg.applyFilter(overlayProf.shaderOverlay)) {
             NativeCore.FILTER_FSR1 -> 1
             NativeCore.FILTER_FSR3 -> 2
             else -> 0
@@ -349,7 +349,7 @@ internal class EmulatorSurfaceHost(
             glView?.requestRender()
         }
         val playableResumeShader = ShaderRepository.resolvePlayableSlangpPath(
-            activity, NesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath,
+            activity, controller.perGameOverrides.applyShaderPath(NesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath),
         )
         NativeCore.nativeSetRetroArchShader(playableResumeShader)
     }
@@ -447,7 +447,7 @@ internal class EmulatorSurfaceHost(
                 }
                 glesInitialized = NativeCore.nativeGlesInit(src)
                 val playable = ShaderRepository.resolvePlayableSlangpPath(
-                    activity, NesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath,
+                    activity, controller.perGameOverrides.applyShaderPath(NesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath),
                 )
                 NativeCore.nativeSetRetroArchShader(playable)
                 syncPostProcessConfig()
@@ -466,12 +466,13 @@ internal class EmulatorSurfaceHost(
                 val h = controller.nativeHandle
                 if (h == 0L) return
                 val cfg = NesPrefs.coreConfigState.value
+                val pg = controller.perGameOverrides
                 val overlayProf = NesPrefs.getOverlayProfile(controller.activeSystem)
                 val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
                 controller.coreLock.withLock {
                     NativeCore.nativeGlesRender(
                         h, glVpX, glVpY, glVpW, glVpH,
-                        overlayProf.shaderOverlay, 0f, ccStrength, false, cfg.aspectMode == 1,
+                        pg.applyFilter(overlayProf.shaderOverlay), 0f, ccStrength, false, pg.applyAspect(cfg.aspectMode) == 1,
                     )
                 }
             }
@@ -503,7 +504,7 @@ internal class EmulatorSurfaceHost(
                     vulkanReady.set(true)
                     activeBackendLabelState.value = "Vulkan"
                     val playable = ShaderRepository.resolvePlayableSlangpPath(
-                        activity, NesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath,
+                        activity, controller.perGameOverrides.applyShaderPath(NesPrefs.getOverlayProfile(controller.activeSystem).retroArchShaderPath),
                     )
                     NativeCore.nativeSetRetroArchShader(playable)
                     syncPostProcessConfig()

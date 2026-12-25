@@ -149,7 +149,11 @@ int init_backend_with_rom_locked(StormNesContext* ctx) {
     {
         std::string e = to_lower_ext(ctx->rom_virtual_name.c_str());
         if (!e.empty() && e[0] == '.') e = e.substr(1);
-        ctx->ext_ext = e.empty() ? std::string("nes") : e;
+        if (ctx->rom_info.platform == STORM_PLATFORM_NSF) {
+            ctx->ext_ext = "nsf";
+        } else {
+            ctx->ext_ext = e.empty() ? std::string("nes") : e;
+        }
     }
     std::memset(&ctx->game_info_ext, 0, sizeof(ctx->game_info_ext));
     ctx->game_info_ext.full_path = ctx->rom_virtual_name.c_str();

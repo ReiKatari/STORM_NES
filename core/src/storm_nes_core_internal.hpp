@@ -254,6 +254,17 @@ bool unwrap_zip_buffer_if_needed(const uint8_t* data, size_t size, const char* v
                                  std::vector<uint8_t>& out_bytes, std::string& out_vname);
 void fill_rom_info(const uint8_t* data, size_t size, const char* name_hint, StormNesRomInfo* out);
 
+// NSFE -> NSF container helpers (storm_nes_nsfe.cpp)
+bool is_nsfe_magic(const uint8_t* data, size_t size);
+bool is_nsf_magic(const uint8_t* data, size_t size);
+bool convert_nsfe_to_nsf(const uint8_t* data, size_t size,
+                         std::vector<uint8_t>& out_nsf,
+                         std::string* out_title = nullptr,
+                         std::string* out_artist = nullptr);
+void parse_nsfe_metadata(const uint8_t* data, size_t size,
+                         std::string& out_title, std::string& out_artist,
+                         uint8_t& out_region, uint8_t& out_chips);
+
 // Input & peripheral callbacks (storm_nes_input.cpp)
 void record_dip_variable(StormNesContext* ctx, const char* key, const char* desc, const char* value_str);
 void RETRO_CALLCONV storm_input_poll_cb(void);

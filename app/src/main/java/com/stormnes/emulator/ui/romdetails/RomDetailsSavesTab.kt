@@ -90,6 +90,7 @@ internal fun RomSavesAndResetSections(
                     value = stringResource(R.string.reset),
                     enabled = activeOverridesCount > 0,
                     showDivider = false,
+                    hintMessage = stringResource(R.string.pg_reset_hint),
                     onClick = { onShowResetConfig() },
                 )
             }

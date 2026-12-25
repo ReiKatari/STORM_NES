@@ -97,6 +97,7 @@ fun RomConfigTab(
     onSendSaveFile: () -> Unit,
     onImportSaveFile: () -> Unit,
     onResetPlayStats: () -> Unit,
+    onOpenCheats: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
@@ -108,6 +109,8 @@ fun RomConfigTab(
 
     var romFilterOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_filter_$romKey", -1)) }
     var romAspectOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_aspect_$romKey", -1)) }
+    val unified = rememberPerGameUnifiedState(romUiPrefs, romKey, rom.coreOverride)
+    var pgDialog by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
 
     var showRenameDialog by remember { mutableStateOf(false) }
@@ -172,7 +175,7 @@ fun RomConfigTab(
         rom.softPatchUri.isNotBlank(),
         romFilterOverride != -1,
         romAspectOverride != -1,
-    ).count { it }
+    ).count { it } + unified.activeCount
 
     val showSystem = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.SYSTEM
     val showVideo = selectedCategory == RomConfigCategory.ALL || selectedCategory == RomConfigCategory.VIDEO
@@ -334,6 +337,11 @@ fun RomConfigTab(
                     }
                 }
             }
+            PerGameCoreAndCompilerRows(
+                state = unified,
+                onOpenCoreDialog = { pgDialog = "core" },
+                onOpenCompilerDialog = { pgDialog = "compiler" },
+            )
         }
 
         if (showVideo) {
@@ -360,6 +368,8 @@ fun RomConfigTab(
                     hintMessage = aspectHint,
                     onClick = { showAspectDialog = true },
                 )
+                PerGameResScaleRow(state = unified, onOpenDialog = { pgDialog = "res" })
+                PerGameShaderOverrideRow(rom = rom, state = unified, onOpenDialog = { pgDialog = "shader" })
             }
         }
 
@@ -392,7 +402,26 @@ fun RomConfigTab(
                     showDivider = true,
                     onClick = { showOverlayPicker = true },
                 )
+                PerGameBezelSkinOverrideRows(
+                    rom = rom,
+                    state = unified,
+                    onOpenBezelDialog = { pgDialog = "bezel" },
+                    onOpenSkinDialog = { pgDialog = "skin" },
+                )
             }
+        }
+
+        if (showAudio) {
+            PerGameAudioControlsCheatsSections(
+                rom = rom,
+                romKey = romKey,
+                state = unified,
+                onOpenLatency = { pgDialog = "latency" },
+                onOpenPanorama = { pgDialog = "panorama" },
+                onOpenLayoutPreset = { pgDialog = "preset" },
+                onOpenDpadStyle = { pgDialog = "dpad" },
+                onOpenCheats = onOpenCheats,
+            )
         }
 
         RomSavesAndResetSections(
@@ -453,6 +482,7 @@ fun RomConfigTab(
             if (rom.softPatchUri.isNotBlank()) onClearSoftPatch()
             romFilterOverride = -1
             romAspectOverride = -1
+            unified.resetAll()
             romUiPrefs.edit()
                 .remove("rom_override_filter_$romKey")
                 .remove("rom_override_aspect_$romKey")
@@ -460,6 +490,21 @@ fun RomConfigTab(
             showResetConfigDialog = false
         },
         onDismissResetConfig = { showResetConfigDialog = false },
+    )
+    PerGameUnifiedDialogs(
+        state = unified,
+        showCore = pgDialog == "core",
+        showCompiler = pgDialog == "compiler",
+        showResScale = pgDialog == "res",
+        showShader = pgDialog == "shader",
+        showBezel = pgDialog == "bezel",
+        showSkin = pgDialog == "skin",
+        showLatency = pgDialog == "latency",
+        showPanorama = pgDialog == "panorama",
+        showLayoutPreset = pgDialog == "preset",
+        showDpadStyle = pgDialog == "dpad",
+        onSetCoreOverride = onSetCoreOverride,
+        onDismissAll = { pgDialog = "" },
     )
     showTvBezelPicker?.let { targetSys ->
         StormFolderPickerDialog(

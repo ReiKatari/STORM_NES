@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_NES_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_NES_VERSION_STRING "1.4.22"
+#define STORM_NES_VERSION_STRING "1.4.23"
 #define STORM_CORE_BRAND_NAME     "STORM CORE"
 #define STORM_COMPILER_BRAND_NAME "STORM COMPILER"
 
@@ -66,6 +66,7 @@ enum {
     STORM_PLATFORM_VS_SYSTEM    = 5, /* Nintendo Vs. System */
     STORM_PLATFORM_PLAYCHOICE10 = 6, /* Nintendo PlayChoice-10 */
     STORM_PLATFORM_NESMAKER     = 7, /* NESmaker */
+    STORM_PLATFORM_NSF          = 8, /* NES Sound Format (.nsf / .nsfe) */
 };
 
 /* Internal engine routing (reported publicly as STORM CORE) */
@@ -171,6 +172,7 @@ enum {
     STORM_HW_VS_SYSTEM   = 1u << 5,
     STORM_HW_PLAYCHOICE  = 1u << 6,
     STORM_HW_PAL_TIMING  = 1u << 7,
+    STORM_HW_NSF         = 1u << 8,
 };
 
 /* Memory regions for storm_nes_read_memory / storm_nes_write_memory */

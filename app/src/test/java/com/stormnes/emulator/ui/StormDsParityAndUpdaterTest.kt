@@ -133,20 +133,20 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun windowsLocalizationHasStormDsLabelsAndNoForbiddenDashes() {
         val repoRoot = resolveRepoRoot()
-        val locFile = File(repoRoot, "windows/src/StormNes.Core/Localization/NesLoc.cs")
+        val locFile = File(repoRoot, "windows/ui/i18n.js")
         val locText = locFile.readText(Charsets.UTF_8)
         forbiddenDashes.forEach { ch ->
-            assertFalse("Forbidden dash U+${ch.code.toString(16)} in NesLoc.cs", locText.contains(ch))
+            assertFalse("Forbidden dash U+${ch.code.toString(16)} in windows/ui/i18n.js", locText.contains(ch))
         }
         listOf(
-            "Пресет качества FSR",
-            "Режим 3D-глубины",
-            "3D-параллакс (окно в глубину)",
-            "ActionCancel",
-            "UpdateOkBtn",
-            "Depth3dSection",
+            "Резкость FSR",
+            "3D-скины консолей",
+            "Скины, безели и шейдеры",
+            "STORM GAMES WORLD",
+            "set_shader",
+            "set_rewind",
         ).forEach { marker ->
-            assertTrue("Missing '$marker' in NesLoc.cs", locText.contains(marker))
+            assertTrue("Missing '$marker' in windows/ui/i18n.js", locText.contains(marker))
         }
     }
 
@@ -229,32 +229,21 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun windowsNavRailMatchesStormDsTabOrder() {
         val repoRoot = resolveRepoRoot()
-        val navRail = File(repoRoot, "windows/src/StormNes.UI/Views/Navigation/NavRailView.cs")
-            .readText(Charsets.UTF_8)
-
-        val expectedKinds = listOf(
-            "NavSectionKind.Achievements",
-            "NavSectionKind.Netplay",
-            "NavSectionKind.Catalog",
-            "NavSectionKind.SkinsAndOverlays",
-            "NavSectionKind.Settings",
+        val html = File(repoRoot, "windows/ui/index.html").readText(Charsets.UTF_8)
+        val expectedNavKeys = listOf(
+            "nav_library",
+            "nav_favorites",
+            "nav_recent",
+            "nav_sgw",
+            "nav_ra",
+            "nav_skins",
+            "nav_netplay",
+            "nav_stats",
+            "nav_guide",
         )
-
-        val addItemIndices = expectedKinds.map { kind ->
-            navRail.indexOf("AddItem(").let {
-                val pattern = Regex("""AddItem\([^,]+,\s*${Regex.escape(kind)}\b""")
-                pattern.find(navRail)?.range?.first ?: -1
-            }
-        }
-        assertTrue("Missing NavSectionKind in NavRailView AddItem calls: $addItemIndices", addItemIndices.all { it >= 0 })
-        assertEquals("NavRailView AddItem order must match STORM DS", addItemIndices.sorted(), addItemIndices)
-
-        val dockIndices = expectedKinds.map { kind ->
-            val pattern = Regex("""AddDockBtn\([^,]+,\s*${Regex.escape(kind)}\b""")
-            pattern.find(navRail)?.range?.first ?: -1
-        }
-        assertTrue("Missing NavSectionKind in NavRailView AddDockBtn calls: $dockIndices", dockIndices.all { it >= 0 })
-        assertEquals("NavRailView AddDockBtn order must match STORM DS", dockIndices.sorted(), dockIndices)
+        val indices = expectedNavKeys.map { k -> html.indexOf("data-i18n=\"$k\"") }
+        assertTrue("Missing nav keys in windows/ui/index.html: $indices", indices.all { it >= 0 })
+        assertEquals("Rust desktop nav order must match canonical layout", indices.sorted(), indices)
     }
 
     @Test
@@ -326,24 +315,15 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Missing EN canonical STORM DS label '$expected'", enXml.contains(expected))
         }
 
-        val gbcaLoc = File(repoRoot, "windows/src/StormNes.Core/Localization/NesLoc.cs").readText(Charsets.UTF_8)
+        val rustI18n = File(repoRoot, "windows/ui/i18n.js").readText(Charsets.UTF_8)
         listOf(
-            "Система и BIOS",
-            "Видео и графика",
-            "Звуковые настройки",
-            "Управление и геймпады",
-            "Основные",
-            "О программе и благодарности",
-            "Внутреннее разрешение:",
-            "1x Нативное",
-            "Графический рендерер:",
-            "Фильтрация текстур:",
-            "Резкость FSR RCAS:",
-            "Тема оформления",
-            "Акцентный цвет темы",
-            "Язык приложения:",
+            "Скины, безели и шейдеры",
+            "Резкость FSR",
+            "Предпросмотр шейдера",
+            "STORM GAMES WORLD",
+            "Включить перемотку назад",
         ).forEach { expected ->
-            assertTrue("Missing Windows NesLoc RU label '$expected'", gbcaLoc.contains(expected))
+            assertTrue("Missing Windows i18n.js RU label '$expected'", rustI18n.contains(expected))
         }
     }
 
@@ -420,14 +400,14 @@ class StormDsParityAndUpdaterTest {
                 }
             }
         }
-        val kvRegex = Regex("""\["([^"]+)"\]\s*=\s*"([^"]*)"""")
-        File(repoRoot, "windows/src/StormNes.Core/Localization/NesLoc.cs")
+        val kvRegex = Regex(""""([^"]+)"\s*:\s*"([^"]*)"""")
+        File(repoRoot, "windows/ui/i18n.js")
             .readLines(Charsets.UTF_8)
             .forEachIndexed { idx, line ->
                 val m = kvRegex.find(line)
                 if (m != null) {
                     assertFalse(
-                        "Upstream core mention in NesLoc.cs:${idx + 1} (${m.groupValues[1]})",
+                        "Upstream core mention in i18n.js:${idx + 1} (${m.groupValues[1]})",
                         coreMentionRegex.containsMatchIn(m.groupValues[2]),
                     )
                 }
@@ -499,15 +479,14 @@ class StormDsParityAndUpdaterTest {
             assertEquals("Locale $dir string key mismatch", baseKeys, keys)
         }
 
-        val bentoSrc = File(repoRoot, "windows/src/StormNes.UI/Views/Bento/BentoWorkspaceView.cs")
-            .readText(Charsets.UTF_8)
-        assertTrue("Windows BentoWorkspaceView missing WithAchievements filter", bentoSrc.contains("WorkspaceFilterKind.WithAchievements"))
-        assertTrue("Windows BentoWorkspaceView missing FilterWithAchievements loc key", bentoSrc.contains("FilterWithAchievements"))
+        val rustAppJs = File(repoRoot, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue("Windows UI missing translated filter", rustAppJs.contains("filter_translated"))
+        assertTrue("Windows UI missing RA view", rustAppJs.contains("renderRaView"))
 
         val androidExtractor = File(repoRoot, "app/src/main/java/com/stormnes/emulator/model/RomModTagExtractor.kt").readText(Charsets.UTF_8)
-        val windowsExtractor = File(repoRoot, "windows/src/StormNes.Core/Library/RomModTagExtractor.cs").readText(Charsets.UTF_8)
+        val rustSpec = File(repoRoot, "windows/src/spec.rs").readText(Charsets.UTF_8)
         assertTrue("Android RomModTagExtractor missing nes|fds|unif|unf|dendy extensions", androidExtractor.contains("nes|fds|unif|unf|dendy"))
-        assertTrue("Windows RomModTagExtractor missing nes|fds|unif|unf|dendy extensions", windowsExtractor.contains("nes|fds|unif|unf|dendy"))
+        assertTrue("Rust spec.rs missing nes/fds/unif/unf extensions", listOf("\"nes\"", "\"fds\"", "\"unif\"", "\"unf\"").all { rustSpec.contains(it) })
     }
 
     @Test
@@ -550,45 +529,22 @@ class StormDsParityAndUpdaterTest {
         assertTrue(emuKt.contains("effCompilerMode"))
         assertTrue(emuKt.contains("NativeCore.CORE_BRAND_NAME"))
 
-        val winBindings = File(repoRoot, "windows/src/StormNes.Core/Native/NativeCoreBindings.cs").readText(Charsets.UTF_8)
-        assertTrue(winBindings.contains("StormNesCompilerStats"))
-        assertTrue(winBindings.contains("storm_nes_set_compiler_config"))
+        val winCoreAbi = File(repoRoot, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        assertTrue(winCoreAbi.contains("set_compiler_config"))
 
-        val winSession = File(repoRoot, "windows/src/StormNes.Core/Engine/NesEmulatorSession.cs").readText(Charsets.UTF_8)
-        assertTrue(winSession.contains("\"STORM CORE\""))
-        assertTrue(winSession.contains("storm_nes_set_config") && winSession.contains("cfg.compiler_mode"))
+        val winModels = File(repoRoot, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue(winModels.contains("compiler_mode: 4"))
 
-        val bentoHw = File(repoRoot, "windows/src/StormNes.UI/Views/Bento/BentoHardwareCard.cs").readText(Charsets.UTF_8)
-        assertTrue(bentoHw.contains("STORM CORE"))
-        assertTrue(bentoHw.contains("BentoCompilerPrefix"))
-        assertFalse("BentoHardwareCard must not expose per-system PreferredCoreGb", bentoHw.contains("PreferredCoreGb"))
-
-        val winSettings = File(repoRoot, "windows/src/StormNes.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        val coreStart = winSettings.indexOf("private void BuildCoreTab(")
-        val romStart = winSettings.indexOf("private Border BuildRomFoldersCard(")
-        val videoStart = winSettings.indexOf("private void BuildVideoTab(")
-        val coversStart = winSettings.indexOf("private void BuildCoversBadgesTab(")
-        val mpStart = winSettings.indexOf("private void BuildMultiplayerTab(")
-        assertTrue(coreStart in 1 until romStart && romStart < videoStart && videoStart < coversStart && coversStart < mpStart)
-
-        val coreBody = winSettings.substring(coreStart, romStart)
-        val videoBody = winSettings.substring(videoStart, coversStart)
-        val coversBody = winSettings.substring(coversStart, mpStart)
-
-        assertTrue("BuildCoreTab must host STORM COMPILER", coreBody.contains("SetEnableStormCompiler"))
-        assertTrue("BuildCoreTab must host CPU Overclock", coreBody.contains("SetCpuOverclockLabel"))
-        assertTrue("BuildCoreTab must host Frame Skip", coreBody.contains("SetFrameSkipLabel"))
-        assertFalse("BuildCoreTab must not host ROM Folders", coreBody.contains("BuildRomFoldersCard("))
-
-        assertFalse("BuildVideoTab must not duplicate CPU Overclock", videoBody.contains("SetCpuOverclockLabel"))
-        assertFalse("BuildVideoTab must not duplicate Frame Skip", videoBody.contains("SetFrameSkipLabel"))
-        assertTrue("BuildCoversBadgesTab must host ROM Folders", coversBody.contains("BuildRomFoldersCard("))
+        val winSpec = File(repoRoot, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        assertTrue(winSpec.contains("storm_nes_core.dll"))
+        assertFalse("Rust spec.rs must not expose per-system PreferredCoreGb", winSpec.contains("PreferredCoreGb"))
 
         val forbiddenDashes = listOf("\u2014", "\u2013", "\u2012", "\u2015")
         listOf(
             "app/src/main/res/values/strings.xml",
             "app/src/main/res/values-b+ru/strings.xml",
-            "windows/src/StormNes.Core/Localization/NesLoc.cs",
+            "windows/ui/i18n.js",
+            "windows/ui/app.js",
             "core/src/storm_compiler.hpp",
             "core/src/storm_compiler.cpp",
         ).forEach { rel ->
@@ -665,9 +621,9 @@ class StormDsParityAndUpdaterTest {
         assertTrue(romDetailsKt.contains("ConfigToggleRow("))
 
         val dashFiles = listOf(
-            "windows/src/StormNes.UI/Views/Settings/SettingsView.cs",
-            "windows/src/StormNes.UI/Views/Emulation/EmulationPauseOverlay.cs",
-            "windows/src/StormNes.UI/Views/Bento/BentoWorkspaceView.cs",
+            "windows/ui/i18n.js",
+            "windows/ui/app.js",
+            "windows/ui/index.html",
         ).map { File(repoRoot, it) } +
             listOf(
                 "app/src/main/java/com/stormnes/emulator/ui/ra",
@@ -696,23 +652,22 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 162"))
-        assertTrue(gradle.contains("versionName = \"1.4.22\""))
+        assertTrue(gradle.contains("versionCode = 163"))
+        assertTrue(gradle.contains("versionName = \"1.4.23\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_nes_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_NES_VERSION_STRING \"1.4.22\""))
+        assertTrue(coreHeader.contains("#define STORM_NES_VERSION_STRING \"1.4.23\""))
+
+        val cargoToml = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
+        assertTrue(cargoToml.contains("version = \"1.4.23\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
-        assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
+        assertTrue(installerPs1.contains("Cargo.toml"))
 
-        val gbcaLoc = File(repoRoot, "windows/src/StormNes.Core/Localization/NesLoc.cs").readText(Charsets.UTF_8)
-        assertTrue(Regex("""public const string AppVersion\s*=\s*"\d+\.\d+\.\d+";""").containsMatchIn(gbcaLoc))
-        listOf("USA", "EUR", "JPN", "RUS", "WW").forEach { code ->
-            assertTrue("Missing canonical region $code in NesLoc", gbcaLoc.contains("\"$code\""))
-        }
-        assertFalse(gbcaLoc.contains("STORM 3D boot splash"))
-        assertFalse(gbcaLoc.contains("STORM themes"))
-        assertFalse(gbcaLoc.contains("STORM-Designvorlagen"))
+        val rustI18n = File(repoRoot, "windows/ui/i18n.js").readText(Charsets.UTF_8)
+        assertFalse(rustI18n.contains("STORM 3D boot splash"))
+        assertFalse(rustI18n.contains("STORM themes"))
+        assertFalse(rustI18n.contains("STORM-Designvorlagen"))
 
         val resRoot = File(repoRoot, "app/src/main/res")
         val stormLowerRe = Regex("""STORM [A-Za-zА-Яа-яЁё]*[a-zа-яё]""")
@@ -730,21 +685,15 @@ class StormDsParityAndUpdaterTest {
         val skinView = File(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/skin/ConsoleSkinOverlayView.kt").readText(Charsets.UTF_8)
         assertTrue(skinView.contains("NES_STORM_AURORA"))
 
-        val winSkin = File(repoRoot, "windows/src/StormNes.UI/Views/Emulation/NesConsoleSkinRenderer.cs").readText(Charsets.UTF_8)
-        assertFalse(winSkin.contains("STORM Aurora"))
-        assertTrue(winSkin.contains("STORM AURORA NES"))
-
-        val winOverlay = File(repoRoot, "windows/src/StormNes.UI/Views/Emulation/NesOverlayRenderer.cs").readText(Charsets.UTF_8)
-        assertFalse(winOverlay.contains("STORM Neon"))
-        assertTrue(winOverlay.contains("STORM NEON"))
+        val winViewport = File(repoRoot, "windows/ui/viewport.js").readText(Charsets.UTF_8)
+        assertTrue(winViewport.contains("skin3d") || winViewport.contains("WebGL2"))
 
         val updDialogs = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/update")
         assertTrue(updDialogs.contains("preferredSource: String = \"auto\""))
 
-        val winSettings = File(repoRoot, "windows/src/StormNes.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        assertTrue(winSettings.contains("[\"OpenGL\", \"Vulkan\"]"))
-        assertTrue(winSettings.contains("RendererApiInfoFormat"))
-        assertTrue(winSettings.contains("CreateComboWithDesc("))
+        val winShaders = File(repoRoot, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        assertTrue(winShaders.contains("sharp_bilinear"))
+        assertTrue(winShaders.contains("fsr"))
     }
 
     @Test
@@ -770,17 +719,9 @@ class StormDsParityAndUpdaterTest {
                 assertTrue("Missing SGW tab string ref $key", sgwScreen.contains(key))
             }
 
-        val winCatalog = File(repoRoot, "windows/src/StormNes.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        listOf(
-            "Nintendo Entertainment System",
-            "Nintendo Family Computer",
-            "Nintendo Famicom Disk System",
-            "Steepler Dendy",
-            "Nintendo Vs. System",
-            "Nintendo PlayChoice-10",
-            "NESmaker",
-        ).forEach { fullName ->
-            assertTrue("Windows CatalogView missing full name '$fullName'", winCatalog.contains(fullName))
+        val winSpec = File(repoRoot, "windows/src/spec.rs").readText(Charsets.UTF_8)
+        listOf("NES", "Famicom", "FDS", "Dendy", "Vs. System", "PlayChoice-10", "NESmaker").forEach { plat ->
+            assertTrue("Rust spec.rs missing platform '$plat'", winSpec.contains("\"$plat\""))
         }
 
         val watermelonKt = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/common")
@@ -823,12 +764,12 @@ class StormDsParityAndUpdaterTest {
         assertTrue(phys.contains(com.stormnes.emulator.model.PhysicalAction.MIC))
         assertTrue(phys.contains(com.stormnes.emulator.model.PhysicalAction.COIN))
 
-        val winSettings = File(repoRoot, "windows/src/StormNes.Core/Configuration/NesSettingsStore.cs").readText(Charsets.UTF_8)
-        assertTrue("Windows ConsoleSkinEnabled must default to false", winSettings.contains("public bool ConsoleSkinEnabled { get; set; } = false;"))
+        val winModels = File(repoRoot, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows skin3d_enabled must default to false", winModels.contains("skin3d_enabled: false"))
 
-        val winGamepad = File(repoRoot, "windows/src/StormNes.Core/Input/XInputGamepadService.cs").readText(Charsets.UTF_8)
-        assertTrue("Windows gamepad service must poll sThumbRX/sThumbRY", winGamepad.contains("sThumbRX") && winGamepad.contains("sThumbRY"))
-        assertTrue("Windows gamepad service must expose PollFullState", winGamepad.contains("PollFullState("))
+        val winInput = File(repoRoot, "windows/src/input.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows input.rs must poll thumb_rx/thumb_ry", winInput.contains("thumb_rx") && winInput.contains("thumb_ry"))
+        assertTrue("Windows input.rs must expose poll_all_ports", winInput.contains("poll_all_ports("))
 
         val layoutEditor = readKotlinDir(repoRoot, "app/src/main/java/com/stormnes/emulator/ui/emulator/overlay")
         assertTrue("LayoutEditorActivity must isolate canvas with clipToBounds", layoutEditor.contains(".clipToBounds()"))
@@ -892,19 +833,23 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Windows shader asset missing: $f", File(repoRoot, "windows/assets/shaders/$f").isFile)
         }
 
-        val winSkia = File(repoRoot, "windows/src/StormNes.UI/Views/Emulation/SkiaLcdViewportControl.cs").readText(Charsets.UTF_8)
-        assertTrue("Windows viewport must invoke RetroArchSkslShaderEngine", winSkia.contains("RetroArchSkslShaderEngine.TryRenderPreset("))
+        val winViewport = File(repoRoot, "windows/ui/viewport.js").readText(Charsets.UTF_8)
+        assertTrue("Windows viewport.js must expose WebGL2 rendering", winViewport.contains("WebGL2"))
+        val winShadersJs = File(repoRoot, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        assertTrue("Windows shaders.js must define shader programs", winShadersJs.contains("crt_royale"))
     }
 
     @Test
     fun storm_nes_single_core_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"1.4.22\""))
+        assertTrue(gradleText.contains("versionName = \"1.4.23\""))
         assertTrue(gradleText.contains("targets(\"storm_nes_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_nes_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_NES_VERSION_STRING \"1.4.22\""))
+        assertTrue(headerText.contains("STORM_NES_VERSION_STRING \"1.4.23\""))
+        val cargoText = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
+        assertTrue(cargoText.contains("version = \"1.4.23\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))

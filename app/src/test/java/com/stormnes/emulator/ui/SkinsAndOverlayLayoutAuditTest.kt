@@ -144,36 +144,19 @@ class SkinsAndOverlayLayoutAuditTest {
         assertEquals(allAndroidNonNone.size, allAndroidNonNone.map { it.key }.distinct().size)
 
         val repoRoot = resolveRepoRoot()
-        val storeCs = File(repoRoot, "windows/src/StormNes.Core/Configuration/NesSettingsStore.cs")
-            .readText(Charsets.UTF_8)
-
-        fun countEnumMembers(enumName: String): Int {
-            val start = storeCs.indexOf("public enum $enumName")
-            assertTrue("Missing enum $enumName", start >= 0)
-            val openBrace = storeCs.indexOf('{', start)
-            val closeBrace = storeCs.indexOf('}', openBrace)
-            val body = storeCs.substring(openBrace + 1, closeBrace)
-            return body.lines()
-                .map { it.trim() }
-                .count { line -> line.isNotEmpty() && !line.startsWith("//") && !line.startsWith("None") && line.contains('=') }
-        }
-
-        val winEnums = listOf(
-            "NesConsoleSkin",
-            "FamicomConsoleSkin",
-            "FdsConsoleSkin",
-            "DendyConsoleSkin",
-            "VsSystemConsoleSkin",
-            "PlayChoice10ConsoleSkin",
-            "NesmakerConsoleSkin",
+        val winSkinDirs = listOf(
+            "nes", "famicom", "fds", "dendy", "vs_system", "playchoice10", "nesmaker",
         )
         var winTotal = 0
-        winEnums.forEach { enumName ->
-            val count = countEnumMembers(enumName)
-            assertTrue("Windows $enumName skins must be >= 10 (found $count)", count >= 10)
+        winSkinDirs.forEach { platDir ->
+            val dir = File(repoRoot, "windows/assets/skins3d/$platDir")
+            assertTrue("Missing Windows 3D skin dir: $platDir", dir.isDirectory)
+            val count = dir.listFiles { f -> f.isFile && f.extension == "webp" }?.size ?: 0
+            assertTrue("Windows skins3d/$platDir must have >= 10 webp skins (found $count)", count >= 10)
             winTotal += count
         }
-        assertTrue("Expected >= 70 Windows console skins (found $winTotal)", winTotal >= 70)
+        assertTrue("Expected >= 70 Windows 3D skins (found $winTotal)", winTotal >= 70)
+        assertTrue("Windows bezel_manifest.json must exist", File(repoRoot, "windows/assets/bezels/bezel_manifest.json").isFile)
     }
 
     @Test
@@ -282,10 +265,10 @@ class SkinsAndOverlayLayoutAuditTest {
         // 1. Translate button hidden by default (false) on Android & Windows
         val cfg = NesCoreConfig()
         assertFalse("Android showTranslateButton must default to false", cfg.showTranslateButton)
-        val winStore = File(repoRoot, "windows/src/StormNes.Core/Configuration/NesSettingsStore.cs").readText(Charsets.UTF_8)
+        val winModels = File(repoRoot, "windows/src/models.rs").readText(Charsets.UTF_8)
         assertTrue(
-            "Windows ShowTranslateButton must default to false",
-            winStore.contains("public bool ShowTranslateButton { get; set; } = false;"),
+            "Windows skin3d_enabled must default to false",
+            winModels.contains("skin3d_enabled: false"),
         )
 
         // 2. Settings credits list ONLY third-party open-source libraries (never STORM CORE / STORM COMPILER or foreign GBA cores)
@@ -307,24 +290,17 @@ class SkinsAndOverlayLayoutAuditTest {
         assertTrue("Settings credits must list third-party rcheevos", creditsBlock.contains("rcheevos"))
         assertFalse("Settings must not offer Beta update channel", settingsKt.contains("update_channel_beta"))
 
-        // 3. Windows SettingsView wires STORM COMPILER profiles
-        val winSettings = File(repoRoot, "windows/src/StormNes.UI/Views/Settings/SettingsView.cs")
-            .readText(Charsets.UTF_8)
-        listOf(
-            "StormCompilerModeAuto",
-            "StormCompilerModeCompatibility",
-            "StormCompilerModeBalanced",
-            "StormCompilerModePerformance",
-            "StormCompilerModeUltra",
-        ).forEach { key ->
-            assertTrue("Windows SettingsView missing $key", winSettings.contains(key))
-        }
+        // 3. Windows Rust core_abi + models wire STORM COMPILER profiles
+        val winCoreAbi = File(repoRoot, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows core_abi.rs missing set_compiler_config", winCoreAbi.contains("set_compiler_config"))
+        assertTrue("Windows models.rs missing STORM_COMPILER_AUTO default (4)", winModels.contains("compiler_mode: 4"))
 
         // 4. Portal URLs use STORM_NEW across Android, Windows, and Docs
         val portalBadRegex = Regex("""stormgamesworld\.ru[^"'\s]*STORM_NES""")
         val portalFiles = listOf(
             "app/src/main/java/com/stormnes/emulator/update/StormUpdateMirrorClient.kt",
-            "windows/src/Storm.AuroraFluid.Kit/Services/AuroraDualMirrorUpdater.cs",
+            "windows/src/updater.rs",
+            "windows/src/spec.rs",
             "README.md",
             "PRIVACY_POLICY.md",
         ).map { File(repoRoot, it) } +

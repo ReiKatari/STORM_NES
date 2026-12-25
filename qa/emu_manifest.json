@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.22",
-  "version_code": 162,
-  "artifact_path": "F:\\STORM NES\\app\\build\\outputs\\apk\\release\\STORM_NES_1.4.22.apk",
-  "artifact_sha256": "28d356012604c98cf6100dbcac7d31b5efd1e4494e42d2093f0b96fcef965c58",
+  "version": "1.4.23",
+  "version_code": 163,
+  "artifact_path": "F:\\STORM NES\\Files\\STORM_NES_1.4.23.apk",
+  "artifact_sha256": "90e7ae76d781c9ec669455bd6f1cd309519deb8cb240788550ebd2c1edec45f3",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_NES_1.4.19.apk",
-      "sha256": "8ceeba8ba44705cb9c331fd79bbc35871b3b3a7bc34f20880e3bb3817b4dda21",
-      "size_bytes": 47597120
+      "path": "Files/STORM_NES_1.4.23.apk",
+      "sha256": "90e7ae76d781c9ec669455bd6f1cd309519deb8cb240788550ebd2c1edec45f3",
+      "size_bytes": 48382740
     },
     "windows_setup": {
-      "path": "releases/STORM_NES_1.4.19_Setup.exe",
-      "sha256": "6b00e6ed39cb763e97b9fd0d9fda7c9804e2e329ebf0020173a2a0ee6e3f2d71",
-      "size_bytes": 129101216
+      "path": "Files/STORM_NES_1.4.23_Setup.exe",
+      "sha256": "bf4cd681bbfe61ff4cb804ee7954349a2c6ee242878fbc32110219e7a81548fb",
+      "size_bytes": 65047504
     },
     "windows_zip": {
-      "path": "releases/STORM_NES_1.4.19_Windows.zip",
-      "sha256": "c6879717a8b187b385f9986251ae4e515462b46b607c3e2d59c6df42e2e2295b",
-      "size_bytes": 77093662
+      "path": "Files/STORM_NES_1.4.23_Portable.zip",
+      "sha256": "edb216fe25ad7b76f316137da46ca223359e64721ddfd3a3386b22d4462731fb",
+      "size_bytes": 12160470
     }
   },
   "device": {
@@ -79,8 +79,8 @@
     "live_game_boot_verified": true
   },
   "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-22T20:28:44Z",
-  "previous_version": "1.4.18",
+  "verified_at_utc": "2026-12-25T09:33:37Z",
+  "previous_version": "1.4.22",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",

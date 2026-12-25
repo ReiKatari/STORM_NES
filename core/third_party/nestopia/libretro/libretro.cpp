@@ -622,7 +622,7 @@ void retro_get_system_info(struct retro_system_info *info)
    info->library_version  = NST_VERSION;
 #endif
    info->need_fullpath    = false;
-   info->valid_extensions = "nes|fds|unf|unif|nsf";
+   info->valid_extensions = "nes|fds|unf|unif|nsf|nsfe";
 }
 
 /* An overscan mask is set in PPU pixels.  The NTSC filter emits 7 pixels
