@@ -541,8 +541,9 @@ STORM_NES_API int storm_nes_run_frame(StormNesContext* ctx) {
         ++ctx->netplay_frame;
     }
 
+    bool skip_publish_frame = false;
     if (ctx->frame_skip > 0 && (++ctx->frame_skip_counter <= ctx->frame_skip)) {
-        // Still run CPU/APU frame; libretro core outputs video anyway unless skipped
+        skip_publish_frame = true;
     } else {
         ctx->frame_skip_counter = 0;
     }
@@ -600,7 +601,7 @@ STORM_NES_API int storm_nes_run_frame(StormNesContext* ctx) {
         ctx->api->run();
     }
 
-    publish_front_frame(ctx);
+    if (!skip_publish_frame) publish_front_frame(ctx);
     ctx->pc10_hint.tick_frame();
 
     if (ctx->coin_frames > 0) --ctx->coin_frames;

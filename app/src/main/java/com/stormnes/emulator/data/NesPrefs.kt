@@ -212,9 +212,24 @@ object NesPrefs {
                 configDirty = true
             }
             if (configDirty) {
-                coreConfigState.value = current
-                _coreConfigFlow.value = current
-                prefs.edit().putString("core_config_json", json.encodeToString(current)).apply()
+                val computed = current
+                updateCoreConfig { latest ->
+                    var merged = latest
+                    if (latest.optimizationProfile < 0 && computed.optimizationProfile >= 0) {
+                        merged = merged.copy(
+                            optimizationProfile = computed.optimizationProfile,
+                            rewindBufferMb = computed.rewindBufferMb,
+                            rewindInterval = computed.rewindInterval,
+                            audioInterpMode = computed.audioInterpMode,
+                            runAheadFrames = computed.runAheadFrames,
+                            resolutionScale = computed.resolutionScale,
+                        )
+                    }
+                    if (merged.biosFdsPath.isBlank() && computed.biosFdsPath.isNotBlank()) {
+                        merged = merged.copy(biosFdsPath = computed.biosFdsPath)
+                    }
+                    merged
+                }
             }
 
             installedVulkanDriversState.value = loadInstalledVulkanDrivers()
@@ -389,7 +404,7 @@ object NesPrefs {
                 .putString("core_config_json", json.encodeToString(next))
                 .putBoolean("sgw_direct_play_enabled", next.sgwDirectPlayEnabled)
                 .putBoolean("auto_skin_bezel_orientation", next.autoSkinBezelOrientation)
-                .apply()
+                .commit()
         }
     }
 
@@ -633,7 +648,7 @@ object NesPrefs {
             .filter { java.io.File(it.soPath).isFile }
         val enriched = parsed.map { com.stormnes.emulator.vulkandriver.VulkanDriverManager.enrichDriverFromDisk(it) }
         if (enriched != parsed && ::prefs.isInitialized) {
-            prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(enriched)).apply()
+            prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(enriched)).commit()
         }
         return enriched
     }

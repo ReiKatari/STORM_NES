@@ -2,6 +2,22 @@
 
 #include "storm_vk_internal.hpp"
 
+
+namespace {
+std::mutex& g_last_vk_drv_mu() { static std::mutex m; return m; }
+std::string& g_last_vk_drv_str() { static std::string s; return s; }
+void g_last_vk_driver_info_set(const std::string& v) {
+    std::lock_guard<std::mutex> lk(g_last_vk_drv_mu());
+    g_last_vk_drv_str() = v;
+}
+} // namespace
+namespace storm {
+std::string vk_last_driver_info() {
+    std::lock_guard<std::mutex> lk(g_last_vk_drv_mu());
+    return g_last_vk_drv_str();
+}
+} // namespace storm
+
 namespace storm {
 
 std::mutex g_vk_cache_dir_mu;
@@ -18,7 +34,7 @@ void* VkFuncs::try_open_direct_icd(const std::string& driver_path, PFN_vkGetInst
 
     auto get = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(h, "vk_icdGetInstanceProcAddr"));
     if (!get) {
-        dlclose(h);
+        safe_close_vk_lib(h, true);
         return nullptr;
     }
 
@@ -33,7 +49,7 @@ void* VkFuncs::try_open_direct_icd(const std::string& driver_path, PFN_vkGetInst
         const VkResult nres = negotiate(&iface_ver);
         if (nres != VK_SUCCESS || iface_ver < 4) {
             LOGW("Direct ICD interface version rejected (%u, res=%d)", iface_ver, static_cast<int>(nres));
-            dlclose(h);
+            safe_close_vk_lib(h, true);
             return nullptr;
         }
     }
@@ -43,13 +59,13 @@ void* VkFuncs::try_open_direct_icd(const std::string& driver_path, PFN_vkGetInst
     uint32_t ext_cnt = 0;
     if (!get(VK_NULL_HANDLE, "vkCreateInstance") || !enum_exts ||
         enum_exts(nullptr, &ext_cnt, nullptr) != VK_SUCCESS || ext_cnt == 0) {
-        dlclose(h);
+        safe_close_vk_lib(h, true);
         return nullptr;
     }
 
     std::vector<VkExtensionProperties> exts(ext_cnt);
     if (enum_exts(nullptr, &ext_cnt, exts.data()) != VK_SUCCESS) {
-        dlclose(h);
+        safe_close_vk_lib(h, true);
         return nullptr;
     }
     auto has_ext = [&](const char* name) {
@@ -60,7 +76,7 @@ void* VkFuncs::try_open_direct_icd(const std::string& driver_path, PFN_vkGetInst
     };
     if (!has_ext(VK_KHR_SURFACE_EXTENSION_NAME) || !has_ext(VK_KHR_ANDROID_SURFACE_EXTENSION_NAME)) {
         LOGW("Direct ICD missing required surface extensions on %s", driver_path.c_str());
-        dlclose(h);
+        safe_close_vk_lib(h, true);
         return nullptr;
     }
 
@@ -90,51 +106,70 @@ bool VkFuncs::load_library(const std::string& custom_driver_path,
             vk_contains_ci(custom_driver_path, "panfrost") ||
             vk_contains_ci(custom_driver_path, "malisx2") ||
             vk_contains_ci(custom_driver_path, "mali");
+
         if (is_panvk_or_mali) {
             setenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER", "1", 1);
             setenv("MESA_NO_ERROR", "1", 1);
             if (post_process_state().storm_compiler_enabled.load(std::memory_order_relaxed)) {
                 setenv("PAN_MESA_DEBUG", "gofaster", 0);
             }
-        }
-
-        // Tier 1: Direct ICD
-        PFN_vkGetInstanceProcAddr icd_get = nullptr;
-        lib = try_open_direct_icd(custom_driver_path, icd_get);
-        if (lib && icd_get) {
-            getInstanceProcAddr = icd_get;
-            using_custom_driver = true;
-            using_direct_icd = true;
-            LOGI("Loaded custom Vulkan driver via Tier-1 Direct ICD: %s", custom_driver_path.c_str());
-        }
+            // Mali/PanVK: Tier-1 Direct ICD first
+            PFN_vkGetInstanceProcAddr icd_get = nullptr;
+            lib = try_open_direct_icd(custom_driver_path, icd_get);
+            if (lib && icd_get) {
+                getInstanceProcAddr = icd_get;
+                using_custom_driver = true;
+                using_direct_icd = true;
+                LOGI("Loaded custom Mali/PanVK ICD via Direct ICD: %s", custom_driver_path.c_str());
+            }
+        } else {
+            // Clear any prior Mali/PanVK env overrides when loading Turnip/Adreno or other ICDs
+            unsetenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER");
+            unsetenv("MESA_NO_ERROR");
+            unsetenv("PAN_MESA_DEBUG");
 
 #if defined(STORM_HAS_ADRENOTOOLS) && defined(__aarch64__)
-        // Tier 2: adrenotools_open_libvulkan
-        if (!lib && !native_lib_dir.empty()) {
-            std::string drv_dir, drv_name;
-            vk_split_dir_and_file(custom_driver_path, drv_dir, drv_name);
-            if (!drv_dir.empty() && !drv_name.empty()) {
-                const char* tmp_ptr = (android_get_device_api_level() < 29 && !tmp_dir.empty())
-                    ? tmp_dir.c_str() : nullptr;
-                lib = adrenotools_open_libvulkan(
-                    RTLD_NOW | RTLD_LOCAL,
-                    ADRENOTOOLS_DRIVER_CUSTOM,
-                    tmp_ptr,
-                    native_lib_dir.c_str(),
-                    drv_dir.c_str(),
-                    drv_name.c_str(),
-                    nullptr,
-                    nullptr);
-                if (lib) {
+            // Adreno/Turnip: libadrenotools MUST run before direct dlopen
+            if (!native_lib_dir.empty()) {
+                std::string drv_dir, drv_name;
+                vk_split_dir_and_file(custom_driver_path, drv_dir, drv_name);
+                if (!drv_dir.empty() && !drv_name.empty()) {
+                    const char* tmp_ptr = (android_get_device_api_level() < 29 && !tmp_dir.empty())
+                        ? tmp_dir.c_str() : nullptr;
+                    lib = adrenotools_open_libvulkan(
+                        RTLD_NOW | RTLD_LOCAL,
+                        ADRENOTOOLS_DRIVER_CUSTOM,
+                        tmp_ptr,
+                        native_lib_dir.c_str(),
+                        drv_dir.c_str(),
+                        drv_name.c_str(),
+                        nullptr,
+                        nullptr);
+                    if (lib) {
+                        using_custom_driver = true;
+                        LOGI("Loaded custom Turnip/Adreno driver via libadrenotools: %s", drv_name.c_str());
+                    }
+                }
+            }
+#else
+            (void)native_lib_dir;
+            (void)tmp_dir;
+#endif
+            if (!lib) {
+                PFN_vkGetInstanceProcAddr icd_get = nullptr;
+                lib = try_open_direct_icd(custom_driver_path, icd_get);
+                if (lib && icd_get) {
+                    getInstanceProcAddr = icd_get;
                     using_custom_driver = true;
-                    LOGI("Loaded custom Vulkan driver via Tier-2 libadrenotools: %s", drv_name.c_str());
+                    using_direct_icd = true;
+                    LOGI("Loaded custom Vulkan driver via Direct ICD fallback: %s", custom_driver_path.c_str());
                 }
             }
         }
-#else
-        (void)native_lib_dir;
-        (void)tmp_dir;
-#endif
+    } else {
+        unsetenv("PAN_I_WANT_A_BROKEN_VULKAN_DRIVER");
+        unsetenv("MESA_NO_ERROR");
+        unsetenv("PAN_MESA_DEBUG");
     }
 
     // Tier 3: System libvulkan.so
@@ -275,6 +310,22 @@ bool VulkanRenderer::probe_info(std::string& out_device_name,
             }
             VkPhysicalDeviceProperties props{};
             tmp.getPhysicalDeviceProperties(chosen, &props);
+            std::string drv_str;
+            if (tmp.getPhysicalDeviceProperties2 && props.apiVersion >= VK_API_VERSION_1_1) {
+                VkPhysicalDeviceDriverProperties drv_props{};
+                drv_props.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+                VkPhysicalDeviceProperties2 props2{};
+                props2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+                props2.pNext = &drv_props;
+                tmp.getPhysicalDeviceProperties2(chosen, &props2);
+                std::string dname(drv_props.driverName);
+                std::string dinfo(drv_props.driverInfo);
+                if (!dname.empty() && !dinfo.empty()) drv_str = dname + " " + dinfo;
+                else if (!dname.empty()) drv_str = dname;
+                else if (!dinfo.empty()) drv_str = dinfo;
+            }
+            driver_info_ = drv_str;
+            g_last_vk_driver_info_set(drv_str);
             device_name_ = props.deviceName;
             device_api_ver_ = format_vk_version(props.apiVersion);
             instance_api_ver_ = inst_ver_str;
@@ -312,6 +363,8 @@ bool VulkanRenderer::init(ANativeWindow* window,
     custom_driver_mtime_ = vk_query_file_mtime(custom_driver_path);
 
     if (!vk_.load_library(custom_driver_path, native_lib_dir, tmp_dir)) {
+        probed_once_ = false;
+        probed_driver_path_.clear();
         VulkanRenderer::destroy_locked();
         return false;
     }

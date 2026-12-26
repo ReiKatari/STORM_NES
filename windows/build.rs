@@ -10,6 +10,10 @@ fn main() {
     println!("cargo:rerun-if-changed={icon_rel}");
     println!("cargo:rerun-if-changed=ui/index.html");
     println!("cargo:rerun-if-changed=ui/styles.css");
+    println!("cargo:rerun-if-changed=ui/icons50.js");
+    println!("cargo:rerun-if-changed=ui/neural_depth.js");
+    println!("cargo:rerun-if-changed=ui/recorder.js");
+    println!("cargo:rerun-if-changed=ui/managers.js");
     println!("cargo:rerun-if-changed=ui/i18n.js");
     println!("cargo:rerun-if-changed=ui/shaders.js");
     println!("cargo:rerun-if-changed=ui/viewport.js");

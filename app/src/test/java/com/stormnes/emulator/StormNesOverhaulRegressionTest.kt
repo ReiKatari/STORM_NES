@@ -122,9 +122,9 @@ class StormNesOverhaulRegressionTest {
         val gradle = File(root, "app/build.gradle.kts").readText()
         assertTrue("useLegacyPackaging must be false", gradle.contains("useLegacyPackaging = false"))
         assertTrue("profileinstaller must be wired", gradle.contains("profileinstaller"))
-        assertTrue("versionName 1.4.23 must be set", gradle.contains("versionName = \"1.4.23\""))
+        assertTrue("versionName 1.4.24 must be set", gradle.contains("versionName = \"1.4.24\""))
         val cargoToml = File(root, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue("Rust Cargo.toml version 1.4.23 must be set", cargoToml.contains("version = \"1.4.23\""))
+        assertTrue("Rust Cargo.toml version 1.4.24 must be set", cargoToml.contains("version = \"1.4.24\""))
 
         val settingsSrc = File(root, "app/src/main/java/com/stormnes/emulator/ui/settings")
             .listFiles { f -> f.isFile && f.extension == "kt" }

@@ -1,5 +1,7 @@
 package com.stormnes.emulator.vulkandriver
 
+import java.io.File
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
@@ -68,7 +70,7 @@ internal fun InstalledDriversTabContent(
     onClearCache: () -> Unit,
 ) {
     val colors = watermelon
-    val isSystemActive = activeDriverPath.isBlank()
+    val isSystemActive = activeDriverPath.isBlank() || !java.io.File(activeDriverPath).isFile
     val isSystemRecommended = !profile.isAdrenoTurnipCapable && !profile.isMalisx2Supported
     val stormInstalled = installedDrivers.any {
         it.sourceRepo == "storm_driver" || it.displayName.contains("STORM", ignoreCase = true)
@@ -158,7 +160,7 @@ internal fun InstalledDriversTabContent(
             }
         } else {
             items(installedDrivers, key = { it.id }) { drv ->
-                val isActive = activeDriverPath == drv.soPath
+                val isActive = activeDriverPath.isNotBlank() && (runCatching { File(activeDriverPath).canonicalPath == File(drv.soPath).canonicalPath }.getOrDefault(activeDriverPath == drv.soPath))
                 val isCompatible = VulkanDriverRepository.isDriverCompatibleWithCurrentGpu(
                     driverName = "${drv.displayName} ${drv.soFileName}",
                     description = drv.description,
@@ -235,10 +237,11 @@ internal fun InstalledDriversTabContent(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, colors.line),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 ) {
                     Icon(Icons.Filled.FileOpen, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.vk_mgr_import_zip), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, maxLines = 1)
+                    Text(stringResource(R.string.vk_mgr_import_zip), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     enabled = !isBusy,
@@ -246,10 +249,11 @@ internal fun InstalledDriversTabContent(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, colors.line),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 ) {
                     Icon(Icons.Filled.DeleteSweep, contentDescription = null, tint = colors.text2, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.vk_mgr_clear_cache), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.vk_mgr_clear_cache), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -325,7 +329,7 @@ internal fun RecommendedDriversTabContent(
                 NonAdrenoCompatibilityCard(profile = profile, showEmptyReposNotice = true)
             }
             item {
-                val isSystemActive = activeDriverPath.isBlank()
+                val isSystemActive = activeDriverPath.isBlank() || !java.io.File(activeDriverPath).isFile
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),

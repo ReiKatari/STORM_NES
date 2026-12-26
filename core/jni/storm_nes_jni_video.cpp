@@ -67,6 +67,8 @@ PreparedFrame prepare_gpu_frame(StormNesContext* ctx, jint displayMode) {
 
 } // namespace
 
+namespace storm { std::string vk_last_driver_info(); }
+
 extern "C" {
 
 JNIEXPORT jint JNICALL
@@ -102,7 +104,7 @@ Java_ru_stormgames_nes_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) 
     int rc = storm_nes_run_frame(ctx);
     const auto t1 = std::chrono::steady_clock::now();
     if (adpf_on && rc == 0) {
-        if ((++adpf_report_div & 63u) == 0u) {
+        if ((++adpf_report_div & 7u) == 0u) {
             const int64_t elapsed_ns = std::clamp<int64_t>(
                 static_cast<int64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count()),
                 static_cast<int64_t>(100000), static_cast<int64_t>(100000000));
@@ -299,8 +301,8 @@ Java_ru_stormgames_nes_NativeCore_nativeGetVulkanDeviceName(JNIEnv* env, jclass)
 JNIEXPORT jstring JNICALL
 Java_ru_stormgames_nes_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
     std::string dev, dev_ver, inst_ver;
-    if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) return safe_new_string_utf(env, "||");
-    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+    if (!storm::vk_probe_info(dev, dev_ver, inst_ver)) return safe_new_string_utf(env, "|||");
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info()).c_str());
 }
 
 JNIEXPORT jstring JNICALL
@@ -312,9 +314,9 @@ Java_ru_stormgames_nes_NativeCore_nativeGetVulkanInfoWithDriver(
                               jstring_to_std(env, customDriverPath),
                               jstring_to_std(env, nativeLibDir),
                               jstring_to_std(env, tmpDir))) {
-        return safe_new_string_utf(env, "||");
+        return safe_new_string_utf(env, "|||");
     }
-    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver).c_str());
+    return safe_new_string_utf(env, (dev + "|" + dev_ver + "|" + inst_ver + "|" + storm::vk_last_driver_info()).c_str());
 }
 
 JNIEXPORT jstring JNICALL

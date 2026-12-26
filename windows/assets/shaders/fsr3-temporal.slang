@@ -101,12 +101,14 @@ vec3 sample_catmull_rom_16(vec2 uv) {
 
 void main() {
     vec2 invSrc = params.SourceSize.zw;
+    vec3 c_c  = texture(Source, clamp(vTexCoord, vec2(0.0), vec2(1.0))).rgb;
+    vec3 p_c  = texture(OriginalHistory1, clamp(vTexCoord, vec2(0.0), vec2(1.0))).rgb;
+    float motion_alpha = smoothstep(0.015, 0.06, abs(luma(c_c) - luma(p_c)));
+
     uint phase = (params.FrameCount & 15u) + 1u;
-    vec2 jitter = vec2(halton(phase, 2u) - 0.5, halton(phase, 3u) - 0.5) * 0.40 * invSrc;
+    vec2 jitter = vec2(halton(phase, 2u) - 0.5, halton(phase, 3u) - 0.5) * 0.40 * invSrc * motion_alpha;
 
     vec3 curr = sample_catmull_rom_16(clamp(vTexCoord + jitter, vec2(0.0), vec2(1.0)));
-
-    vec3 c_c  = texture(Source, clamp(vTexCoord, vec2(0.0), vec2(1.0))).rgb;
     vec3 c_l  = texture(Source, clamp(vTexCoord + vec2(-invSrc.x, 0.0), vec2(0.0), vec2(1.0))).rgb;
     vec3 c_r  = texture(Source, clamp(vTexCoord + vec2( invSrc.x, 0.0), vec2(0.0), vec2(1.0))).rgb;
     vec3 c_u  = texture(Source, clamp(vTexCoord + vec2(0.0, -invSrc.y), vec2(0.0), vec2(1.0))).rgb;
@@ -126,7 +128,6 @@ void main() {
     vec3 aabb_min = mu - 1.15 * sigma;
     vec3 aabb_max = mu + 1.15 * sigma;
 
-    vec3 p_c = texture(OriginalHistory1, clamp(vTexCoord, vec2(0.0), vec2(1.0))).rgb;
     float it = luma(c_c) - luma(p_c);
     vec2 mv = vec2(0.0);
     if (abs(it) > 0.018) {

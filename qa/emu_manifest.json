@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.23",
-  "version_code": 163,
-  "artifact_path": "F:\\STORM NES\\Files\\STORM_NES_1.4.23.apk",
-  "artifact_sha256": "90e7ae76d781c9ec669455bd6f1cd309519deb8cb240788550ebd2c1edec45f3",
+  "version": "1.4.24",
+  "version_code": 164,
+  "artifact_path": "Files/STORM_NES_1.4.24.apk",
+  "artifact_sha256": "022f061c0860bbd23017a55a178d1890fdb2329e34951bad6b704761d4744ff4",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_NES_1.4.23.apk",
-      "sha256": "90e7ae76d781c9ec669455bd6f1cd309519deb8cb240788550ebd2c1edec45f3",
-      "size_bytes": 48382740
+      "path": "Files/STORM_NES_1.4.24.apk",
+      "sha256": "022f061c0860bbd23017a55a178d1890fdb2329e34951bad6b704761d4744ff4",
+      "size_bytes": 48182644
     },
     "windows_setup": {
-      "path": "Files/STORM_NES_1.4.23_Setup.exe",
-      "sha256": "bf4cd681bbfe61ff4cb804ee7954349a2c6ee242878fbc32110219e7a81548fb",
-      "size_bytes": 65047504
+      "path": "Files/STORM_NES_1.4.24_Setup.exe",
+      "sha256": "97466f02122acf36d7f4302fcea513f4c06ca7d93f000506f3fbc4b94cf82eed",
+      "size_bytes": 131331656
     },
     "windows_zip": {
-      "path": "Files/STORM_NES_1.4.23_Portable.zip",
-      "sha256": "edb216fe25ad7b76f316137da46ca223359e64721ddfd3a3386b22d4462731fb",
-      "size_bytes": 12160470
+      "path": "Files/STORM_NES_1.4.24_Portable.zip",
+      "sha256": "01d7b63cc57513bdd52a25f4ab0d313e15c23c9e25c413841fc446b6b5eb8e54",
+      "size_bytes": 12877472
     }
   },
   "device": {
@@ -32,7 +32,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno 830"
   },
-  "rules_version_audited": 332,
+  "rules_version_audited": 333,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -78,9 +78,9 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)",
-  "verified_at_utc": "2026-12-25T09:33:37Z",
-  "previous_version": "1.4.22",
+  "notes": "EQ8 Ultra 333-rule release 1.4.24 (STORM NES): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
+  "verified_at_utc": "2026-12-26T01:32:49Z",
+  "previous_version": "1.4.23",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",
@@ -124,5 +124,6 @@
       "fps": 60.0,
       "device": "SM-S938B"
     }
-  ]
+  ],
+  "status": "release"
 }
