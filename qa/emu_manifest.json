@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.24",
-  "version_code": 164,
-  "artifact_path": "Files/STORM_NES_1.4.24.apk",
-  "artifact_sha256": "022f061c0860bbd23017a55a178d1890fdb2329e34951bad6b704761d4744ff4",
+  "version": "1.4.25",
+  "version_code": 165,
+  "artifact_path": "Files/STORM_NES_1.4.25.apk",
+  "artifact_sha256": "de9d81361c8c67ad43825433fc716f0f8f5991926696c45c596403f1677cb718",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_NES_1.4.24.apk",
-      "sha256": "022f061c0860bbd23017a55a178d1890fdb2329e34951bad6b704761d4744ff4",
-      "size_bytes": 48182644
+      "path": "Files/STORM_NES_1.4.25.apk",
+      "sha256": "de9d81361c8c67ad43825433fc716f0f8f5991926696c45c596403f1677cb718",
+      "size_bytes": 48232775
     },
     "windows_setup": {
-      "path": "Files/STORM_NES_1.4.24_Setup.exe",
-      "sha256": "97466f02122acf36d7f4302fcea513f4c06ca7d93f000506f3fbc4b94cf82eed",
-      "size_bytes": 131331656
+      "path": "Files/STORM_NES_1.4.25_Setup.exe",
+      "sha256": "c4b4a9d83a2a5cd90c471a6aefe6797c132182ac3889622561c1be461a192f28",
+      "size_bytes": 133129800
     },
     "windows_zip": {
-      "path": "Files/STORM_NES_1.4.24_Portable.zip",
-      "sha256": "01d7b63cc57513bdd52a25f4ab0d313e15c23c9e25c413841fc446b6b5eb8e54",
-      "size_bytes": 12877472
+      "path": "Files/STORM_NES_1.4.25_Portable.zip",
+      "sha256": "3676e427a0de8c4d1815b414b4f76fe30dd095cff5c7139599f1723befd8bd18",
+      "size_bytes": 14749746
     }
   },
   "device": {
@@ -78,9 +78,9 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "notes": "EQ8 Ultra 333-rule release 1.4.24 (STORM NES): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
-  "verified_at_utc": "2026-12-26T01:32:49Z",
-  "previous_version": "1.4.23",
+  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.4.25 (STORM NES): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
+  "verified_at_utc": "2026-12-27T20:27:55Z",
+  "previous_version": "1.4.24",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",
