@@ -74,6 +74,7 @@ internal fun FloatingQuickActionButton(
     onBoundsChanged: (Rect) -> Unit,
     hotkeyStyle: String = "circle",
     pulseWhenActive: Boolean = false,
+    contentDescription: String? = null,
     gestureModifier: Modifier? = null,
     onClick: () -> Unit,
 ) {
@@ -135,7 +136,7 @@ internal fun FloatingQuickActionButton(
             .then(clickMod),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(iconDp))
+        Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(iconDp))
     }
 }
 

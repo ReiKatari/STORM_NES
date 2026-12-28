@@ -114,8 +114,8 @@
     <string name="pause_dip_switches_empty">Für dieses ROM sind keine konfigurierbaren DIP-Schalter gemeldet.</string>
     <string name="exp_device_none">Deaktiviert</string>
     <string name="exp_device_auto">Automatisch (ROM-Datenbank)</string>
-    <string name="exp_device_zapper">NES Zapper</string>
-    <string name="exp_device_arkanoid">Arkanoid Vaus</string>
+    <string name="exp_device_zapper">NES-Zapper-Lichtpistole</string>
+    <string name="exp_device_arkanoid">Arkanoid-Vaus-Drehregler</string>
     <string name="exp_device_powerpad_a">Power Pad (Seite A)</string>
     <string name="exp_device_powerpad_b">Power Pad (Seite B)</string>
     <string name="exp_device_four_score">Four Score (4 Spieler)</string>

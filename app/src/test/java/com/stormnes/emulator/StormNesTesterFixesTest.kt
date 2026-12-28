@@ -88,7 +88,7 @@ class StormNesTesterFixesTest {
         val unlimitedAcc = FastForwardStepAccumulator()
         var unlimFrames = 0
         repeat(120) { unlimFrames += unlimitedAcc.nextSteps(0f, isUnlimited = true) }
-        assertEquals("Unlimited FastForward over 120 ticks", 960, unlimFrames)
+        assertEquals("Unlimited FastForward over 120 ticks", 1920, unlimFrames)
     }
 
     @Test

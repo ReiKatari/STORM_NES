@@ -760,8 +760,8 @@ private fun ShaderGalleryActionFooter(
 @Composable
 private fun ShaderGalleryTopBar(
     subtitle: String,
-    showCloseButton: Boolean,
-    onDismiss: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") showCloseButton: Boolean,
+    @Suppress("UNUSED_PARAMETER") onDismiss: () -> Unit,
     heightDp: Int = 46,
 ) {
     val colors = watermelon
@@ -807,25 +807,6 @@ private fun ShaderGalleryTopBar(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        if (showCloseButton) {
-            Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.surface2)
-                    .border(1.dp, colors.line, RoundedCornerShape(8.dp))
-                    .clickable(onClick = onDismiss),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.close),
-                    tint = colors.text2,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
         }
     }
 }

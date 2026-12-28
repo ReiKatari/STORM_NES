@@ -149,6 +149,7 @@ internal fun StormDrawerIconButton(
     iconSizeDp: Dp = 20.dp,
     hotkeyStyle: String = "circle",
     pulseWhenActive: Boolean = false,
+    contentDescription: String? = null,
     gestureModifier: Modifier? = null,
 ) {
     val shape = remember(hotkeyStyle) { OverlayCustomizationKit.resolveHotkeyShape(hotkeyStyle) }
@@ -230,7 +231,7 @@ internal fun StormDrawerIconButton(
             .then(clickMod),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tintColor, modifier = Modifier.size(iconSizeDp))
+        Icon(icon, contentDescription = contentDescription, tint = tintColor, modifier = Modifier.size(iconSizeDp))
     }
 }
 
@@ -282,7 +283,7 @@ internal fun SystemControlsToggleButton(
             )
             Icon(
                 imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
+                contentDescription = spec.tag,
                 tint = if (expanded) borderGlow else spec.accent,
                 modifier = Modifier.size(12.dp),
             )
@@ -316,7 +317,7 @@ internal fun SystemControlsToggleButton(
         )
         Icon(
             imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-            contentDescription = null,
+            contentDescription = spec.tag,
             tint = if (expanded) borderGlow else spec.accent,
             modifier = Modifier
                 .align(Alignment.BottomEnd)

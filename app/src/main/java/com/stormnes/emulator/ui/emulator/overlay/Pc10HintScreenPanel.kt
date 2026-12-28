@@ -29,6 +29,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.OpenInFull
+import com.stormnes.emulator.ui.common.UnifiedBackButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -364,7 +365,6 @@ private fun Pc10FullCrtDialog(
                         DockChipButton("ENT", Color(0xFF4ADE80), compact = true) {
                             onPc10KeyPulse?.invoke(NativeCore.KEY_PC10_ENTER)
                         }
-                        HintHeaderIconButton(Icons.Filled.Close, Color(0xFFF87171), closeLabel, onDismiss)
                     }
                     Box(
                         modifier = Modifier
@@ -379,6 +379,14 @@ private fun Pc10FullCrtDialog(
                             fallbackLines = fallbackLines,
                             modifier = Modifier.fillMaxSize(),
                         )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        UnifiedBackButton(onClick = onDismiss)
                     }
                 }
             }

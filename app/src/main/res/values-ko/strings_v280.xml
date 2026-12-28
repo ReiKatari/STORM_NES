@@ -114,7 +114,7 @@
     <string name="pause_dip_switches_empty">이 ROM에 대해 설정 가능한 DIP 스위치가 없습니다.</string>
     <string name="exp_device_none">없음</string>
     <string name="exp_device_auto">자동 (ROM 데이터베이스)</string>
-    <string name="exp_device_zapper">NES Zapper</string>
+    <string name="exp_device_zapper">NES 재퍼 광선총</string>
     <string name="exp_device_arkanoid">알카노이드 Vaus</string>
     <string name="exp_device_powerpad_a">Power Pad (A면)</string>
     <string name="exp_device_powerpad_b">Power Pad (B면)</string>

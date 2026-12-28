@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions
 
-This project (version **1.0.2**) incorporates open-source emulation cores, libraries, and hardware bezel artwork distributed under permissive and copyleft OSI-approved licenses (**GPL-3.0**, **GPL-2.0**, **MPL-2.0**, **MIT**, **Apache-2.0**, **zlib**, and **0BSD**).
+This project (version **1.4.26**) incorporates open-source emulation cores, libraries, and hardware bezel artwork distributed under permissive and copyleft OSI-approved licenses (**GPL-3.0**, **GPL-2.0**, **MPL-2.0**, **MIT**, **Apache-2.0**, **zlib**, and **0BSD**).
 
 ---
 

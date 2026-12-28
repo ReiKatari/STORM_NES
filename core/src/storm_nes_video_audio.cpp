@@ -451,6 +451,7 @@ extern "C" {
 STORM_NES_API void storm_nes_set_fast_forward(StormNesContext* ctx, float mult) {
     if (!ctx) return;
     if (!std::isfinite(mult)) mult = 1.0f;
+    if (mult <= 0.0f) mult = 16.0f;
     if (ctx->hardcore_mode && mult < 1.0f) mult = 1.0f;
     float clamped = std::clamp(mult, 0.25f, 16.0f);
     ctx->fast_forward.store(clamped, std::memory_order_release);

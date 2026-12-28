@@ -18,6 +18,7 @@ fn main() {
     println!("cargo:rerun-if-changed=ui/shaders.js");
     println!("cargo:rerun-if-changed=ui/viewport.js");
     println!("cargo:rerun-if-changed=ui/guide.js");
+    println!("cargo:rerun-if-changed=ui/walkthrough.js");
     println!("cargo:rerun-if-changed=ui/app.js");
     println!("cargo:rerun-if-changed=build.rs");
 
@@ -37,6 +38,7 @@ fn main() {
         }
         res.set("ProductName", "STORM NES");
         res.set("FileDescription", "STORM NES");
+        res.set("OriginalFilename", "STORM NES.exe");
         res.set("CompanyName", "STORM TEAM");
         res.set("ProductVersion", clean_ver);
         res.set("FileVersion", &win_ver);

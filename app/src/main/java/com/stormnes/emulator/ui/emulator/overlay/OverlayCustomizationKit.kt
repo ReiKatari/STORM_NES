@@ -210,7 +210,7 @@ fun OverlayCustomizationSection(
                     if (sw.hex.isBlank()) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = "Auto",
+                            contentDescription = stringResource(R.string.auto),
                             tint = colors.text2,
                             modifier = Modifier.size(16.dp),
                         )

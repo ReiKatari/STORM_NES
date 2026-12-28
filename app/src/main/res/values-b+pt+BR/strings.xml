@@ -82,7 +82,7 @@
     <string name="toggle_ra_covers_sub">Baixar insígnias oficiais de jogos do RetroAchievements por hash da ROM</string>
     <string name="toggle_platform_badge">Selo da plataforma</string>
     <string name="toggle_region_badge">Emblema de região (USA / EUR / JPN / RUS)</string>
-    <string name="toggle_hw_badges">Emblemas de hardware (RTC / SOLAR / RUMBLE / GYRO)</string>
+    <string name="toggle_hw_badges">Emblemas de hardware (RTC / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">Emblema troféu RetroAchievements</string>
     <string name="clear_cover_cache">Limpar cache de capas</string>
     <string name="card_style_title">Library Card Style</string>
@@ -180,7 +180,6 @@
     <string name="mp_title">Multijogador e cabo Link</string>
     <string name="mp_status_disconnected">Desconectado</string>
     <string name="mp_mode_lan_link">Cabo Link LAN / Wi-Fi (2P-4P)</string>
-    <string name="mp_mode_dolphin">Link Dolphin GameCube JoyBus</string>
     <string name="mp_mode_loopback">Link local Loopback</string>
     <string name="mp_host_room">Criar sala</string>
     <string name="mp_join_room">Entrar</string>
@@ -792,7 +791,7 @@
     <string name="btn_style_gba_glacier">Retrô Dendy</string>
     <string name="btn_style_gbasp_cobalt">Red Tent Arcade</string>
     <string name="btn_style_micro_famicom">Arcade Azul Néon</string>
-    <string name="btn_style_storm_neon">STORM NEON</string>
+    <string name="btn_style_storm_neon">Edição: STORM NEON</string>
     <string name="btn_style_matte_dark">Escuro fosco</string>
     <string name="btn_style_crystal_glass">Vidro cristal</string>
     <string name="btn_style_cyberpunk">Estilo Cyberpunk</string>
@@ -864,7 +863,6 @@
     <string name="audio_ch_psg2">PSG 2 (Pulso 2)</string>
     <string name="audio_ch_psg3">PSG 3 (Onda)</string>
     <string name="audio_ch_psg4">PSG 4 (Ruído)</string>
-    <string name="audio_ch_dma_a">DMC (Canal Delta)</string>
     <string name="audio_ch_dma_b">Audio de expansao</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA (CASUAL)</string>
@@ -886,10 +884,8 @@
     <string name="mp_saved_launch_join">Salvo! Inicie um jogo e conecte-se em Pausa -&gt; Link / Rede.</string>
     <string name="mp_joined_fmt">Entrou em %s</string>
     <string name="mp_conn_failed">Falha na conexão</string>
-    <string name="mp_dolphin_ip">IP do Dolphin</string>
     <string name="mp_dolphin_data_port">Porta de dados (54970)</string>
     <string name="mp_dolphin_clock_port">Porta de clock (49420)</string>
-    <string name="mp_dolphin_connected">Dolphin JoyBus conectado!</string>
     <string name="mp_printer_failed">Falha ao conectar</string>
     <string name="mp_loopback_desc">Conecta um cabo virtual local para testes SIO de 2 jogadores sem Wi-Fi.</string>
     <string name="mp_loopback_active">Link local ativado!</string>
@@ -1049,15 +1045,15 @@
     <string name="sgw_sort_size_asc">Tamanho (menores primeiro)</string>
     <string name="skin_pm_chikorita_green">Chikorita Verde</string>
     <string name="skin_pm_smoochum_purple">Smoochum Roxo</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">Edição: STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">Wooper Azul</string>
     <string name="skin_pm_smoochum_pink">Smoochum Rosa</string>
     <string name="skin_pm_pichu_gold">Pichu Ouro</string>
     <string name="skin_pm_togepi_pearl">Togepi Pérola</string>
     <string name="skin_pm_clear_indigo">Índigo Transparente (PCB)</string>
     <string name="skin_pm_midnight_carbon">Carbono Meia-Noite</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">Edição: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">Edição: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">Favoritos</string>
     <string name="stats_systems">Por console</string>
     <string name="stats_total_games">Total de jogos</string>
@@ -1368,8 +1364,8 @@
     <string name="skin_nes_matte_black">NES Preto Fosco Stealth</string>
     <string name="skin_nes_gold_edition">NES Ouro Campeonato</string>
     <string name="skin_nes_transparent_crystal">NES Cristal Transparente</string>
-    <string name="skin_nes_storm_aurora">STORM AURORA NES</string>
-    <string name="skin_nes_storm_style">STORM STYLE NES</string>
+    <string name="skin_nes_storm_aurora">Edição: STORM AURORA NES</string>
+    <string name="skin_nes_storm_style">Edição: STORM STYLE NES</string>
     <string name="skin_fc_hvc001">Famicom HVC-001 (Japão)</string>
     <string name="skin_fc_av_hvc101">AV Famicom HVC-101 (Japão)</string>
     <string name="skin_fc_twin_red">Twin Famicom Vermelho</string>
@@ -1378,8 +1374,8 @@
     <string name="skin_fc_titler">Famicom Titler (S-Video)</string>
     <string name="skin_fc_gold_edition">Famicom Disco de Ouro</string>
     <string name="skin_fc_transparent_crystal">Famicom Cristal Transparente</string>
-    <string name="skin_fc_storm_aurora">STORM AURORA Famicom</string>
-    <string name="skin_fc_storm_style">STORM STYLE Famicom</string>
+    <string name="skin_fc_storm_aurora">Edição: STORM AURORA Famicom</string>
+    <string name="skin_fc_storm_style">Edição: STORM STYLE Famicom</string>
     <string name="skin_fds_red_twin">FDS HVC-022 Disco Vermelho</string>
     <string name="skin_fds_yellow_disk">FDS Disquete Amarelo</string>
     <string name="skin_fds_twin_an500r">Twin FDS AN-500R (Vermelho)</string>
@@ -1388,8 +1384,8 @@
     <string name="skin_fds_disk_writer">Quiosque Disk Writer</string>
     <string name="skin_fds_gold_edition">FDS Edição Disco Dourado</string>
     <string name="skin_fds_transparent_crystal">FDS Cristal Transparente</string>
-    <string name="skin_fds_storm_aurora">STORM AURORA FDS</string>
-    <string name="skin_fds_storm_style">STORM STYLE FDS</string>
+    <string name="skin_fds_storm_aurora">Edição: STORM AURORA FDS</string>
+    <string name="skin_fds_storm_style">Edição: STORM STYLE FDS</string>
     <string name="skin_dendy_classic">Dendy Clássico (Steepler)</string>
     <string name="skin_dendy_junior">Dendy Junior (Steepler)</string>
     <string name="skin_dendy_junior_ii">Dendy Junior II (Steepler)</string>
@@ -1398,8 +1394,8 @@
     <string name="skin_dendy_elephant">Dendy Edição Elefante</string>
     <string name="skin_dendy_gold_edition">Dendy Ouro de Colecionador</string>
     <string name="skin_dendy_transparent_crystal">Dendy Cristal Transparente</string>
-    <string name="skin_dendy_storm_aurora">STORM AURORA Dendy</string>
-    <string name="skin_dendy_storm_style">STORM STYLE Dendy</string>
+    <string name="skin_dendy_storm_aurora">Edição: STORM AURORA Dendy</string>
+    <string name="skin_dendy_storm_style">Edição: STORM STYLE Dendy</string>
     <string name="skin_vs_red_tent">Vs. Red Tent Vertical</string>
     <string name="skin_vs_unisystem">Gabinete Vs. UniSystem</string>
     <string name="skin_vs_dualsystem">Gabinete Vs. DualSystem</string>
@@ -1408,8 +1404,8 @@
     <string name="skin_vs_steel_cabinet">Vs. Aço Escovado</string>
     <string name="skin_vs_gold_edition">Vs. Edição Moeda de Ouro</string>
     <string name="skin_vs_transparent_crystal">Vs. Cristal Transparente</string>
-    <string name="skin_vs_storm_aurora">STORM AURORA Vs.</string>
-    <string name="skin_vs_storm_style">STORM STYLE Vs.</string>
+    <string name="skin_vs_storm_aurora">Edição: STORM AURORA Vs.</string>
+    <string name="skin_vs_storm_style">Edição: STORM STYLE Vs.</string>
     <string name="skin_pc10_arcade_cab">Gabinete PlayChoice-10</string>
     <string name="skin_pc10_dual_monitor">PlayChoice Monitor Duplo</string>
     <string name="skin_pc10_countertop">PlayChoice Bancada</string>
@@ -1418,8 +1414,8 @@
     <string name="skin_pc10_silver_steel">PlayChoice Aço Prateado</string>
     <string name="skin_pc10_gold_edition">PlayChoice Edição Ouro</string>
     <string name="skin_pc10_transparent_crystal">PlayChoice Cristal Transparente</string>
-    <string name="skin_pc10_storm_aurora">STORM AURORA PC10</string>
-    <string name="skin_pc10_storm_style">STORM STYLE PC10</string>
+    <string name="skin_pc10_storm_aurora">Edição: STORM AURORA PC10</string>
+    <string name="skin_pc10_storm_style">Edição: STORM STYLE PC10</string>
     <string name="skin_nesmaker_devkit">Kit de Desenvolvimento NESmaker</string>
     <string name="skin_nesmaker_kazzo_blue">NESmaker Azul Kazzo</string>
     <string name="skin_nesmaker_indie_orange">NESmaker Laranja Indie</string>
@@ -1428,8 +1424,8 @@
     <string name="skin_nesmaker_carbon_pro">NESmaker Carbono Pro</string>
     <string name="skin_nesmaker_gold_edition">NESmaker Cartucho Dourado</string>
     <string name="skin_nesmaker_transparent_crystal">NESmaker Placa Cristal</string>
-    <string name="skin_nesmaker_storm_aurora">STORM AURORA NESmaker</string>
-    <string name="skin_nesmaker_storm_style">STORM STYLE NESmaker</string>
+    <string name="skin_nesmaker_storm_aurora">Edição: STORM AURORA NESmaker</string>
+    <string name="skin_nesmaker_storm_style">Edição: STORM STYLE NESmaker</string>
     <string name="vid_fsr_q_native">AA Nativo (100%)</string>
     <string name="vid_fsr_q_super">Super Qualidade (80%)</string>
     <string name="vid_fsr_q_ultra_perf">Ultra Desempenho (33%)</string>
@@ -1524,4 +1520,25 @@
     <string name="storm_walkthrough_applied">Código ativado</string>
     <string name="storm_walkthrough_open">Abrir</string>
     <string name="storm_walkthrough_opacity">Opacidade</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MÁX</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menu</string>
+    <string name="a11y_hotkey_save">Salvamento rápido</string>
+    <string name="a11y_hotkey_load">Carregamento rápido</string>
+    <string name="a11y_hotkey_ff">Avanço rápido</string>
+    <string name="a11y_hotkey_rewind">Retroceder</string>
+    <string name="a11y_hotkey_screenshot">Captura de tela</string>
+    <string name="a11y_hotkey_mode">Modo de controle</string>
+    <string name="a11y_hotkey_swap">Trocar lados</string>
+    <string name="a11y_hotkey_system">Controles do sistema</string>
+    <string name="a11y_hotkey_keyboard">Teclado</string>
+    <string name="a11y_hotkey_translate">Traduzir tela</string>
 </resources>

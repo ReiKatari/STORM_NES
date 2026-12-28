@@ -621,7 +621,9 @@ Java_ru_stormgames_nes_NativeCore_nativeNetplayDiscoverLan(JNIEnv* env, jclass, 
     StormNetplayLanRoom rooms[16]{};
     int n = storm_nes_netplay_discover_lan(rooms, 16, static_cast<int>(timeoutMs));
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jobjectArray arr = env->NewObjectArray(n > 0 ? n : 0, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     for (int i = 0; i < n; ++i) {
         char line[512]{};
         std::snprintf(line, sizeof(line), "%s|%u|%s|%s|%s|%d",

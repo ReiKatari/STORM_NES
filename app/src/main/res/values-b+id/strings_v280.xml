@@ -114,8 +114,8 @@
     <string name="pause_dip_switches_empty">Tidak ada saklar DIP yang dapat dikonfigurasi untuk ROM ini.</string>
     <string name="exp_device_none">Tidak Ada</string>
     <string name="exp_device_auto">Otomatis (Database ROM)</string>
-    <string name="exp_device_zapper">NES Zapper</string>
-    <string name="exp_device_arkanoid">Arkanoid Vaus</string>
+    <string name="exp_device_zapper">Pistol NES Zapper</string>
+    <string name="exp_device_arkanoid">Kontroler Arkanoid Vaus</string>
     <string name="exp_device_powerpad_a">Power Pad (Sisi A)</string>
     <string name="exp_device_powerpad_b">Power Pad (Sisi B)</string>
     <string name="exp_device_four_score">Four Score (4 Pemain)</string>
@@ -170,7 +170,7 @@
     <string name="layout_reset_selected">Atur Ulang</string>
     <string name="layout_rulers">Penggaris</string>
     <string name="left_control_mode_title">Mode kontrol kiri</string>
-    <string name="left_mode_dpad">D-Pad</string>
+    <string name="left_mode_dpad">Tombol Arah</string>
     <string name="left_mode_stick">Stik</string>
     <string name="left_mode_floating">Mengambang</string>
     <string name="left_mode_floating_hint">Tak terlihat saat diam. Sentuh area kosong kiri untuk menambatkan stik analog.</string>

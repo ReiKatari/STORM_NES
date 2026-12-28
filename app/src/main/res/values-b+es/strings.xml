@@ -82,7 +82,7 @@
     <string name="toggle_ra_covers_sub">Descargar insignias oficiales desde RetroAchievements por hash de ROM</string>
     <string name="toggle_platform_badge">Insignia de plataforma</string>
     <string name="toggle_region_badge">Insignia de región (USA / EUR / JPN / RUS)</string>
-    <string name="toggle_hw_badges">Insignias de hardware (RTC / SOLAR / RUMBLE / GYRO)</string>
+    <string name="toggle_hw_badges">Insignias de hardware (RTC / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">Insignia trofeo RetroAchievements</string>
     <string name="clear_cover_cache">Borrar caché de portadas</string>
     <string name="card_style_title">Library Card Style</string>
@@ -180,7 +180,6 @@
     <string name="mp_title">Multijugador y cable Link</string>
     <string name="mp_status_disconnected">Desconectado</string>
     <string name="mp_mode_lan_link">Cable Link LAN / Wi-Fi (2P-4P)</string>
-    <string name="mp_mode_dolphin">Enlace Dolphin GameCube JoyBus</string>
     <string name="mp_mode_loopback">Enlace local Loopback</string>
     <string name="mp_host_room">Crear sala</string>
     <string name="mp_join_room">Unirse</string>
@@ -864,7 +863,6 @@
     <string name="audio_ch_psg2">PSG 2 (Pulso 2)</string>
     <string name="audio_ch_psg3">PSG 3 (Onda)</string>
     <string name="audio_ch_psg4">PSG 4 (Ruido)</string>
-    <string name="audio_ch_dma_a">DMC (Canal Delta)</string>
     <string name="audio_ch_dma_b">Audio de expansion</string>
     <string name="pause_ra_hardcore">RA EXTREMO</string>
     <string name="pause_ra_casual">RA (CASUAL)</string>
@@ -886,10 +884,8 @@
     <string name="mp_saved_launch_join">¡Guardado! Inicia un juego y conéctate desde Pausa -&gt; Enlace / Red.</string>
     <string name="mp_joined_fmt">Unido a %s</string>
     <string name="mp_conn_failed">Error de conexión</string>
-    <string name="mp_dolphin_ip">IP de Dolphin</string>
     <string name="mp_dolphin_data_port">Puerto de datos (54970)</string>
     <string name="mp_dolphin_clock_port">Puerto de reloj (49420)</string>
-    <string name="mp_dolphin_connected">¡Dolphin JoyBus conectado!</string>
     <string name="mp_printer_failed">Error al conectar</string>
     <string name="mp_loopback_desc">Conecta un cable virtual local para pruebas SIO de 2 jugadores sin Wi-Fi.</string>
     <string name="mp_loopback_active">¡Enlace local activado!</string>
@@ -1049,15 +1045,15 @@
     <string name="sgw_sort_size_asc">Tamaño (más pequeños primero)</string>
     <string name="skin_pm_chikorita_green">Chikorita Verde</string>
     <string name="skin_pm_smoochum_purple">Smoochum Púrpura</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">Edición: STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">Wooper Azul</string>
     <string name="skin_pm_smoochum_pink">Smoochum Rosa</string>
     <string name="skin_pm_pichu_gold">Pichu Oro</string>
     <string name="skin_pm_togepi_pearl">Togepi Perla</string>
     <string name="skin_pm_clear_indigo">Índigo Transparente (PCB)</string>
     <string name="skin_pm_midnight_carbon">Carbono Medianoche</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">Edición: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">Edición: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">Favoritos</string>
     <string name="stats_systems">Por consola</string>
     <string name="stats_total_games">Total de juegos</string>
@@ -1368,8 +1364,8 @@
     <string name="skin_nes_matte_black">NES Negro Mate Sigilo</string>
     <string name="skin_nes_gold_edition">NES Oro Campeonato</string>
     <string name="skin_nes_transparent_crystal">NES Cristal Transparente</string>
-    <string name="skin_nes_storm_aurora">STORM AURORA NES</string>
-    <string name="skin_nes_storm_style">STORM STYLE NES</string>
+    <string name="skin_nes_storm_aurora">Edición: STORM AURORA NES</string>
+    <string name="skin_nes_storm_style">Edición: STORM STYLE NES</string>
     <string name="skin_fc_hvc001">Famicom HVC-001 (Japón)</string>
     <string name="skin_fc_av_hvc101">AV Famicom HVC-101 (Japón)</string>
     <string name="skin_fc_twin_red">Twin Famicom Rojo</string>
@@ -1378,8 +1374,8 @@
     <string name="skin_fc_titler">Famicom Titler (S-Video)</string>
     <string name="skin_fc_gold_edition">Famicom Disco de Oro</string>
     <string name="skin_fc_transparent_crystal">Famicom Cristal Transparente</string>
-    <string name="skin_fc_storm_aurora">STORM AURORA Famicom</string>
-    <string name="skin_fc_storm_style">STORM STYLE Famicom</string>
+    <string name="skin_fc_storm_aurora">Edición: STORM AURORA Famicom</string>
+    <string name="skin_fc_storm_style">Edición: STORM STYLE Famicom</string>
     <string name="skin_fds_red_twin">FDS HVC-022 Disco Rojo</string>
     <string name="skin_fds_yellow_disk">FDS Disquete Amarillo</string>
     <string name="skin_fds_twin_an500r">Twin FDS AN-500R (Rojo)</string>
@@ -1388,8 +1384,8 @@
     <string name="skin_fds_disk_writer">Quiosco Disk Writer</string>
     <string name="skin_fds_gold_edition">FDS Edición Disco Dorado</string>
     <string name="skin_fds_transparent_crystal">FDS Cristal Transparente</string>
-    <string name="skin_fds_storm_aurora">STORM AURORA FDS</string>
-    <string name="skin_fds_storm_style">STORM STYLE FDS</string>
+    <string name="skin_fds_storm_aurora">Edición: STORM AURORA FDS</string>
+    <string name="skin_fds_storm_style">Edición: STORM STYLE FDS</string>
     <string name="skin_dendy_classic">Dendy Clásica (Steepler)</string>
     <string name="skin_dendy_junior">Dendy Junior (Steepler)</string>
     <string name="skin_dendy_junior_ii">Dendy Junior II (Steepler)</string>
@@ -1398,8 +1394,8 @@
     <string name="skin_dendy_elephant">Dendy Edición Elefante</string>
     <string name="skin_dendy_gold_edition">Dendy Oro de Colección</string>
     <string name="skin_dendy_transparent_crystal">Dendy Cristal Transparente</string>
-    <string name="skin_dendy_storm_aurora">STORM AURORA Dendy</string>
-    <string name="skin_dendy_storm_style">STORM STYLE Dendy</string>
+    <string name="skin_dendy_storm_aurora">Edición: STORM AURORA Dendy</string>
+    <string name="skin_dendy_storm_style">Edición: STORM STYLE Dendy</string>
     <string name="skin_vs_red_tent">Vs. Red Tent Vertical</string>
     <string name="skin_vs_unisystem">Cabina Vs. UniSystem</string>
     <string name="skin_vs_dualsystem">Cabina Vs. DualSystem</string>
@@ -1408,8 +1404,8 @@
     <string name="skin_vs_steel_cabinet">Vs. Acero Cepillado</string>
     <string name="skin_vs_gold_edition">Vs. Edición Moneda de Oro</string>
     <string name="skin_vs_transparent_crystal">Vs. Cristal Transparente</string>
-    <string name="skin_vs_storm_aurora">STORM AURORA Vs.</string>
-    <string name="skin_vs_storm_style">STORM STYLE Vs.</string>
+    <string name="skin_vs_storm_aurora">Edición: STORM AURORA Vs.</string>
+    <string name="skin_vs_storm_style">Edición: STORM STYLE Vs.</string>
     <string name="skin_pc10_arcade_cab">PlayChoice-10 Vertical</string>
     <string name="skin_pc10_dual_monitor">PlayChoice Doble Monitor</string>
     <string name="skin_pc10_countertop">PlayChoice Sobremesa</string>
@@ -1418,8 +1414,8 @@
     <string name="skin_pc10_silver_steel">PlayChoice Acero Plateado</string>
     <string name="skin_pc10_gold_edition">PlayChoice Edición Dorada</string>
     <string name="skin_pc10_transparent_crystal">PlayChoice Cristal Transparente</string>
-    <string name="skin_pc10_storm_aurora">STORM AURORA PC10</string>
-    <string name="skin_pc10_storm_style">STORM STYLE PC10</string>
+    <string name="skin_pc10_storm_aurora">Edición: STORM AURORA PC10</string>
+    <string name="skin_pc10_storm_style">Edición: STORM STYLE PC10</string>
     <string name="skin_nesmaker_devkit">Kit de Desarrollo NESmaker</string>
     <string name="skin_nesmaker_kazzo_blue">NESmaker Azul Kazzo</string>
     <string name="skin_nesmaker_indie_orange">NESmaker Naranja Indie</string>
@@ -1428,8 +1424,8 @@
     <string name="skin_nesmaker_carbon_pro">NESmaker Carbono Pro</string>
     <string name="skin_nesmaker_gold_edition">NESmaker Cartucho Dorado</string>
     <string name="skin_nesmaker_transparent_crystal">NESmaker Placa Cristal</string>
-    <string name="skin_nesmaker_storm_aurora">STORM AURORA NESmaker</string>
-    <string name="skin_nesmaker_storm_style">STORM STYLE NESmaker</string>
+    <string name="skin_nesmaker_storm_aurora">Edición: STORM AURORA NESmaker</string>
+    <string name="skin_nesmaker_storm_style">Edición: STORM STYLE NESmaker</string>
     <string name="vid_fsr_q_native">AA Nativo (100%)</string>
     <string name="vid_fsr_q_super">Súper Calidad (80%)</string>
     <string name="vid_fsr_q_ultra_perf">Ultra Rendimiento (33%)</string>
@@ -1524,4 +1520,25 @@
     <string name="storm_walkthrough_applied">Truco activado</string>
     <string name="storm_walkthrough_open">Abrir</string>
     <string name="storm_walkthrough_opacity">Opacidad</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">MÁX</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menú</string>
+    <string name="a11y_hotkey_save">Guardado rápido</string>
+    <string name="a11y_hotkey_load">Carga rápida</string>
+    <string name="a11y_hotkey_ff">Avance rápido</string>
+    <string name="a11y_hotkey_rewind">Rebobinar</string>
+    <string name="a11y_hotkey_screenshot">Captura de pantalla</string>
+    <string name="a11y_hotkey_mode">Modo de control</string>
+    <string name="a11y_hotkey_swap">Intercambiar lados</string>
+    <string name="a11y_hotkey_system">Controles del sistema</string>
+    <string name="a11y_hotkey_keyboard">Teclado</string>
+    <string name="a11y_hotkey_translate">Traducir pantalla</string>
 </resources>

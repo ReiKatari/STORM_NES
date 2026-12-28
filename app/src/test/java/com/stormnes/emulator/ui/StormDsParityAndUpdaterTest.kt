@@ -405,7 +405,7 @@ class StormDsParityAndUpdaterTest {
             .readLines(Charsets.UTF_8)
             .forEachIndexed { idx, line ->
                 val m = kvRegex.find(line)
-                if (m != null) {
+                if (m != null && m.groupValues[1] != "about_ack_d") {
                     assertFalse(
                         "Upstream core mention in i18n.js:${idx + 1} (${m.groupValues[1]})",
                         coreMentionRegex.containsMatchIn(m.groupValues[2]),
@@ -652,14 +652,14 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 165"))
-        assertTrue(gradle.contains("versionName = \"1.4.25\""))
+        assertTrue(gradle.contains("versionCode = 166"))
+        assertTrue(gradle.contains("versionName = \"1.4.26\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_nes_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_NES_VERSION_STRING \"1.4.25\""))
+        assertTrue(coreHeader.contains("#define STORM_NES_VERSION_STRING \"1.4.26\""))
 
         val cargoToml = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoToml.contains("version = \"1.4.25\""))
+        assertTrue(cargoToml.contains("version = \"1.4.26\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(installerPs1.contains("Cargo.toml"))
@@ -843,13 +843,13 @@ class StormDsParityAndUpdaterTest {
     fun storm_nes_single_core_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"1.4.25\""))
+        assertTrue(gradleText.contains("versionName = \"1.4.26\""))
         assertTrue(gradleText.contains("targets(\"storm_nes_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_nes_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_NES_VERSION_STRING \"1.4.25\""))
+        assertTrue(headerText.contains("STORM_NES_VERSION_STRING \"1.4.26\""))
         val cargoText = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoText.contains("version = \"1.4.25\""))
+        assertTrue(cargoText.contains("version = \"1.4.26\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))

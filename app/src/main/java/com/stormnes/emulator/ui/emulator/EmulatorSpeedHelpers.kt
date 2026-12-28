@@ -22,11 +22,11 @@ internal data class FastForwardPace(
 internal fun resolveFastForwardPace(ff: Boolean, rawMult: Float): FastForwardPace {
     if (!ff) return FastForwardPace(isUnlimited = false, effectiveMult = 1.0f, stepsPerTick = 1)
     val unlimited = isUnlimitedFastForward(rawMult)
-    val eff = if (unlimited) FAST_FORWARD_UNLIMITED_MULT else rawMult.coerceIn(1.5f, 8.0f)
+    val eff = if (unlimited) FAST_FORWARD_UNLIMITED_MULT else rawMult.coerceIn(0.5f, 6.0f)
     val steps = when {
-        unlimited -> 4
+        unlimited -> 16
         eff < 2.0f -> 1
-        else -> eff.roundToInt().coerceIn(2, 8)
+        else -> eff.roundToInt().coerceIn(2, 6)
     }
     return FastForwardPace(isUnlimited = unlimited, effectiveMult = eff, stepsPerTick = steps)
 }
@@ -53,8 +53,12 @@ internal class FastForwardStepAccumulator {
     private var accum = 0f
 
     fun nextSteps(multiplier: Float, isUnlimited: Boolean): Int {
-        if (isUnlimited) return 8
-        val m = if (multiplier.isFinite()) multiplier.coerceIn(1.5f, 8.0f) else 2.0f
+        if (isUnlimited) return 16
+        val m = if (multiplier.isFinite()) multiplier.coerceIn(0.5f, 8.0f) else 2.0f
+        if (m < 1.0f) {
+            accum = 0f
+            return 1
+        }
         accum += m
         val steps = accum.toInt().coerceIn(1, 8)
         accum -= steps.toFloat()

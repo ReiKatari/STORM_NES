@@ -98,6 +98,7 @@ import kotlin.math.roundToInt
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
         const val EXTRA_ROM_JSON = "extra_rom_json"
+        const val EXTRA_FRESH_START = "extra_fresh_start"
         const val EXTRA_STREAMED_ROM_PATH = "extra_streamed_rom_path"
     }
 
@@ -244,7 +245,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         })
         setContent { ProvideStormTvMode { EmulatorScreenContent(rom) } }
         val streamedPath = intent.getStringExtra(EXTRA_STREAMED_ROM_PATH)
-        controller.bootNativeCore(rom, streamedPath)
+        val freshStart = intent.getBooleanExtra(EXTRA_FRESH_START, false)
+        controller.bootNativeCore(rom, streamedPath, freshStart)
     }
 
     @Composable
@@ -431,7 +433,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 if (coreCfg.showFpsCounter) {
-                    EmulatorFpsOverlayBadge(controller.fpsValueState, screenRect, wPx, safeT, safeR, density)
+                    EmulatorFpsOverlayBadge(controller.fpsValueState, screenRect, wPx, safeT, safeR, density, coreCfg.fpsCounterPosition)
                 }
 
                 EmulatorToastsAndBannersHost(raBridge, controller.statusToastState.value)
@@ -520,7 +522,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 onTakeScreenshot = { saveManager.captureScreenshot() },
                 onOpenSettings = { startActivity(Intent(this@EmulatorActivity, SettingsActivity::class.java).putExtra("in_game", true)) },
                 onReset = { raBridge.resetRaOnCoreReset(clearInCore = true); controller.setPaused(false) },
-                onExit = { saveManager.flushSram(); finish() }, liveFrameBitmap = saveManager.livePauseFrameState.value,
+                onExit = { saveManager.flushSram(); saveManager.saveAutoStateOnExit(raBridge.raHardcoreActive.get()); finish() }, liveFrameBitmap = saveManager.livePauseFrameState.value,
             )
         }
         if (showMultiplayerState.value) {

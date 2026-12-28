@@ -195,6 +195,28 @@ internal class EmulatorSaveStateManager(
         }
     }
 
+    fun loadAutoStateOnStartLocked(h: Long, rom: RomEntry, isHardcore: Boolean, freshStart: Boolean) {
+        if (h == 0L || isHardcore || freshStart || !NesPrefs.coreConfigState.value.autoLoadOnStart) return
+        val file = RomRepository.getStateFile(context, rom, 0)
+        if (file.isFile && file.length() > 0L) {
+            runCatching { NativeCore.nativeLoadStateFile(h, file.absolutePath) }
+        }
+    }
+
+    fun saveAutoStateSilentLocked(h: Long, rom: RomEntry, isHardcore: Boolean) {
+        if (h == 0L || isHardcore) return
+        val file = RomRepository.getStateFile(context, rom, 0)
+        runCatching { NativeCore.nativeSaveStateFile(h, file.absolutePath) }
+    }
+
+    fun saveAutoStateOnExit(isHardcore: Boolean) {
+        val rom = controller.romEntry ?: return
+        if (isHardcore || !NesPrefs.coreConfigState.value.autoSaveOnExit) return
+        controller.coreLock.withLock {
+            saveAutoStateSilentLocked(controller.nativeHandle, rom, isHardcore)
+        }
+    }
+
     fun flushSram() {
         val rom = controller.romEntry ?: return
         controller.coreLock.withLock {

@@ -82,7 +82,7 @@
     <string name="toggle_ra_covers_sub">ROM 해시로 RetroAchievements에서 공식 게임 배지 다운로드</string>
     <string name="toggle_platform_badge">플랫폼 배지</string>
     <string name="toggle_region_badge">지역 배지 (USA / EUR / JPN / RUS)</string>
-    <string name="toggle_hw_badges">하드웨어 배지 (RTC / SOLAR / RUMBLE / GYRO)</string>
+    <string name="toggle_hw_badges">하드웨어 배지 (RTC / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">RetroAchievements 트로피 배지</string>
     <string name="clear_cover_cache">표지 캐시 지우기</string>
     <string name="card_style_title">라이브러리 카드 스타일</string>
@@ -180,7 +180,6 @@
     <string name="mp_title">멀티플레이 및 링크 케이블</string>
     <string name="mp_status_disconnected">연결 끊김</string>
     <string name="mp_mode_lan_link">LAN / Wi-Fi 링크 케이블 (2-4인)</string>
-    <string name="mp_mode_dolphin">Dolphin 게임큐브 JoyBus 링크</string>
     <string name="mp_mode_loopback">로컬 루프백 링크</string>
     <string name="mp_host_room">방 만들기</string>
     <string name="mp_join_room">방 참가</string>
@@ -792,7 +791,7 @@
     <string name="btn_style_gba_glacier">Dendy 레트로</string>
     <string name="btn_style_gbasp_cobalt">아케이드 레드 텐트</string>
     <string name="btn_style_micro_famicom">아케이드 네온 블루</string>
-    <string name="btn_style_storm_neon">STORM NEON</string>
+    <string name="btn_style_storm_neon">에디션: STORM NEON</string>
     <string name="btn_style_matte_dark">매트 다크</string>
     <string name="btn_style_crystal_glass">크리스탈 글래스</string>
     <string name="btn_style_cyberpunk">사이버펑크</string>
@@ -864,7 +863,6 @@
     <string name="audio_ch_psg2">PSG 2 (펄스 2)</string>
     <string name="audio_ch_psg3">PSG 3 (웨이브)</string>
     <string name="audio_ch_psg4">PSG 4 (노이즈)</string>
-    <string name="audio_ch_dma_a">DMC (델타)</string>
     <string name="audio_ch_dma_b">확장 오디오</string>
     <string name="pause_ra_hardcore">RA 하드코어</string>
     <string name="pause_ra_casual">RA 캐주얼</string>
@@ -886,10 +884,8 @@
     <string name="mp_saved_launch_join">저장됨! 게임을 실행하고 일시정지 -&gt; 링크에서 연결하세요.</string>
     <string name="mp_joined_fmt">%s에 참가함</string>
     <string name="mp_conn_failed">연결 실패</string>
-    <string name="mp_dolphin_ip">Dolphin IP 주소</string>
     <string name="mp_dolphin_data_port">데이터 포트 (54970)</string>
     <string name="mp_dolphin_clock_port">클럭 포트 (49420)</string>
-    <string name="mp_dolphin_connected">Dolphin JoyBus 연결됨!</string>
     <string name="mp_printer_failed">연결 실패</string>
     <string name="mp_loopback_desc">Wi-Fi 없이 2인 SIO 통신을 테스트할 수 있는 가상 로컬 루프백 케이블을 연결합니다.</string>
     <string name="mp_loopback_active">로컬 루프백 링크 활성!</string>
@@ -1049,15 +1045,15 @@
     <string name="sgw_sort_size_asc">크기 (작은 순)</string>
     <string name="skin_pm_chikorita_green">치코리타 그린</string>
     <string name="skin_pm_smoochum_purple">뽀뽀라 퍼플</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">에디션: STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">우파 블루</string>
     <string name="skin_pm_smoochum_pink">뽀뽀라 핑크</string>
     <string name="skin_pm_pichu_gold">피츄 골드</string>
     <string name="skin_pm_togepi_pearl">토게피 펄</string>
     <string name="skin_pm_clear_indigo">클리어 인디고 (PCB)</string>
     <string name="skin_pm_midnight_carbon">미드나잇 카본</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">에디션: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">에디션: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">즐겨찾기</string>
     <string name="stats_systems">콘솔별 분포</string>
     <string name="stats_total_games">전체 게임 수</string>
@@ -1280,7 +1276,7 @@
     <string name="bezel_sub_gba">8비트 콘솔</string>
     <string name="bezel_sub_pm">울트라 포켓 시스템</string>
     <string name="bezel_chip_gbc">8비트 PPU</string>
-    <string name="bezel_chip_gba">2A03 6502</string>
+    <string name="bezel_chip_gba">32비트 ARM7</string>
     <string name="bezel_chip_pm">S1C88 4MHz (미니)</string>
     <string name="storm_compiler_mode_auto">자동 (적응형)</string>
     <string name="storm_compiler_mode_auto_desc">기기에 맞는 최적의 STORM COMPILER 프로필을 자동으로 선택합니다</string>
@@ -1368,8 +1364,8 @@
     <string name="skin_nes_matte_black">NES 스텔스 매트 블랙</string>
     <string name="skin_nes_gold_edition">NES 챔피언십 골드</string>
     <string name="skin_nes_transparent_crystal">NES 투명 크리스탈</string>
-    <string name="skin_nes_storm_aurora">STORM AURORA NES</string>
-    <string name="skin_nes_storm_style">STORM STYLE NES</string>
+    <string name="skin_nes_storm_aurora">에디션: STORM AURORA NES</string>
+    <string name="skin_nes_storm_style">에디션: STORM STYLE NES</string>
     <string name="skin_fc_hvc001">패미컴 HVC-001 (일본판)</string>
     <string name="skin_fc_av_hvc101">AV 패미컴 HVC-101 (일본)</string>
     <string name="skin_fc_twin_red">트윈 패미컴 레드</string>
@@ -1378,8 +1374,8 @@
     <string name="skin_fc_titler">패미컴 타이틀러 S-Video</string>
     <string name="skin_fc_gold_edition">패미컴 디스크 골드</string>
     <string name="skin_fc_transparent_crystal">패미컴 크리스탈 클리어</string>
-    <string name="skin_fc_storm_aurora">STORM AURORA Famicom</string>
-    <string name="skin_fc_storm_style">STORM STYLE Famicom</string>
+    <string name="skin_fc_storm_aurora">에디션: STORM AURORA Famicom</string>
+    <string name="skin_fc_storm_style">에디션: STORM STYLE Famicom</string>
     <string name="skin_fds_red_twin">FDS HVC-022 레드 디스크</string>
     <string name="skin_fds_yellow_disk">FDS 옐로우 디스크 카드</string>
     <string name="skin_fds_twin_an500r">트윈 FDS AN-500R (레드)</string>
@@ -1388,8 +1384,8 @@
     <string name="skin_fds_disk_writer">디스크 라이터 키오스크</string>
     <string name="skin_fds_gold_edition">FDS 골드 디스크 에디션</string>
     <string name="skin_fds_transparent_crystal">FDS 투명 크리스탈</string>
-    <string name="skin_fds_storm_aurora">STORM AURORA FDS</string>
-    <string name="skin_fds_storm_style">STORM STYLE FDS</string>
+    <string name="skin_fds_storm_aurora">에디션: STORM AURORA FDS</string>
+    <string name="skin_fds_storm_style">에디션: STORM STYLE FDS</string>
     <string name="skin_dendy_classic">Dendy 클래식 (Steepler)</string>
     <string name="skin_dendy_junior">Dendy 주니어</string>
     <string name="skin_dendy_junior_ii">Dendy 주니어 II</string>
@@ -1398,8 +1394,8 @@
     <string name="skin_dendy_elephant">Dendy 코끼리 에디션</string>
     <string name="skin_dendy_gold_edition">Dendy 콜렉터 골드</string>
     <string name="skin_dendy_transparent_crystal">Dendy 크리스탈 클리어</string>
-    <string name="skin_dendy_storm_aurora">STORM AURORA Dendy</string>
-    <string name="skin_dendy_storm_style">STORM STYLE Dendy</string>
+    <string name="skin_dendy_storm_aurora">에디션: STORM AURORA Dendy</string>
+    <string name="skin_dendy_storm_style">에디션: STORM STYLE Dendy</string>
     <string name="skin_vs_red_tent">Vs. 레드 텐트 업라이트</string>
     <string name="skin_vs_unisystem">Vs. 유니시스템 캐비닛</string>
     <string name="skin_vs_dualsystem">Vs. 듀얼시스템 캐비닛</string>
@@ -1408,8 +1404,8 @@
     <string name="skin_vs_steel_cabinet">Vs. 브러시드 스틸</string>
     <string name="skin_vs_gold_edition">Vs. 골드 코인 에디션</string>
     <string name="skin_vs_transparent_crystal">Vs. 투명 크리스탈</string>
-    <string name="skin_vs_storm_aurora">STORM AURORA Vs.</string>
-    <string name="skin_vs_storm_style">STORM STYLE Vs.</string>
+    <string name="skin_vs_storm_aurora">에디션: STORM AURORA Vs.</string>
+    <string name="skin_vs_storm_style">에디션: STORM STYLE Vs.</string>
     <string name="skin_pc10_arcade_cab">PlayChoice-10 업라이트 캐비닛</string>
     <string name="skin_pc10_dual_monitor">PlayChoice 듀얼 모니터</string>
     <string name="skin_pc10_countertop">PlayChoice 카운터탑</string>
@@ -1418,8 +1414,8 @@
     <string name="skin_pc10_silver_steel">PlayChoice 실버 스틸</string>
     <string name="skin_pc10_gold_edition">PlayChoice 골드 에디션</string>
     <string name="skin_pc10_transparent_crystal">PlayChoice 크리스탈 클리어</string>
-    <string name="skin_pc10_storm_aurora">STORM AURORA PC10</string>
-    <string name="skin_pc10_storm_style">STORM STYLE PC10</string>
+    <string name="skin_pc10_storm_aurora">에디션: STORM AURORA PC10</string>
+    <string name="skin_pc10_storm_style">에디션: STORM STYLE PC10</string>
     <string name="skin_nesmaker_devkit">NESmaker 개발 키트</string>
     <string name="skin_nesmaker_kazzo_blue">NESmaker Kazzo 블루</string>
     <string name="skin_nesmaker_indie_orange">NESmaker 인디 오렌지</string>
@@ -1428,8 +1424,8 @@
     <string name="skin_nesmaker_carbon_pro">NESmaker 카본 Pro</string>
     <string name="skin_nesmaker_gold_edition">NESmaker 카트리지 골드</string>
     <string name="skin_nesmaker_transparent_crystal">NESmaker 크리스탈 기판</string>
-    <string name="skin_nesmaker_storm_aurora">STORM AURORA NESmaker</string>
-    <string name="skin_nesmaker_storm_style">STORM STYLE NESmaker</string>
+    <string name="skin_nesmaker_storm_aurora">에디션: STORM AURORA NESmaker</string>
+    <string name="skin_nesmaker_storm_style">에디션: STORM STYLE NESmaker</string>
     <string name="vid_fsr_q_native">네이티브 AA (100%)</string>
     <string name="vid_fsr_q_super">슈퍼 퀄리티 (80%)</string>
     <string name="vid_fsr_q_ultra_perf">울트라 성능 (33%)</string>
@@ -1524,4 +1520,25 @@
     <string name="storm_walkthrough_applied">치트 활성화됨</string>
     <string name="storm_walkthrough_open">열기</string>
     <string name="storm_walkthrough_opacity">투명도</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">최대</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">메뉴</string>
+    <string name="a11y_hotkey_save">빠른 저장</string>
+    <string name="a11y_hotkey_load">빠른 불러오기</string>
+    <string name="a11y_hotkey_ff">빨리 감기</string>
+    <string name="a11y_hotkey_rewind">되감기</string>
+    <string name="a11y_hotkey_screenshot">스크린샷</string>
+    <string name="a11y_hotkey_mode">조작 모드</string>
+    <string name="a11y_hotkey_swap">좌우 전환</string>
+    <string name="a11y_hotkey_system">시스템 제어</string>
+    <string name="a11y_hotkey_keyboard">키보드</string>
+    <string name="a11y_hotkey_translate">화면 번역</string>
 </resources>

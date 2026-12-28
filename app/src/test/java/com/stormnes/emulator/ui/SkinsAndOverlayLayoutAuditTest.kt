@@ -524,10 +524,13 @@ class SkinsAndOverlayLayoutAuditTest {
 
     @Test
     fun fastForwardRadialMenuGeometryPaceAndRule9LabelsHold() {
-        assertEquals(6, FAST_FORWARD_RADIAL_SPEEDS.size)
-        assertEquals(listOf("1.5x", "2x", "3x", "4x", "6x", "MAX"), FAST_FORWARD_RADIAL_SPEEDS.map { it.label })
+        assertEquals(8, FAST_FORWARD_RADIAL_SPEEDS.size)
+        assertEquals(listOf("0.5x", "1x", "2x", "3x", "4x", "5x", "6x", "MAX"), FAST_FORWARD_RADIAL_SPEEDS.map { it.label })
+        assertEquals("0.5x", formatFastForwardLabel(0.5f))
+        assertEquals("1x", formatFastForwardLabel(1.0f))
         assertEquals("1.5x", formatFastForwardLabel(1.5f))
         assertEquals("2x", formatFastForwardLabel(2.0f))
+        assertEquals("5x", formatFastForwardLabel(5.0f))
         assertEquals("6x", formatFastForwardLabel(6.0f))
         assertEquals("MAX", formatFastForwardLabel(FAST_FORWARD_UNLIMITED_MULT))
         assertEquals("МАКС", formatFastForwardLabel(0f, "МАКС"))
@@ -548,14 +551,14 @@ class SkinsAndOverlayLayoutAuditTest {
             assertEquals(idx, resolveRadialSectorIndex(pt - Offset(500f, 500f), deadRadiusPx = 40f))
         }
 
-        // Fast-forward pace resolution across all 6 tiers
+        // Fast-forward pace resolution across all 8 tiers
         assertEquals(1, resolveFastForwardPace(false, 6.0f).stepsPerTick)
-        val p15 = resolveFastForwardPace(true, 1.5f)
-        assertFalse(p15.isUnlimited); assertEquals(1.5f, p15.effectiveMult, 0.01f); assertEquals(1, p15.stepsPerTick)
+        val p05 = resolveFastForwardPace(true, 0.5f)
+        assertFalse(p05.isUnlimited); assertEquals(0.5f, p05.effectiveMult, 0.01f); assertEquals(1, p05.stepsPerTick)
         val p6 = resolveFastForwardPace(true, 6.0f)
         assertFalse(p6.isUnlimited); assertEquals(6.0f, p6.effectiveMult, 0.01f); assertEquals(6, p6.stepsPerTick)
         val pMax = resolveFastForwardPace(true, FAST_FORWARD_UNLIMITED_MULT)
-        assertTrue(pMax.isUnlimited); assertEquals(16.0f, pMax.effectiveMult, 0.01f); assertEquals(4, pMax.stepsPerTick)
+        assertTrue(pMax.isUnlimited); assertEquals(16.0f, pMax.effectiveMult, 0.01f); assertEquals(16, pMax.stepsPerTick)
 
         // Default control mode on non-arcade platforms is D-Pad (0) -> hotkey NOT stuck highlighted
         for (sys in listOf(ConsoleSystem.NES, ConsoleSystem.FAMICOM, ConsoleSystem.FDS, ConsoleSystem.DENDY, ConsoleSystem.NESMAKER)) {

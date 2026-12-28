@@ -111,7 +111,10 @@ Java_ru_stormgames_nes_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) 
             adpf.report_actual_duration(elapsed_ns);
         }
     }
-    if (rc == 0) storm::pp_bump_frame_seq();
+    if (rc == 0) {
+        storm::pp_bump_frame_seq();
+        storm::android_audio_poll_xrun_recovery();
+    }
     return rc;
 }
 

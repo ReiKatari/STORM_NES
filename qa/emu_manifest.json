@@ -2,25 +2,25 @@
   "schema": "storm.emu.qa/1",
   "emulator": "STORM NES",
   "package": "com.stormnes.emulator",
-  "version": "1.4.25",
-  "version_code": 165,
-  "artifact_path": "Files/STORM_NES_1.4.25.apk",
-  "artifact_sha256": "de9d81361c8c67ad43825433fc716f0f8f5991926696c45c596403f1677cb718",
+  "version": "1.4.26",
+  "version_code": 166,
+  "artifact_path": "Files/STORM_NES_1.4.26.apk",
+  "artifact_sha256": "3bfc5ff2d551981e81cc24b6d6cf6806cedec69d46f808699aa156f8ec2269c5",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_NES_1.4.25.apk",
-      "sha256": "de9d81361c8c67ad43825433fc716f0f8f5991926696c45c596403f1677cb718",
-      "size_bytes": 48232775
+      "path": "Files/STORM_NES_1.4.26.apk",
+      "sha256": "3bfc5ff2d551981e81cc24b6d6cf6806cedec69d46f808699aa156f8ec2269c5",
+      "size_bytes": 48264293
     },
     "windows_setup": {
-      "path": "Files/STORM_NES_1.4.25_Setup.exe",
-      "sha256": "c4b4a9d83a2a5cd90c471a6aefe6797c132182ac3889622561c1be461a192f28",
-      "size_bytes": 133129800
+      "path": "Files/STORM_NES_1.4.26_Setup.exe",
+      "sha256": "bc6a9be6c86520d072ffb363b05c49ebc1d1762e4af60da49086b7ddf94cabbc",
+      "size_bytes": 133248584
     },
     "windows_zip": {
-      "path": "Files/STORM_NES_1.4.25_Portable.zip",
-      "sha256": "3676e427a0de8c4d1815b414b4f76fe30dd095cff5c7139599f1723befd8bd18",
-      "size_bytes": 14749746
+      "path": "Files/STORM_NES_1.4.26_Portable.zip",
+      "sha256": "1236c40109343ee9b2a7cbfbb1180fb098f7ef63d65ed8aa8c2be1beeb2c2353",
+      "size_bytes": 14863703
     }
   },
   "device": {
@@ -78,9 +78,9 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "notes": "EQ8 Ultra 333-rule Wave 2 release 1.4.25 (STORM NES): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
-  "verified_at_utc": "2026-12-27T20:27:55Z",
-  "previous_version": "1.4.24",
+  "notes": "EQ8 Ultra 333-rule Wave 3 release 1.4.26 (STORM NES): Canonical circular hotkey dock bar across all 18 Android & Windows apps; Virtual Boy single-screen 384:224 fix & authentic multi-platform 3D-skins/bezels/controls; full speeds 0.5X..6X/MAX, smooth rewind & glitch-free audio (WSOLA/Oboe/WASAPI); bottom-center UnifiedBackButton & hidden system bars; STORM HYPER VELVET 2.0.0 (Laws 1-76, Win11 Snap, live Drag-and-Drop); 797/797 STORM TEAM audit findings fixed & verified.",
+  "verified_at_utc": "2026-12-28T21:38:25Z",
+  "previous_version": "1.4.25",
   "platforms_verified": [
     {
       "platform": "Nintendo Entertainment System",

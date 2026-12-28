@@ -41,21 +41,43 @@ internal fun BoxScope.EmulatorFpsOverlayBadge(
     safeTopPx: Float,
     safeRightPx: Float,
     density: Density,
+    position: Int = 1,
 ) {
+    val fpsAlign = when (position.coerceIn(0, 3)) {
+        0 -> Alignment.TopStart
+        2 -> Alignment.BottomStart
+        3 -> Alignment.BottomEnd
+        else -> Alignment.TopEnd
+    }
+    val isTop = position == 0 || position == 1
+    val isStart = position == 0 || position == 2
     val fpsTopPx = maxOf(
         screenRect.top + with(density) { 6.dp.toPx() },
         safeTopPx + with(density) { 4.dp.toPx() },
     )
-    val fpsRightMarginPx = maxOf(
-        (containerWidthPx - screenRect.right).coerceAtLeast(0f) + with(density) { 8.dp.toPx() },
+    val fpsSideMarginPx = maxOf(
+        (if (isStart) screenRect.left else (containerWidthPx - screenRect.right)).coerceAtLeast(0f) + with(density) { 8.dp.toPx() },
         safeRightPx + with(density) { 8.dp.toPx() },
     )
     Box(
         modifier = Modifier
-            .align(Alignment.TopEnd)
-            .padding(
-                top = with(density) { fpsTopPx.toDp() },
-                end = with(density) { fpsRightMarginPx.toDp() },
+            .align(fpsAlign)
+            .then(
+                if (isTop) {
+                    Modifier.padding(
+                        top = with(density) { fpsTopPx.toDp() },
+                        start = if (isStart) with(density) { fpsSideMarginPx.toDp() } else 0.dp,
+                        end = if (!isStart) with(density) { fpsSideMarginPx.toDp() } else 0.dp,
+                    )
+                } else {
+                    Modifier
+                        .stormBottomSystemBarPadding()
+                        .padding(
+                            bottom = 12.dp,
+                            start = if (isStart) with(density) { fpsSideMarginPx.toDp() } else 0.dp,
+                            end = if (!isStart) with(density) { fpsSideMarginPx.toDp() } else 0.dp,
+                        )
+                },
             )
             .clip(RoundedCornerShape(6.dp))
             .background(Color(0x990B0F1A))

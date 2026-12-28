@@ -82,7 +82,7 @@
     <string name="toggle_ra_covers_sub">Загружать официальные бейджи с RetroAchievements по хешу ROM</string>
     <string name="toggle_platform_badge">Значок платформы</string>
     <string name="toggle_region_badge">Бейдж региона (USA / EUR / JPN / RUS)</string>
-    <string name="toggle_hw_badges">Аппаратные бейджи (RTC / SOLAR / RUMBLE / GYRO)</string>
+    <string name="toggle_hw_badges">Аппаратные бейджи (RTC / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">Бейдж RetroAchievements (кубок)</string>
     <string name="clear_cover_cache">Очистить кэш обложек</string>
     <string name="card_style_title">Стиль карточек игр</string>
@@ -180,7 +180,6 @@
     <string name="mp_title">Сетевая и локальная игра</string>
     <string name="mp_status_disconnected">Отключено</string>
     <string name="mp_mode_lan_link">Кабель Link по LAN / Wi-Fi (2P-4P)</string>
-    <string name="mp_mode_dolphin">Связь Dolphin JoyBus</string>
     <string name="mp_mode_loopback">Локальный Loopback (1 устройство)</string>
     <string name="mp_host_room">Создать комнату</string>
     <string name="mp_join_room">Подключиться</string>
@@ -864,7 +863,6 @@
     <string name="audio_ch_psg2">PSG 2 (Меандр 2)</string>
     <string name="audio_ch_psg3">PSG 3 (Волна)</string>
     <string name="audio_ch_psg4">PSG 4 (Шум)</string>
-    <string name="audio_ch_dma_a">DMC (Дельта-канал)</string>
     <string name="audio_ch_dma_b">Звук расширений</string>
     <string name="pause_ra_hardcore">RA ХАРДКОР</string>
     <string name="pause_ra_casual">RA ОБЫЧНЫЙ</string>
@@ -886,10 +884,8 @@
     <string name="mp_saved_launch_join">Сохранено! Запустите игру и подключитесь в Пауза -&gt; Связь / Сеть.</string>
     <string name="mp_joined_fmt">Подключено к %s</string>
     <string name="mp_conn_failed">Ошибка подключения</string>
-    <string name="mp_dolphin_ip">IP Dolphin</string>
     <string name="mp_dolphin_data_port">Порт данных (54970)</string>
     <string name="mp_dolphin_clock_port">Порт синхронизации (49420)</string>
-    <string name="mp_dolphin_connected">Dolphin JoyBus подключен!</string>
     <string name="mp_printer_failed">Не удалось подключить</string>
     <string name="mp_loopback_desc">Подключает виртуальный локальный кабель для мгновенной проверки 2-игрокового SIO без Wi-Fi.</string>
     <string name="mp_loopback_active">Локальный кабель Link Loopback активен!</string>
@@ -921,7 +917,7 @@
     <string name="ram_region_sram">SRAM</string>
     <string name="ram_addr_fmt">ОЗУ %s</string>
     <string name="rom_tech_info_title">Технические данные ROM</string>
-    <string name="layout_center_x">X=50%</string>
+    <string name="layout_center_x">Центр X</string>
     <string name="vk_api_fmt">API Vulkan: %s</string>
     <string name="vk_req_arm64">Требуется Android 9+ (64-бит arm64-v8a)</string>
     <string name="vk_device_api_fmt">API устройства %s</string>
@@ -1056,8 +1052,8 @@
     <string name="skin_pm_togepi_pearl">Togepi Жемчужный</string>
     <string name="skin_pm_clear_indigo">Прозрачный Индиго (PCB)</string>
     <string name="skin_pm_midnight_carbon">Полуночный Карбон</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">Издание: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">Издание: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">Избранных игр</string>
     <string name="stats_systems">По платформам</string>
     <string name="stats_total_games">Всего игр</string>
@@ -1368,8 +1364,8 @@
     <string name="skin_nes_matte_black">NES Матовый черный</string>
     <string name="skin_nes_gold_edition">NES Золотое издание</string>
     <string name="skin_nes_transparent_crystal">NES Прозрачный кристалл</string>
-    <string name="skin_nes_storm_aurora">STORM AURORA NES</string>
-    <string name="skin_nes_storm_style">STORM STYLE NES</string>
+    <string name="skin_nes_storm_aurora">Издание: STORM AURORA NES</string>
+    <string name="skin_nes_storm_style">Издание: STORM STYLE NES</string>
     <string name="skin_fc_hvc001">Famicom HVC-001 (Оригинал)</string>
     <string name="skin_fc_av_hvc101">AV Famicom HVC-101 (Ревизия)</string>
     <string name="skin_fc_twin_red">Twin Famicom Красный</string>
@@ -1378,8 +1374,8 @@
     <string name="skin_fc_titler">Famicom Titler</string>
     <string name="skin_fc_gold_edition">Famicom Золотое издание</string>
     <string name="skin_fc_transparent_crystal">Famicom Кристальный</string>
-    <string name="skin_fc_storm_aurora">STORM AURORA Famicom</string>
-    <string name="skin_fc_storm_style">STORM STYLE Famicom</string>
+    <string name="skin_fc_storm_aurora">Издание: STORM AURORA Famicom</string>
+    <string name="skin_fc_storm_style">Издание: STORM STYLE Famicom</string>
     <string name="skin_fds_red_twin">FDS HVC-022 Красный</string>
     <string name="skin_fds_yellow_disk">FDS Желтая дискета</string>
     <string name="skin_fds_twin_an500r">Twin Famicom AN-500R (Красный)</string>
@@ -1388,8 +1384,8 @@
     <string name="skin_fds_disk_writer">Киоск Disk Writer</string>
     <string name="skin_fds_gold_edition">FDS Золотая дискета</string>
     <string name="skin_fds_transparent_crystal">FDS Прозрачный кристалл</string>
-    <string name="skin_fds_storm_aurora">STORM AURORA FDS</string>
-    <string name="skin_fds_storm_style">STORM STYLE FDS</string>
+    <string name="skin_fds_storm_aurora">Издание: STORM AURORA FDS</string>
+    <string name="skin_fds_storm_style">Издание: STORM STYLE FDS</string>
     <string name="skin_dendy_classic">Dendy Классика (Стиплер)</string>
     <string name="skin_dendy_junior">Dendy Юниор</string>
     <string name="skin_dendy_junior_ii">Dendy Юниор II</string>
@@ -1398,8 +1394,8 @@
     <string name="skin_dendy_elephant">Dendy Слоненок</string>
     <string name="skin_dendy_gold_edition">Dendy Золотая коллекция</string>
     <string name="skin_dendy_transparent_crystal">Dendy Прозрачный</string>
-    <string name="skin_dendy_storm_aurora">STORM AURORA Dendy</string>
-    <string name="skin_dendy_storm_style">STORM STYLE Dendy</string>
+    <string name="skin_dendy_storm_aurora">Издание: STORM AURORA Dendy</string>
+    <string name="skin_dendy_storm_style">Издание: STORM STYLE Dendy</string>
     <string name="skin_vs_red_tent">Vs. Красный тент</string>
     <string name="skin_vs_unisystem">Vs. UniSystem Кабинет</string>
     <string name="skin_vs_dualsystem">Vs. DualSystem</string>
@@ -1408,8 +1404,8 @@
     <string name="skin_vs_steel_cabinet">Vs. Матовая сталь</string>
     <string name="skin_vs_gold_edition">Vs. Золотой жетон</string>
     <string name="skin_vs_transparent_crystal">Vs. Прозрачный кристалл</string>
-    <string name="skin_vs_storm_aurora">STORM AURORA Vs.</string>
-    <string name="skin_vs_storm_style">STORM STYLE Vs.</string>
+    <string name="skin_vs_storm_aurora">Издание: STORM AURORA Vs.</string>
+    <string name="skin_vs_storm_style">Издание: STORM STYLE Vs.</string>
     <string name="skin_pc10_arcade_cab">PlayChoice-10 Аркада</string>
     <string name="skin_pc10_dual_monitor">PlayChoice Двойной экран</string>
     <string name="skin_pc10_countertop">PlayChoice Настольный</string>
@@ -1418,8 +1414,8 @@
     <string name="skin_pc10_silver_steel">PlayChoice Серебристый</string>
     <string name="skin_pc10_gold_edition">PlayChoice Золотой</string>
     <string name="skin_pc10_transparent_crystal">PlayChoice Прозрачный</string>
-    <string name="skin_pc10_storm_aurora">STORM AURORA PC10</string>
-    <string name="skin_pc10_storm_style">STORM STYLE PC10</string>
+    <string name="skin_pc10_storm_aurora">Издание: STORM AURORA PC10</string>
+    <string name="skin_pc10_storm_style">Издание: STORM STYLE PC10</string>
     <string name="skin_nesmaker_devkit">Набор разработчика NESmaker</string>
     <string name="skin_nesmaker_kazzo_blue">NESmaker Kazzo Синий</string>
     <string name="skin_nesmaker_indie_orange">NESmaker Оранжевый</string>
@@ -1428,8 +1424,8 @@
     <string name="skin_nesmaker_carbon_pro">NESmaker Карбон</string>
     <string name="skin_nesmaker_gold_edition">NESmaker Золотой картридж</string>
     <string name="skin_nesmaker_transparent_crystal">NESmaker Прозрачная плата</string>
-    <string name="skin_nesmaker_storm_aurora">STORM AURORA NESmaker</string>
-    <string name="skin_nesmaker_storm_style">STORM STYLE NESmaker</string>
+    <string name="skin_nesmaker_storm_aurora">Издание: STORM AURORA NESmaker</string>
+    <string name="skin_nesmaker_storm_style">Издание: STORM STYLE NESmaker</string>
     <string name="vid_fsr_q_native">Нативное сглаживание (100%)</string>
     <string name="vid_fsr_q_super">Супер качество (80%)</string>
     <string name="vid_fsr_q_ultra_perf">Ультра производительность (33%)</string>
@@ -1524,4 +1520,25 @@
     <string name="storm_walkthrough_applied">Чит включен в игре</string>
     <string name="storm_walkthrough_open">Открыть</string>
     <string name="storm_walkthrough_opacity">Прозрачность</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">МАКС</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Меню</string>
+    <string name="a11y_hotkey_save">Быстрое сохранение</string>
+    <string name="a11y_hotkey_load">Быстрая загрузка</string>
+    <string name="a11y_hotkey_ff">Ускорение</string>
+    <string name="a11y_hotkey_rewind">Перемотка назад</string>
+    <string name="a11y_hotkey_screenshot">Скриншот</string>
+    <string name="a11y_hotkey_mode">Режим управления</string>
+    <string name="a11y_hotkey_swap">Смена рук</string>
+    <string name="a11y_hotkey_system">Системные кнопки</string>
+    <string name="a11y_hotkey_keyboard">Клавиатура</string>
+    <string name="a11y_hotkey_translate">Перевод экрана</string>
 </resources>

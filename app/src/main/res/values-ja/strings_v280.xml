@@ -114,7 +114,7 @@
     <string name="pause_dip_switches_empty">このROMに設定可能なDIPスイッチはありません。</string>
     <string name="exp_device_none">なし</string>
     <string name="exp_device_auto">自動 (ROMデータベース)</string>
-    <string name="exp_device_zapper">NES Zapper</string>
+    <string name="exp_device_zapper">NES ザッパー光線銃</string>
     <string name="exp_device_arkanoid">アルカノイド Vaus</string>
     <string name="exp_device_powerpad_a">Power Pad (A面)</string>
     <string name="exp_device_powerpad_b">Power Pad (B面)</string>

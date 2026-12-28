@@ -300,7 +300,8 @@ internal class EmulatorRaBridge(
             if (h != 0L) {
                 NativeCore.nativeCheatsClear(h)
                 if (controller.fastForward.get()) {
-                    val clamped = NesPrefs.coreConfigState.value.fastForwardMultiplier.coerceAtLeast(1.0f)
+                    val rawMult = NesPrefs.coreConfigState.value.fastForwardMultiplier
+                    val clamped = if (rawMult <= 0f || rawMult >= 15.5f) 16.0f else rawMult.coerceIn(1.0f, 6.0f)
                     NativeCore.nativeSetFastForward(h, clamped)
                 }
                 controller.romEntry?.let { controller.applyCoreConfigLocked(h, it) }

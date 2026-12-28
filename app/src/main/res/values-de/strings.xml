@@ -82,7 +82,7 @@
     <string name="toggle_ra_covers_sub">Offizielle Spielabzeichen von RetroAchievements per ROM-Hash herunterladen</string>
     <string name="toggle_platform_badge">Plattform-Abzeichen</string>
     <string name="toggle_region_badge">Regions-Badge (USA / EUR / JPN / RUS)</string>
-    <string name="toggle_hw_badges">Hardware-Badges (RTC / SOLAR / RUMBLE / GYRO)</string>
+    <string name="toggle_hw_badges">Hardware-Badges (RTC / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">RetroAchievements-Trophäen-Badge</string>
     <string name="clear_cover_cache">Cover-Cache leeren</string>
     <string name="card_style_title">Bibliotheks-Kartenstil</string>
@@ -180,7 +180,6 @@
     <string name="mp_title">Mehrspieler &amp; Link-Kabel</string>
     <string name="mp_status_disconnected">Getrennt</string>
     <string name="mp_mode_lan_link">LAN / WLAN Link-Kabel (2P-4P)</string>
-    <string name="mp_mode_dolphin">Dolphin JoyBus-Link</string>
     <string name="mp_mode_loopback">Lokaler Loopback-Link</string>
     <string name="mp_host_room">Raum hosten</string>
     <string name="mp_join_room">Raum beitreten</string>
@@ -792,7 +791,7 @@
     <string name="btn_style_gba_glacier">Dendy-Retro</string>
     <string name="btn_style_gbasp_cobalt">Arcade Red-Tent</string>
     <string name="btn_style_micro_famicom">Arcade Neonblau</string>
-    <string name="btn_style_storm_neon">STORM NEON</string>
+    <string name="btn_style_storm_neon">Edition: STORM NEON</string>
     <string name="btn_style_matte_dark">Matt Dunkel</string>
     <string name="btn_style_crystal_glass">Kristallglas</string>
     <string name="btn_style_cyberpunk">Cyberpunk-Neon</string>
@@ -864,7 +863,6 @@
     <string name="audio_ch_psg2">PSG 2 (Puls 2)</string>
     <string name="audio_ch_psg3">PSG 3 (Welle)</string>
     <string name="audio_ch_psg4">PSG 4 (Rauschen)</string>
-    <string name="audio_ch_dma_a">DMC (Delta-Kanal)</string>
     <string name="audio_ch_dma_b">Erweiterungs-Audio</string>
     <string name="pause_ra_hardcore">RA (HARDCORE)</string>
     <string name="pause_ra_casual">RA (CASUAL)</string>
@@ -886,10 +884,8 @@
     <string name="mp_saved_launch_join">Gespeichert! Spiel starten und über Pause -&gt; Link / Netz verbinden.</string>
     <string name="mp_joined_fmt">Beigetreten: %s</string>
     <string name="mp_conn_failed">Verbindung fehlgeschlagen</string>
-    <string name="mp_dolphin_ip">Dolphin-IP</string>
     <string name="mp_dolphin_data_port">Datenport (54970)</string>
     <string name="mp_dolphin_clock_port">Taktport (49420)</string>
-    <string name="mp_dolphin_connected">Dolphin JoyBus verbunden!</string>
     <string name="mp_printer_failed">Verbindung fehlgeschlagen</string>
     <string name="mp_loopback_desc">Verbindet ein virtuelles lokales Loopback-Kabel für 2-Spieler-SIO-Tests ohne WLAN.</string>
     <string name="mp_loopback_active">Lokales Loopback-Linkkabel aktiv!</string>
@@ -1049,15 +1045,15 @@
     <string name="sgw_sort_size_asc">Größe (aufsteigend)</string>
     <string name="skin_pm_chikorita_green">Endivie Grün</string>
     <string name="skin_pm_smoochum_purple">Kussilla Lila</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">Edition: STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">Felino Blau</string>
     <string name="skin_pm_smoochum_pink">Kussilla Pink</string>
     <string name="skin_pm_pichu_gold">Pichu-Gold</string>
     <string name="skin_pm_togepi_pearl">Togepi Perlweiß</string>
     <string name="skin_pm_clear_indigo">Klares Indigo (PCB)</string>
     <string name="skin_pm_midnight_carbon">Mitternachts-Karbon</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">Edition: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">Edition: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">Favoriten</string>
     <string name="stats_systems">Nach Konsole</string>
     <string name="stats_total_games">Spiele gesamt</string>
@@ -1368,8 +1364,8 @@
     <string name="skin_nes_matte_black">NES Stealth Mattschwarz</string>
     <string name="skin_nes_gold_edition">NES Meisterschaftsgold</string>
     <string name="skin_nes_transparent_crystal">NES Transparent-Kristall</string>
-    <string name="skin_nes_storm_aurora">STORM AURORA NES</string>
-    <string name="skin_nes_storm_style">STORM STYLE NES</string>
+    <string name="skin_nes_storm_aurora">Edition: STORM AURORA NES</string>
+    <string name="skin_nes_storm_style">Edition: STORM STYLE NES</string>
     <string name="skin_fc_hvc001">Famicom HVC-001 (Japan)</string>
     <string name="skin_fc_av_hvc101">AV Famicom HVC-101 (Japan)</string>
     <string name="skin_fc_twin_red">Twin Famicom Rot</string>
@@ -1378,8 +1374,8 @@
     <string name="skin_fc_titler">Famicom Titler (S-Video)</string>
     <string name="skin_fc_gold_edition">Famicom Gold-Disk-Edition</string>
     <string name="skin_fc_transparent_crystal">Famicom Kristallklar</string>
-    <string name="skin_fc_storm_aurora">STORM AURORA Famicom</string>
-    <string name="skin_fc_storm_style">STORM STYLE Famicom</string>
+    <string name="skin_fc_storm_aurora">Edition: STORM AURORA Famicom</string>
+    <string name="skin_fc_storm_style">Edition: STORM STYLE Famicom</string>
     <string name="skin_fds_red_twin">FDS HVC-022 Rote Disk</string>
     <string name="skin_fds_yellow_disk">FDS Gelbe Diskette</string>
     <string name="skin_fds_twin_an500r">Twin FDS AN-500R (Rot)</string>
@@ -1388,8 +1384,8 @@
     <string name="skin_fds_disk_writer">Disk-Writer-Kiosk</string>
     <string name="skin_fds_gold_edition">FDS Gold-Disk-Edition</string>
     <string name="skin_fds_transparent_crystal">FDS Transparent-Kristall</string>
-    <string name="skin_fds_storm_aurora">STORM AURORA FDS</string>
-    <string name="skin_fds_storm_style">STORM STYLE FDS</string>
+    <string name="skin_fds_storm_aurora">Edition: STORM AURORA FDS</string>
+    <string name="skin_fds_storm_style">Edition: STORM STYLE FDS</string>
     <string name="skin_dendy_classic">Dendy Klassik (Steepler)</string>
     <string name="skin_dendy_junior">Dendy Junior (Steepler)</string>
     <string name="skin_dendy_junior_ii">Dendy Junior II (Steepler)</string>
@@ -1398,8 +1394,8 @@
     <string name="skin_dendy_elephant">Dendy Elefanten-Edition</string>
     <string name="skin_dendy_gold_edition">Dendy Sammlergold</string>
     <string name="skin_dendy_transparent_crystal">Dendy Kristallklar</string>
-    <string name="skin_dendy_storm_aurora">STORM AURORA Dendy</string>
-    <string name="skin_dendy_storm_style">STORM STYLE Dendy</string>
+    <string name="skin_dendy_storm_aurora">Edition: STORM AURORA Dendy</string>
+    <string name="skin_dendy_storm_style">Edition: STORM STYLE Dendy</string>
     <string name="skin_vs_red_tent">Vs. Red Tent Standgerät</string>
     <string name="skin_vs_unisystem">Vs. UniSystem-Automat</string>
     <string name="skin_vs_dualsystem">Vs. DualSystem-Automat</string>
@@ -1408,8 +1404,8 @@
     <string name="skin_vs_steel_cabinet">Vs. Gebürsteter Stahl</string>
     <string name="skin_vs_gold_edition">Vs. Goldmünzen-Edition</string>
     <string name="skin_vs_transparent_crystal">Vs. Transparent-Kristall</string>
-    <string name="skin_vs_storm_aurora">STORM AURORA Vs.</string>
-    <string name="skin_vs_storm_style">STORM STYLE Vs.</string>
+    <string name="skin_vs_storm_aurora">Edition: STORM AURORA Vs.</string>
+    <string name="skin_vs_storm_style">Edition: STORM STYLE Vs.</string>
     <string name="skin_pc10_arcade_cab">PlayChoice-10 Standgerät</string>
     <string name="skin_pc10_dual_monitor">PlayChoice Doppelmonitor</string>
     <string name="skin_pc10_countertop">PlayChoice Tischgerät</string>
@@ -1418,8 +1414,8 @@
     <string name="skin_pc10_silver_steel">PlayChoice Silberstahl</string>
     <string name="skin_pc10_gold_edition">PlayChoice Gold-Edition</string>
     <string name="skin_pc10_transparent_crystal">PlayChoice Kristallklar</string>
-    <string name="skin_pc10_storm_aurora">STORM AURORA PC10</string>
-    <string name="skin_pc10_storm_style">STORM STYLE PC10</string>
+    <string name="skin_pc10_storm_aurora">Edition: STORM AURORA PC10</string>
+    <string name="skin_pc10_storm_style">Edition: STORM STYLE PC10</string>
     <string name="skin_nesmaker_devkit">NESmaker Entwickler-Kit</string>
     <string name="skin_nesmaker_kazzo_blue">NESmaker Kazzo-Blau</string>
     <string name="skin_nesmaker_indie_orange">NESmaker Indie-Orange</string>
@@ -1428,8 +1424,8 @@
     <string name="skin_nesmaker_carbon_pro">NESmaker Karbon Pro</string>
     <string name="skin_nesmaker_gold_edition">NESmaker Modul-Gold</string>
     <string name="skin_nesmaker_transparent_crystal">NESmaker Kristall-Platine</string>
-    <string name="skin_nesmaker_storm_aurora">STORM AURORA NESmaker</string>
-    <string name="skin_nesmaker_storm_style">STORM STYLE NESmaker</string>
+    <string name="skin_nesmaker_storm_aurora">Edition: STORM AURORA NESmaker</string>
+    <string name="skin_nesmaker_storm_style">Edition: STORM STYLE NESmaker</string>
     <string name="vid_fsr_q_native">Natives AA (100%)</string>
     <string name="vid_fsr_q_super">Super-Qualität (80%)</string>
     <string name="vid_fsr_q_ultra_perf">Ultra-Leistung (33%)</string>
@@ -1496,7 +1492,7 @@
     <string name="skin_3d_classic">3D Klassik Original</string>
     <string name="skin_3d_pearl_white">3D Perlweiss Keramik</string>
     <string name="skin_3d_cobalt_matte">3D Kobalt Matt</string>
-    <string name="skin_3d_obsidian">3D Obsidian Carbon</string>
+    <string name="skin_3d_obsidian">3D Obsidian-Karbon</string>
     <string name="skin_3d_atomic_smoke">3D Rauch Transparent</string>
     <string name="auto_skin_bezel_title">Auto: 3D-Skin (Hoch) / Bezel (Quer)</string>
     <string name="auto_skin_bezel_sub">Wechselt automatisch zwischen 3D-Gehaeuse im Hochformat und Studio-Bezel im Querformat</string>
@@ -1507,8 +1503,8 @@
     <string name="storm_walkthrough_tab_guide">Level</string>
     <string name="storm_walkthrough_tab_bosses">Bosse</string>
     <string name="storm_walkthrough_tab_secrets">Geheimnisse</string>
-    <string name="storm_walkthrough_tab_codes">Cheats</string>
-    <string name="storm_walkthrough_tab_mods">Mods</string>
+    <string name="storm_walkthrough_tab_codes">Schummelcodes</string>
+    <string name="storm_walkthrough_tab_mods">Modifikationen</string>
     <string name="storm_walkthrough_search">Kapitel, Bosse, Cheats suchen...</string>
     <string name="storm_walkthrough_loading">Lade Komplettlösung von STORM GAMES WORLD...</string>
     <string name="storm_walkthrough_retry">Erneut versuchen</string>
@@ -1524,4 +1520,25 @@
     <string name="storm_walkthrough_applied">Cheat aktiviert</string>
     <string name="storm_walkthrough_open">Öffnen</string>
     <string name="storm_walkthrough_opacity">Deckkraft</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0,5x</string>
+    <string name="speed_1x">1x (Normal)</string>
+    <string name="speed_2x">2x (Schnell)</string>
+    <string name="speed_3x">3x</string>
+    <string name="speed_4x">4x</string>
+    <string name="speed_5x">5x</string>
+    <string name="speed_6x">6x</string>
+    <string name="speed_max">Maximal</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Menü</string>
+    <string name="a11y_hotkey_save">Schnellspeichern</string>
+    <string name="a11y_hotkey_load">Schnellladen</string>
+    <string name="a11y_hotkey_ff">Schnellvorlauf</string>
+    <string name="a11y_hotkey_rewind">Zurückspulen</string>
+    <string name="a11y_hotkey_screenshot">Bildschirmfoto</string>
+    <string name="a11y_hotkey_mode">Steuerungsmodus</string>
+    <string name="a11y_hotkey_swap">Seiten tauschen</string>
+    <string name="a11y_hotkey_system">Systemsteuerung</string>
+    <string name="a11y_hotkey_keyboard">Tastatur</string>
+    <string name="a11y_hotkey_translate">Bildschirm übersetzen</string>
 </resources>

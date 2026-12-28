@@ -64,7 +64,7 @@ internal object NesOverlayConfigHelper {
         val cleanFfMult = when {
             !cfg.fastForwardMultiplier.isFinite() -> 3.0f
             cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 10f -> 16.0f
-            else -> cfg.fastForwardMultiplier.coerceIn(1.5f, 8.0f)
+            else -> cfg.fastForwardMultiplier.coerceIn(0.5f, 8.0f)
         }
         val cleanRwMult = if (!cfg.rewindSpeedMultiplier.isFinite()) {
             1.0f

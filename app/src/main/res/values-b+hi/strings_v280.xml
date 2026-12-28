@@ -114,8 +114,8 @@
     <string name="pause_dip_switches_empty">इस ROM के लिए कोई कॉन्फ़िगर करने योग्य DIP स्विच नहीं मिला।</string>
     <string name="exp_device_none">कोई नहीं</string>
     <string name="exp_device_auto">स्वतः (ROM डेटाबेस)</string>
-    <string name="exp_device_zapper">NES Zapper</string>
-    <string name="exp_device_arkanoid">Arkanoid Vaus</string>
+    <string name="exp_device_zapper">NES ज़ैपर गन</string>
+    <string name="exp_device_arkanoid">अर्कानोइड वाउस पैडल</string>
     <string name="exp_device_powerpad_a">Power Pad (साइड A)</string>
     <string name="exp_device_powerpad_b">Power Pad (साइड B)</string>
     <string name="exp_device_four_score">Four Score (4 खिलाड़ी)</string>

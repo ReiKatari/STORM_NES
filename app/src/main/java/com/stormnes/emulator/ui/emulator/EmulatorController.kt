@@ -128,7 +128,7 @@ internal class EmulatorController(
         }
     }
 
-    fun bootNativeCore(rom: RomEntry, streamedRomPath: String? = null) {
+    fun bootNativeCore(rom: RomEntry, streamedRomPath: String? = null, freshStart: Boolean = false) {
         romEntry = rom; activeSystem = rom.consoleSystem
         perGameOverrides = PerGameRuntimeOverrides.load(activity, rom)
         isBootCompleted.set(false)
@@ -165,6 +165,7 @@ internal class EmulatorController(
             coreLock.withLock {
                 if (loadedRc != 0) { NativeCore.nativeDestroy(h); nativeHandle = 0L } else {
                     saveManager.loadSramAndPatchLocked(h, rom, patchFile)
+                    saveManager.loadAutoStateOnStartLocked(h, rom, raActiveHardcore, freshStart)
                     val wh = IntArray(2); surfaceHost.updateNativeTimingFromFps(NativeCore.nativeGetVideoInfo(h, wh))
                     if (wh[0] > 0 && wh[1] > 0) { newW = wh[0]; newH = wh[1] }
                     NativeCore.getRomInfo(h)?.let { info ->
@@ -230,7 +231,7 @@ internal class EmulatorController(
                 runCatching { NativeCore.nativeSetAudioStereoPanorama(startHandle, startCfg.audioStereoPanorama.coerceIn(0, 12)) }
             }
             var nextTickNs = System.nanoTime(); var frameCounter = 0; var fpsCount = 0
-            var fpsLastMs = System.currentTimeMillis(); var wasRewinding = false; var lastFfMult = 1.0f
+            var fpsLastMs = System.currentTimeMillis(); var lastPeriodicAutoSaveMs = fpsLastMs; var wasRewinding = false; var lastFfMult = 1.0f
             consecutiveSlowFrames = 0; realtimeSkipNextFrame = false
 
             while (isRunning.get()) {
@@ -320,6 +321,16 @@ internal class EmulatorController(
                 if (activeSystem == ConsoleSystem.FDS && frameCounter % 30 == 0) refreshFdsStatus()
                 if (activeSystem == ConsoleSystem.PLAYCHOICE10 && frameCounter % 15 == 0) pollPc10Hint()
                 if (frameCounter % 300 == 0) saveManager.flushSramIfDirty()
+                val periodicMin = cfg.periodicAutoSaveMin
+                if (periodicMin > 0 && !raBridge.raHardcoreActive.get()) {
+                    val nowAutoMs = System.currentTimeMillis()
+                    if (nowAutoMs - lastPeriodicAutoSaveMs >= periodicMin * 60_000L) {
+                        lastPeriodicAutoSaveMs = nowAutoMs
+                        coreLock.withLock {
+                            romEntry?.let { r -> saveManager.saveAutoStateSilentLocked(nativeHandle, r, raBridge.raHardcoreActive.get()) }
+                        }
+                    }
+                }
                 val slow = slowMotion.get() && !ff
                 nextTickNs = paceNextFrame(nextTickNs, ff, slow, isUnlimitedFf, effFfMult, stepsPerTick, thermal, frameGenActive, frameVsyncSeq)
                 } catch (t: Throwable) {
@@ -360,7 +371,7 @@ internal class EmulatorController(
         val stepNs = surfaceHost.targetFrameDurationNs
         if (ff) {
             NativeCore.nativeSetFrameGenAlpha(0.0f)
-            val ffStepNs = stepNs
+            val ffStepNs = if (effFfMult < 0.99f) (stepNs.toDouble() / effFfMult.coerceIn(0.25f, 0.99f)).toLong() else stepNs
             val nowNs = System.nanoTime()
             val nextTickNs = (prevTickNs + ffStepNs).coerceIn(nowNs - ffStepNs * 2L, nowNs + ffStepNs * 2L)
             if (nextTickNs > nowNs) sleepUntilNs(nextTickNs, thermalThrottle)
@@ -642,7 +653,8 @@ internal class EmulatorController(
     }
     fun onPause() {
         isActivityResumed = false; isPaused.set(true); stopChoreographer(); inputBridge.clearAllOnPause()
-        NativeCore.nativeAudioPause(true); saveManager.flushSram(); depthMotion.unregister()
+        NativeCore.nativeAudioPause(true); saveManager.flushSram(); saveManager.saveAutoStateOnExit(raBridge.raHardcoreActive.get())
+        depthMotion.unregister()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) unregisterThermalListenerApi29()
         surfaceHost.onPause()
     }
@@ -650,9 +662,15 @@ internal class EmulatorController(
     fun onDestroy() {
         fdsPollJob?.cancel(); stopChoreographer(); isRunning.set(false); isPaused.set(false); surfaceHost.pendingVkRender.set(false)
         pauseLock.withLock { pauseCondition.signalAll() }; vsyncLock.withLock { vsyncCondition.signalAll() }
-        val thread = emuThread; emuThread = null; thread?.interrupt(); runCatching { thread?.join(4000L) }; saveManager.flushSram()
-        coreLock.withLock { if (nativeHandle != 0L && (thread == null || !thread.isAlive)) { NativeCore.nativeDestroy(nativeHandle); nativeHandle = 0L } }
-        surfaceHost.onDestroy(); saveManager.recycle(); pc10HintBitmapState.value = null; pc10Bitmaps.forEach { if (it != null && !it.isRecycled) it.recycle() }
+        val thread = emuThread; emuThread = null; thread?.interrupt()
+        val recycledBitmaps = pc10Bitmaps.toList()
+        pc10HintBitmapState.value = null
+        surfaceHost.onDestroy()
         RetroAchievementsClient.currentCoreName = null; raBridge.dispose(); inputBridge.dispose()
+        Thread({
+            runCatching { thread?.join(4000L) }; saveManager.flushSram(); saveManager.saveAutoStateOnExit(raBridge.raHardcoreActive.get())
+            coreLock.withLock { if (nativeHandle != 0L && (thread == null || !thread.isAlive)) { NativeCore.nativeDestroy(nativeHandle); nativeHandle = 0L } }
+            saveManager.recycle(); recycledBitmaps.forEach { if (it != null && !it.isRecycled) it.recycle() }
+        }, "StormNesTeardown").start()
     }
 }

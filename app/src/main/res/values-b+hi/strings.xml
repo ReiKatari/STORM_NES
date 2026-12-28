@@ -82,7 +82,7 @@
     <string name="toggle_ra_covers_sub">ROM हैश द्वारा RetroAchievements से आधिकारिक गेम बैज डाउनलोड करें</string>
     <string name="toggle_platform_badge">प्लेटफ़ॉर्म बैज</string>
     <string name="toggle_region_badge">क्षेत्र बैज (USA / EUR / JPN / RUS)</string>
-    <string name="toggle_hw_badges">हार्डवेयर बैज (RTC / SOLAR / RUMBLE / GYRO)</string>
+    <string name="toggle_hw_badges">हार्डवेयर बैज (RTC / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">RetroAchievements ट्रॉफ़ी बैज</string>
     <string name="clear_cover_cache">कवर कैश साफ़ करें</string>
     <string name="card_style_title">लाइब्रेरी कार्ड शैली</string>
@@ -180,7 +180,6 @@
     <string name="mp_title">मल्टीप्लेयर और लिंक केबल</string>
     <string name="mp_status_disconnected">डिस्कनेक्टेड</string>
     <string name="mp_mode_lan_link">LAN / Wi-Fi लिंक केबल (2P-4P)</string>
-    <string name="mp_mode_dolphin">Dolphin GameCube JoyBus लिंक</string>
     <string name="mp_mode_loopback">लोकल लूपबैक लिंक (एक ही डिवाइस)</string>
     <string name="mp_host_room">रूम होस्ट करें</string>
     <string name="mp_join_room">रूम से जुड़ें</string>
@@ -792,7 +791,7 @@
     <string name="btn_style_gba_glacier">Dendy रेट्रो</string>
     <string name="btn_style_gbasp_cobalt">आर्केड रेड टेंट</string>
     <string name="btn_style_micro_famicom">आर्केड नियॉन ब्लू</string>
-    <string name="btn_style_storm_neon">STORM NEON</string>
+    <string name="btn_style_storm_neon">संस्करण: STORM NEON</string>
     <string name="btn_style_matte_dark">मैट डार्क</string>
     <string name="btn_style_crystal_glass">क्रिस्टल ग्लास</string>
     <string name="btn_style_cyberpunk">साइबरपंक</string>
@@ -864,7 +863,6 @@
     <string name="audio_ch_psg2">PSG 2 (पल्स 2)</string>
     <string name="audio_ch_psg3">PSG 3 (वेव)</string>
     <string name="audio_ch_psg4">PSG 4 (शोर)</string>
-    <string name="audio_ch_dma_a">DMC (डेल्टा)</string>
     <string name="audio_ch_dma_b">एक्सपेंशन ऑडियो</string>
     <string name="pause_ra_hardcore">RA हार्डकोर</string>
     <string name="pause_ra_casual">RA कैज़ुअल</string>
@@ -886,10 +884,8 @@
     <string name="mp_saved_launch_join">सहेजा गया! गेम शुरू करें और पॉज़ -&gt; लिंक / नेट से कनेक्ट करें।</string>
     <string name="mp_joined_fmt">%s में शामिल हुए</string>
     <string name="mp_conn_failed">कनेक्शन विफल</string>
-    <string name="mp_dolphin_ip">Dolphin IP पता</string>
     <string name="mp_dolphin_data_port">डेटा पोर्ट (54970)</string>
     <string name="mp_dolphin_clock_port">क्लॉक 포트 (49420)</string>
-    <string name="mp_dolphin_connected">Dolphin JoyBus कनेक्ट हो गया!</string>
     <string name="mp_printer_failed">जोड़ने में विफल</string>
     <string name="mp_loopback_desc">बिना Wi-Fi के तुरंत 2-खिलाड़ी SIO परीक्षण के लिए वर्चुअल लोकल लूपबैक केबल जोड़ता है।</string>
     <string name="mp_loopback_active">लोकल लूपबैक लिंक सक्रिय!</string>
@@ -921,7 +917,7 @@
     <string name="ram_region_sram">SRAM (बैटरी)</string>
     <string name="ram_addr_fmt">मेमोरी %s</string>
     <string name="rom_tech_info_title">ROM तकनीकी जानकारी</string>
-    <string name="layout_center_x">X=50%</string>
+    <string name="layout_center_x">X केंद्र</string>
     <string name="vk_api_fmt">Vulkan API: %s संस्करण</string>
     <string name="vk_req_arm64">Android 9+ (64-बिट arm64-v8a) आवश्यक</string>
     <string name="vk_device_api_fmt">डिवाइस API %s</string>
@@ -1049,15 +1045,15 @@
     <string name="sgw_sort_size_asc">आकार (सबसे छोटा पहले)</string>
     <string name="skin_pm_chikorita_green">चिकोरिटा ग्रीन</string>
     <string name="skin_pm_smoochum_purple">स्मूचम पर्पल</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">संस्करण: STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">वूपर ब्लू</string>
     <string name="skin_pm_smoochum_pink">Smoochum गुलाबी</string>
     <string name="skin_pm_pichu_gold">Pichu गोल्ड</string>
     <string name="skin_pm_togepi_pearl">Togepi पर्ल</string>
     <string name="skin_pm_clear_indigo">क्लियर इंडिगो (PCB)</string>
     <string name="skin_pm_midnight_carbon">मिडनाइट कार्बन</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">संस्करण: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">संस्करण: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">पसंदीदा</string>
     <string name="stats_systems">कंसोल के अनुसार</string>
     <string name="stats_total_games">कुल गेम</string>
@@ -1280,7 +1276,7 @@
     <string name="bezel_sub_gba">8-बिट कंसोल</string>
     <string name="bezel_sub_pm">अल्ट्रा पॉकेट सिस्टम</string>
     <string name="bezel_chip_gbc">8-बिट PPU</string>
-    <string name="bezel_chip_gba">2A03 6502</string>
+    <string name="bezel_chip_gba">32-बिट ARM7</string>
     <string name="bezel_chip_pm">S1C88 4 मेगाहर्ट्ज़</string>
     <string name="storm_compiler_mode_auto">ऑटो (अनुकूली)</string>
     <string name="storm_compiler_mode_auto_desc">इस डिवाइस के लिए स्वतः सर्वोत्तम STORM COMPILER प्रोफ़ाइल चुनता है</string>
@@ -1368,8 +1364,8 @@
     <string name="skin_nes_matte_black">NES स्टेल्थ मैट ब्लैक</string>
     <string name="skin_nes_gold_edition">NES चैंपियनशिप गोल्ड</string>
     <string name="skin_nes_transparent_crystal">NES पारदर्शी क्रिस्टल</string>
-    <string name="skin_nes_storm_aurora">STORM AURORA NES</string>
-    <string name="skin_nes_storm_style">STORM STYLE NES</string>
+    <string name="skin_nes_storm_aurora">संस्करण: STORM AURORA NES</string>
+    <string name="skin_nes_storm_style">संस्करण: STORM STYLE NES</string>
     <string name="skin_fc_hvc001">Famicom HVC-001 (जापान)</string>
     <string name="skin_fc_av_hvc101">AV Famicom HVC-101 (जापान)</string>
     <string name="skin_fc_twin_red">ट्विन Famicom लाल</string>
@@ -1378,8 +1374,8 @@
     <string name="skin_fc_titler">Famicom टाइटलर S-Video</string>
     <string name="skin_fc_gold_edition">Famicom डिस्क गोल्ड</string>
     <string name="skin_fc_transparent_crystal">Famicom क्रिस्टल क्लियर</string>
-    <string name="skin_fc_storm_aurora">STORM AURORA Famicom</string>
-    <string name="skin_fc_storm_style">STORM STYLE Famicom</string>
+    <string name="skin_fc_storm_aurora">संस्करण: STORM AURORA Famicom</string>
+    <string name="skin_fc_storm_style">संस्करण: STORM STYLE Famicom</string>
     <string name="skin_fds_red_twin">FDS HVC-022 रेड डिस्क</string>
     <string name="skin_fds_yellow_disk">FDS येलो डिस्क कार्ड</string>
     <string name="skin_fds_twin_an500r">ट्विन FDS AN-500R (लाल)</string>
@@ -1388,8 +1384,8 @@
     <string name="skin_fds_disk_writer">डिस्क राइटर कियोस्क</string>
     <string name="skin_fds_gold_edition">FDS गोल्ड कार्ड संस्करण</string>
     <string name="skin_fds_transparent_crystal">FDS पारदर्शी क्रिस्टल</string>
-    <string name="skin_fds_storm_aurora">STORM AURORA FDS</string>
-    <string name="skin_fds_storm_style">STORM STYLE FDS</string>
+    <string name="skin_fds_storm_aurora">संस्करण: STORM AURORA FDS</string>
+    <string name="skin_fds_storm_style">संस्करण: STORM STYLE FDS</string>
     <string name="skin_dendy_classic">Dendy क्लासिक (Steepler)</string>
     <string name="skin_dendy_junior">Dendy जूनियर</string>
     <string name="skin_dendy_junior_ii">Dendy जूनियर II</string>
@@ -1398,8 +1394,8 @@
     <string name="skin_dendy_elephant">Dendy एलिफेंट संस्करण</string>
     <string name="skin_dendy_gold_edition">Dendy कलेक्टर गोल्ड</string>
     <string name="skin_dendy_transparent_crystal">Dendy क्रिस्टल क्लियर</string>
-    <string name="skin_dendy_storm_aurora">STORM AURORA Dendy</string>
-    <string name="skin_dendy_storm_style">STORM STYLE Dendy</string>
+    <string name="skin_dendy_storm_aurora">संस्करण: STORM AURORA Dendy</string>
+    <string name="skin_dendy_storm_style">संस्करण: STORM STYLE Dendy</string>
     <string name="skin_vs_red_tent">Vs. रेड टेंट अपराइट</string>
     <string name="skin_vs_unisystem">Vs. यूनिसिस्टम कैबिनेट</string>
     <string name="skin_vs_dualsystem">Vs. डुअलसिस्टम कैबिनेट</string>
@@ -1408,8 +1404,8 @@
     <string name="skin_vs_steel_cabinet">Vs. ब्रश्ड स्टील</string>
     <string name="skin_vs_gold_edition">Vs. गोल्ड कॉइन संस्करण</string>
     <string name="skin_vs_transparent_crystal">Vs. पारदर्शी क्रिस्टल</string>
-    <string name="skin_vs_storm_aurora">STORM AURORA Vs.</string>
-    <string name="skin_vs_storm_style">STORM STYLE Vs.</string>
+    <string name="skin_vs_storm_aurora">संस्करण: STORM AURORA Vs.</string>
+    <string name="skin_vs_storm_style">संस्करण: STORM STYLE Vs.</string>
     <string name="skin_pc10_arcade_cab">PlayChoice-10 अपराइट</string>
     <string name="skin_pc10_dual_monitor">PlayChoice डुअल मॉनिटर</string>
     <string name="skin_pc10_countertop">PlayChoice काउंटरटॉप</string>
@@ -1418,8 +1414,8 @@
     <string name="skin_pc10_silver_steel">PlayChoice सिल्वर स्टील</string>
     <string name="skin_pc10_gold_edition">PlayChoice गोल्ड संस्करण</string>
     <string name="skin_pc10_transparent_crystal">PlayChoice क्रिस्टल क्लियर</string>
-    <string name="skin_pc10_storm_aurora">STORM AURORA PC10</string>
-    <string name="skin_pc10_storm_style">STORM STYLE PC10</string>
+    <string name="skin_pc10_storm_aurora">संस्करण: STORM AURORA PC10</string>
+    <string name="skin_pc10_storm_style">संस्करण: STORM STYLE PC10</string>
     <string name="skin_nesmaker_devkit">NESmaker डेव किट</string>
     <string name="skin_nesmaker_kazzo_blue">NESmaker काज़ो ब्लू</string>
     <string name="skin_nesmaker_indie_orange">NESmaker इंडी ऑरेंज</string>
@@ -1428,8 +1424,8 @@
     <string name="skin_nesmaker_carbon_pro">NESmaker कार्बन प्रो</string>
     <string name="skin_nesmaker_gold_edition">NESmaker कार्ट्रिज गोल्ड</string>
     <string name="skin_nesmaker_transparent_crystal">NESmaker क्रिस्टल PCB</string>
-    <string name="skin_nesmaker_storm_aurora">STORM AURORA NESmaker</string>
-    <string name="skin_nesmaker_storm_style">STORM STYLE NESmaker</string>
+    <string name="skin_nesmaker_storm_aurora">संस्करण: STORM AURORA NESmaker</string>
+    <string name="skin_nesmaker_storm_style">संस्करण: STORM STYLE NESmaker</string>
     <string name="vid_fsr_q_native">नेटिव AA (100%)</string>
     <string name="vid_fsr_q_super">सुपर क्वालिटी (80%)</string>
     <string name="vid_fsr_q_ultra_perf">अल्ट्रा प्रदर्शन (33%)</string>
@@ -1524,4 +1520,25 @@
     <string name="storm_walkthrough_applied">चीट चालू हुआ</string>
     <string name="storm_walkthrough_open">खोलें</string>
     <string name="storm_walkthrough_opacity">पारदर्शिता</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">अधिकतम</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">मेनू</string>
+    <string name="a11y_hotkey_save">त्वरित सहेजें</string>
+    <string name="a11y_hotkey_load">त्वरित लोड</string>
+    <string name="a11y_hotkey_ff">तेज आगे</string>
+    <string name="a11y_hotkey_rewind">रिवाइंड</string>
+    <string name="a11y_hotkey_screenshot">स्क्रीनशॉट</string>
+    <string name="a11y_hotkey_mode">नियंत्रण मोड</string>
+    <string name="a11y_hotkey_swap">हाथ बदलें</string>
+    <string name="a11y_hotkey_system">सिस्टम नियंत्रण</string>
+    <string name="a11y_hotkey_keyboard">कीबोर्ड</string>
+    <string name="a11y_hotkey_translate">स्क्रीन अनुवाद</string>
 </resources>
